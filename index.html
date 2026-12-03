@@ -1165,7 +1165,7 @@ function hurt(p,a,raw){if(!p.alive||exiting||p.inExit||p.rope||p.fall)return;if(
  if(p.hp<=0)killPlayer(p)}
 function feed(p,a){p.hp=Math.min(9999,p.hp+a);if(p.hp>400)p.warn=0;else if(p.hp>300)p.warn=Math.min(p.warn,0);else if(p.hp>200)p.warn=Math.min(p.warn,1)}
 function killPlayer(p){p.alive=false;p.hp=0;p.swing=null;bleed(p.x,p.y,'hero',40,false,true);addGore({x:p.x,y:p.y+2,r:12,c:GORE.hero.b,d:GORE.hero.d,a:.95,skull:1,perm:1,hc:p.h.col});
- if(p.keys>0){const t=tAt(p.x,p.y);if(t>=0&&!items.has(t))items.set(t,'key')}p.keys=0;p.potions=0;
+ dropKeys(p);p.keys=0;p.potions=0;
  say(pname(p)+' has died',3);SFX['die_'+p.h.id]();
  if(!p.ai&&!NET.own[p.i]){const ally=players.find(q=>q.alive&&q.ai&&!NET.own[q.i]);if(ally){handOver(p,ally);banner={t:('YOU ARE NOW THE '+ally.h.name).toUpperCase(),n:150}}}
  if(!players.some(q=>q.alive))gameOverPending=true}
@@ -1454,8 +1454,20 @@ function stepExit(){const e=exiting;e.t++;const k=Math.min(1,e.t/EXIT_T);
  for(const [q,x0,y0] of e.from){const w=q===e.p?Math.min(1,k*3):k*k;q.x=x0+(e.ex-x0)*w;q.y=y0+(e.ey-y0)*w}
  if(frame%2===0){const a=e.t*.4;parts.push({x:e.ex+Math.cos(a)*14,y:e.ey+Math.sin(a)*14,vx:-Math.cos(a)*.6,vy:-Math.sin(a)*.6,t:0,max:22,c:['#ffd23b','#ffffff','#7ef0ff'][rnd(3)]})}
  if(e.t>=EXIT_T){exiting=null;players.forEach(q=>q.inExit=false);nextLevel()}}
+/* keys: a fallen hero drops every key they carried, and if locked doors remain while no key is left anywhere
+   (on the floor or in a pocket), a new one turns up near the party after a few seconds */
+function dropKeys(p){let n=p.keys|0;if(!n||!tiles)return;const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T);
+ for(let r=0;r<6&&n>0;r++)for(let dy=-r;dy<=r&&n>0;dy++)for(let dx=-r;dx<=r&&n>0;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const t=(tx+dx)+(ty+dy)*MW;if(t>=0&&t<MW*MH&&tiles[t]===0&&!items.has(t)&&!gmap[t]){items.set(t,'key');n--}}p.keys=0}
+function keyWatch(){if(frame%60||!tiles||state!=='play'||exiting)return;
+ if(!tiles.includes(2)){keyWait=0;return}
+ let keys=players.reduce((a,p)=>a+(p.alive?p.keys|0:0),0);for(const v of items.values())if(v==='key')keys++;
+ if(keys>0){keyWait=0;return}if(++keyWait<6)return;keyWait=0;
+ const h=players.filter(p=>p.alive&&!p.inExit&&!p.ai);const p=h.length?h[rnd(h.length)]:players.find(q=>q.alive);if(!p)return;
+ const d=bfs(tAt(p.x,p.y),v=>WALKT(v)||v===4||v===5||v===13);const c=[];for(let t=0;t<MW*MH;t++)if(d[t]>=3&&d[t]<=12&&tiles[t]===0&&!items.has(t)&&!gmap[t])c.push(t);
+ const t=c.length?c[rnd(c.length)]:-1;if(t<0)return;items.set(t,'key');puff((t%MW)*T+8,((t/MW)|0)*T+8,'#ffd23b',14);jingle(['E5','A5','E6'],.05);banner={t:'A KEY APPEARS!',n:110}}
+let keyWait=0;
 function step(){
- frame++;calcViews();stepDescend();
+ frame++;calcViews();stepDescend();keyWatch();
  if(NET.role==='host')for(let i=0;i<4;i++)if(NET.own[i]&&!players[i].alive){const r=remoteIn(i);if(r.fire&&!r.prevFire)joinMid(i);NET.pf[i]=r.fire}
  stepParts();for(const z of zaps)z.t++;while(zaps.length&&zaps[0].t>9)zaps.shift();
  if(flashT>0)flashT--;if(banner&&--banner.n<=0)banner=null;
@@ -1907,7 +1919,7 @@ function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set
   const c=w;w=j;setClass(w,c);NET.own[w]=p.peer;players[w].nick=cleanNick(p.presence&&p.presence.n);changed=true;if(players[w].ai){players[w].ai=false;players[w].src=w;if(touchSlot===w)touchSlot=-1}
   if(state==='play'){joinMid(w);const cy=NET.carry&&NET.carry[p.peer];if(cy&&players[w].alive){Object.assign(players[w],cy);delete NET.carry[p.peer];say('Now playing '+players[w].h.name,1,false)}}else{players[w].joined=true;jingle(['C5','E5','G5','C6'],.06)}}
  if(changed){refreshCards();hud()}}
-function killQuiet(p){if(p.keys>0){const t=tAt(p.x,p.y);if(t>=0&&!items.has(t))items.set(t,'key')}p.keys=0;p.potions=0;p.alive=false;puff(p.x,p.y,p.h.col,10)}
+function killQuiet(p){dropKeys(p);p.keys=0;p.potions=0;p.alive=false;puff(p.x,p.y,p.h.col,10)}
 function localIn(){let dx=0,dy=0,fire=false,magic=false;
  for(const h of HEROES){const k=h.keys;if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;fire=fire||down.has(k.fire);magic=magic||down.has(k.magic)}
  for(const pd of pads){if(!pd)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic}

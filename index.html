@@ -67,14 +67,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 .card.on .chip{background:var(--c);color:#140d1b}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
 .go .sub{color:var(--dim)}
-.deck{display:none;justify-content:space-between;align-items:center;gap:12px;padding:14px 6px 4px;user-select:none;-webkit-user-select:none;touch-action:none}
-.stick{position:relative;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#ffffff10,#0000 70%),var(--stone);border:3px solid var(--edge);touch-action:none}
-.knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#3d2e4f;border:3px solid #6a568a;box-shadow:0 4px 0 #0008}
-.btns{display:flex;align-items:center;gap:14px}
-.btns button{border-radius:50%;border:0;font:400 12px/1 "Press Start 2P",monospace;color:#fff;touch-action:none}
-#bFire{width:104px;height:104px;background:var(--acc);box-shadow:0 6px 0 #8e1428}
-#bMagic{width:76px;height:76px;background:#3a7bff;box-shadow:0 5px 0 #1d428f}
-#bSwap{width:60px;height:60px;background:#6a568a;box-shadow:0 4px 0 #2b2038;font-size:10px}
+.deck{--st:clamp(112px,34vw,150px);--f:clamp(74px,23vw,104px);--m:clamp(54px,16vw,76px);--w:clamp(44px,12.5vw,60px);display:none;justify-content:space-between;align-items:center;gap:8px;padding:14px 4px 4px;user-select:none;-webkit-user-select:none;touch-action:none}
+.stick{position:relative;flex:none;width:var(--st);height:var(--st);aspect-ratio:1/1;border-radius:50%;background:radial-gradient(circle,#ffffff10,#0000 70%),var(--stone);border:3px solid var(--edge);touch-action:none}
+.knob{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:#3d2e4f;border:3px solid #6a568a;box-shadow:0 4px 0 #0008}
+.btns{display:flex;align-items:center;gap:clamp(6px,2.5vw,14px);flex:none}
+.btns button{flex:none;aspect-ratio:1/1;padding:0;border-radius:50%;border:0;font:400 12px/1 "Press Start 2P",monospace;color:#fff;touch-action:none}
+#bFire{width:var(--f);height:var(--f);background:var(--acc);box-shadow:0 6px 0 #8e1428}
+#bMagic{width:var(--m);height:var(--m);font-size:10px!important;background:#3a7bff;box-shadow:0 5px 0 #1d428f}
+#bSwap{width:var(--w);height:var(--w);background:#6a568a;box-shadow:0 4px 0 #2b2038;font-size:10px}
 .btns button.dn{transform:translateY(4px);box-shadow:none}
 .help{margin-top:16px;background:var(--stone);border:2px solid var(--edge);border-radius:8px;padding:8px 14px}
 .help summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:21px}
@@ -103,11 +103,11 @@ body.playing.touch .deck{display:flex}
 @keyframes bob{50%{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.card.on img{animation:none}.card{transition:none}}
 @media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.pl .nm{font-size:15px!important}.pl{padding:3px 4px}}
 @media(max-width:600px){
  .hud{gap:4px}.pl{padding:3px 5px}.pl .nm{font:400 17px/1.1 VT323,monospace}.pl .hp{font-size:22px}.pl .sc{font-size:15px}
  .pl.off .hp{font-size:15px}
  .card img{width:64px;height:64px}.card .nm{font-size:11px}
- .stick{width:136px;height:136px}#bFire{width:96px;height:96px}
  .screen{border-width:4px}
  .top{padding:10px 12px 6px;flex-wrap:wrap}h1{font-size:14px;text-shadow:2px 2px 0 var(--acc),4px 4px 0 #000}
  .meta{gap:6px;font-size:17px;flex-wrap:nowrap;width:100%;justify-content:flex-end}.meta #lvl{margin-right:auto}.meta button{padding:4px 10px;min-height:40px}#lvlwrap{display:none}
@@ -159,6 +159,7 @@ body.playing.touch .deck{display:flex}
    <li><b>Health</b> drops by one every second. Food and drink restore 100. Arrows and spells destroy food, so aim carefully.</li>
    <li><b>Generators</b> (bone piles and skull boxes) keep spawning ghosts, grunts, demons, lobbers and sorcerers. Smash them; they shrink as they weaken.</li>
    <li><b>Ghosts</b> hit once and vanish. <b>Demons</b> spit fireballs. <b>Lobbers</b> hurl rocks over walls. <b>Sorcerers</b> turn invisible and can't be hit while they're gone.</li>
+   <li><b>Hazards</b> grow as you go deeper. From level 2, spike traps rise and fall on a timer; watch for the glint before they spring. From level 3, lava rivers burn anyone who wades in (look for the bridge) and dart traps fire down corridors, hitting monsters too. Walking monsters won't cross lava, but ghosts and demons fly over it. Each level also brings more generators and bigger hordes.</li>
    <li><b>Death</b> (from level 3) can't be harmed. He drains up to 200 health, then vanishes. Run, or use a potion.</li>
    <li><b>Keys</b> open locked gates. <b>Potions</b> wipe out everything on screen; shooting one sets off a smaller blast.</li>
    <li><b>Exit</b> tiles spin your party down to the next level. Fallen heroes press attack (or tap their panel) to continue.</li>
@@ -168,7 +169,7 @@ body.playing.touch .deck{display:flex}
 </main>
 <script>
 {
-const T=16,MW=48,MH=40,MAXM=140;
+const T=16,MW=48,MH=40,MAXM=170;
 const small=matchMedia('(max-width:600px)').matches,VW=small?224:320,VH=small?168:240;
 const $=id=>document.getElementById(id);
 const cv=$('cv');cv.width=VW;cv.height=VH;const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
@@ -288,6 +289,9 @@ const SFX={
  arrow:()=>{nz(.08,.16,4200,1400,'bandpass',0,3);tone(1500,.06,'sine',.02,600)},
  spell:()=>{tone(320,.2,'sawtooth',.03,1500);tone(900,.2,'sine',.035,2600)},
  fireball:()=>nz(.28,.12,700,200,'lowpass'),
+ lava:()=>{nz(.22,.1,2600,700,'highpass');tone(180,.15,'sawtooth',.02,90)},
+ spike:()=>{tone(900,.05,'square',.03,380);nz(.07,.1,4200,2000,'highpass')},
+ dart:()=>nz(.08,.12,3000,1100,'bandpass',0,3),
  toss:()=>tone(240,.12,'triangle',.05,140),
  thud:()=>{nz(.16,.22,320,80,'lowpass');tone(90,.12,'sine',.09,50)},
  die:()=>{tone(220,.12,'square',.03,60);nz(.1,.08,800,200,'lowpass')},
@@ -438,20 +442,46 @@ function genLevel(n){tilesVer++;
    if(okk)seg.push(t);else{if(seg.length>=1&&seg.length<=3)cands.push(seg);seg=[]}}}});
  shuffle(cands);const nd=Math.min(cands.length,2+Math.min(n,5));let doors=0;
  for(const seg of cands){if(doors>=nd)break;if(seg.some(t=>[1,-1,MW,-MW].some(o=>tiles[t+o]===2)))continue;seg.forEach(t=>tiles[t]=2);doors++}
- const A=bfs(sIdx,v=>v===0||v===3);
+ placeHazards(n,rooms,ei,dist);
+ const A=bfs(sIdx,v=>v===0||v===3||v===4||v===5);
  const spots=[];for(let i=0;i<MW*MH;i++)if(tiles[i]===0&&roomOf[i]>=0)spots.push(i);shuffle(spots);
  const take=f=>{for(const t of spots)if(!items.has(t)&&!gmap[t]&&f(t))return t;return -1};
  for(let k=0;k<doors;k++){let t=take(t=>A[t]>=0&&roomOf[t]!==0);if(t<0)t=take(t=>A[t]>=0);if(t>=0)items.set(t,'key')}
  const interior=t=>[1,-1,MW,-MW].every(o=>tiles[t+o]===0&&roomOf[t+o]===roomOf[t]);
  const pool=['ghost','grunt','ghost'];if(n>=2)pool.push('demon');if(n>=3)pool.push('lobber');if(n>=4)pool.push('sorc');
- const ng=3+Math.min(n,7);
+ const ng=3+Math.min(Math.floor(n*1.5),12);
  for(let k=0;k<ng;k++){const t=take(t=>roomOf[t]>0&&dist[t]>12&&interior(t));if(t<0)break;
   const lvl=1+rnd(Math.min(3,1+(n>>1)));const g={x:t%MW,y:(t/MW)|0,type:pool[rnd(pool.length)],hp:lvl*3,cd:60+rnd(120)};gens.push(g);gmap[t]=1;
-  for(let j=0;j<2+rnd(3);j++)spawn(g)}
+  for(let j=0;j<2+rnd(3)+Math.min(5,n>>1);j++)spawn(g)}
  const put=(type,c,f=()=>true)=>{for(let k=0;k<c;k++){const t=take(f);if(t>=0)items.set(t,type)}};
  put('key',1);put('food',2+rnd(3)+(n>3?1:0));put('cider',1+rnd(2));put('treasure',5+rnd(4));put('potion',2+rnd(2));
  if(n>=3)for(let k=0;k<(n>=7?2:1);k++){const t=take(t=>dist[t]>22);if(t>=0)mons.push(newMon('death',(t%MW)*T+8,((t/MW)|0)*T+8,1))}
- renderMap()}
+ renderMap();drawTraps()}
+/* Hazards. 4 = lava (walkable, burns; grounded monsters won't enter), 5 = spike trap (rises on a timer).
+   Dart traps sit in walls and fire down corridors. Level 1: none · 2+: spikes · 3+: lava rivers and dart traps, all growing with depth. */
+let traps=[];
+function placeHazards(n,rooms,ei,dist){traps=[];
+ const S=rooms[0],inStart=(x,y)=>x>=S.x-2&&x<S.x+S.w+2&&y>=S.y-2&&y<S.y+S.h+2;
+ const nr=n>=3?Math.min(1+((n-3)>>1),6):0;
+ const cand=shuffle(rooms.map((_,i)=>i).filter(i=>i!==0&&i!==ei&&rooms[i].w>=6&&rooms[i].h>=6));
+ for(let k=0;k<nr&&k<cand.length;k++){const r=rooms[cand[k]],vert=R()<.5,wd=n>=7&&R()<.6?2:1;
+  if(vert){let x=r.x+2+rnd(Math.max(1,r.w-3-wd));const by=r.y+1+rnd(Math.max(1,r.h-3));
+   for(let y=r.y;y<r.y+r.h;y++){if(y===by||y===by+1)continue;if(y%2===0)x=clamp(x+rnd(3)-1,r.x+1,r.x+r.w-1-wd);for(let j=0;j<wd;j++){const t=x+j+y*MW;if(tiles[t]===0)tiles[t]=4}}}
+  else{let y=r.y+2+rnd(Math.max(1,r.h-3-wd));const bx=r.x+1+rnd(Math.max(1,r.w-3));
+   for(let x=r.x;x<r.x+r.w;x++){if(x===bx||x===bx+1)continue;if(x%2===0)y=clamp(y+rnd(3)-1,r.y+1,r.y+r.h-1-wd);for(let j=0;j<wd;j++){const t=x+(y+j)*MW;if(tiles[t]===0)tiles[t]=4}}}}
+ let ns=n>=2?Math.min(3+n*2,36):0;
+ for(let tries=0;tries<600&&ns>0;tries++){const x=1+rnd(MW-2),y=1+rnd(MH-2),t=x+y*MW;if(tiles[t]!==0||inStart(x,y)||dist[t]<8||Math.abs(t%MW-exitIdx%MW)+Math.abs(((t/MW)|0)-((exitIdx/MW)|0))<3)continue;
+  const h=R()<.5,len=1+rnd(3);for(let j=0;j<len&&ns>0;j++){const tt=h?t+j:t+j*MW;if(tiles[tt]===0){tiles[tt]=5;ns--}}}
+ let nd=n>=3?Math.min(n-1,10):0;
+ for(let tries=0;tries<800&&nd>0;tries++){const x=2+rnd(MW-4),y=2+rnd(MH-4),t=x+y*MW;if(tiles[t]!==1||inStart(x,y)||traps.some(q=>Math.abs(q.t%MW-x)+Math.abs(((q.t/MW)|0)-y)<4))continue;
+  for(const [dx,dy] of shuffle([[1,0],[-1,0],[0,1],[0,-1]])){let run=0;while(run<8){const xx=x+dx*(run+1),yy=y+dy*(run+1);if(xx<1||yy<1||xx>=MW-1||yy>=MH-1)break;const v=tiles[xx+yy*MW];if(v===1||v===2)break;run++}
+   if(run>=5&&!inStart(x+dx,y+dy)){traps.push({t,dx,dy,cd:60+rnd(150)});nd--;break}}}}
+const spikeUp=t=>((frame+(t*37)%150)%150)<45;
+const spikeCycle=t=>Math.floor((frame+(t*37)%150)/150);
+const hazardAt=(x,y)=>{const t=tAt(x,y);return t>=0&&(tiles[t]===4||tiles[t]===5)};
+const FLYERS=new Set(['ghost','demon','death']);
+function drawTraps(){for(const q of traps){const px=(q.t%MW)*T,py=((q.t/MW)|0)*T,cx=px+8+q.dx*6,cy=py+8+q.dy*6;
+ mg.fillStyle='#000';mg.fillRect(cx-3,cy-3,6,6);mg.fillStyle='#9aa0ad';mg.fillRect(cx-2,cy-2,4,1);mg.fillRect(cx-2,cy+1,4,1);mg.fillStyle='#c0302a';mg.fillRect(cx-1,cy-1,2,2)}}
 function spawn(g){
  const lvl=Math.max(1,Math.ceil(g.hp/3));
  for(const [dx,dy] of shuffle([[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1],[2,0],[-2,0],[0,2],[0,-2]])){
@@ -482,6 +512,10 @@ function drawTile(x,y){
  if(isW(x-1,y)){g.fillStyle='#00000040';g.fillRect(px,py,3,T)}
  if(v===2){g.fillStyle='#0d0d14';g.fillRect(px,py,T,T);g.fillStyle='#8a9ab8';for(let k=1;k<T;k+=3)g.fillRect(px+k,py,2,T);
   g.fillStyle='#5a6a88';g.fillRect(px,py+3,T,2);g.fillRect(px,py+11,T,2);g.fillStyle='#ffd23b';g.fillRect(px+7,py+6,2,4);g.fillStyle='#000';g.fillRect(px+7,py+8,2,1)}
+ if(v===4){g.fillStyle='#2a0e06';g.fillRect(px,py,T,T);g.fillStyle='#c2360c';g.fillRect(px,py,T,T);g.fillStyle='#ff7a1a';
+  for(let k=0;k<4;k++){const q=(h>>>(k*7))&255;g.fillRect(px+2+q%11,py+2+(q>>4)%11,3,1)}g.fillStyle='#ffd23b';g.fillRect(px+3+(h%9),py+4+((h>>4)%8),1,1);
+  for(const [nx,ny,rx,ry,rw,rh] of [[0,-1,0,0,T,1],[0,1,0,T-1,T,1],[-1,0,0,0,1,T],[1,0,T-1,0,1,T]]){const t2=(x+nx)+(y+ny)*MW;if(tiles[t2]!==4){g.fillStyle='#4a2a1a';g.fillRect(px+rx,py+ry,rw,rh)}}}
+ if(v===5){g.fillStyle='#00000055';g.fillRect(px+2,py+2,12,12);g.fillStyle='#0a0a0a';for(const [a,b] of [[4,4],[10,4],[4,10],[10,10],[7,7]])g.fillRect(px+a,py+b,2,2)}
  if(v===3){g.fillStyle='#000';g.fillRect(px,py,T,T);const sc=['#3a3048','#2a2236','#1c1724'];for(let s=0;s<3;s++){g.fillStyle=sc[s];g.fillRect(px+2+s,py+11+s*1.5|0,12-s*2,1)}
   g.fillStyle='#fff';[...'EXIT'].forEach((ch,i)=>FONT[ch].forEach((row,ry)=>[...row].forEach((b,rx)=>{if(b==='1')g.fillRect(px+i*4+rx,py+3+ry,1,1)})))}}
 function renderMap(){mg.clearRect(0,0,mc.width,mc.height);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)drawTile(x,y)}
@@ -497,6 +531,7 @@ function crowd(list,e,nx,ny){for(const o of list){if(o===e||o.dead||o.alive===fa
 const outBy=(v,a,b)=>Math.max(0,a-v)+Math.max(0,v-b);
 function tryMove(e,nx,ny,isP){
  if(boxHit(nx,ny))return false;
+ if(!isP&&!FLYERS.has(e.t)){const t=tAt(nx,ny);if(t>=0&&tiles[t]===4&&tiles[tAt(e.x,e.y)]!==4)return false}
  if(isP){if(crowd(mons,e,nx,ny))return false;
   const o0=outBy(e.x,cam.x+6,cam.x+VW-6)+outBy(e.y,cam.y+6,cam.y+VH-6),o1=outBy(nx,cam.x+6,cam.x+VW-6)+outBy(ny,cam.y+6,cam.y+VH-6);if(o1>0&&o1>=o0)return false}
  else if(crowd(mons,e,nx,ny)||crowd(players,e,nx,ny))return false;
@@ -680,6 +715,8 @@ function step(){
    if(foe){const dx=foe.x-p.x,dy=foe.y-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d;attack(p);p.cd=h.rate}}
   if(inp.magic&&!p.pm)usePotion(p);p.pm=inp.magic;
   const ti=tAt(p.x,p.y),it=items.get(ti);
+  if(tiles[ti]===4&&frame%8===0){hurt(p,6);puff(p.x,p.y+3,'#ff7a1a',3);if(frame%24===0)SFX.lava();if(!told.lava){told.lava=1;banner={t:'LAVA BURNS!',n:100}}}
+  if(tiles[ti]===5&&spikeUp(ti)&&p.spk!==ti*1e4+spikeCycle(ti)){p.spk=ti*1e4+spikeCycle(ti);hurt(p,14);SFX.spike();puff(p.x,p.y,'#e8ecf4',4);if(!told.spike){told.spike=1;banner={t:'WATCH FOR SPIKES!',n:100}}}
   if(it&&!(p.ai&&(it==='food'||it==='cider')&&p.hp>=450)){items.delete(ti);
    if(it==='food'||it==='cider'){feed(p,100);SFX.food()}
    else if(it==='treasure'){p.score+=100;SFX.treasure()}
@@ -687,8 +724,10 @@ function step(){
    else if(it==='potion'){p.potions=Math.min(9,p.potions+1);p.score+=50;SFX.potion();once('potion','Use potions to destroy all monsters on screen')}}
   if(tiles[ti]===3&&!p.ai){startExit(p);return}}
  if(lowest<150&&frame%55===0)SFX.beat();
- for(const g of gens)if(onScreen(g.x*T+8,g.y*T+8,16)&&--g.cd<=0){g.cd=Math.max(45,105+rnd(110)-level*6);if(mons.length<MAXM)spawn(g)}
+ for(const q of traps){const qx=(q.t%MW)*T+8,qy=((q.t/MW)|0)*T+8;if(onScreen(qx,qy,40)&&--q.cd<=0){q.cd=Math.max(70,190+rnd(90)-level*6);shots.push({k:'dart',x:qx+q.dx*9,y:qy+q.dy*9,vx:q.dx*3.4,vy:q.dy*3.4,o:null,dmg:7+level,life:110});SFX.dart()}}
+ for(const g of gens)if(onScreen(g.x*T+8,g.y*T+8,16)&&--g.cd<=0){g.cd=Math.max(34,105+rnd(110)-level*8);if(mons.length<MAXM)spawn(g)}
  for(const m of mons){if(m.dead||!onScreen(m.x,m.y,90))continue;const d=MON[m.t];
+  {const mt=tAt(m.x,m.y);if(mt>=0&&tiles[mt]===5&&!FLYERS.has(m.t)&&spikeUp(mt)&&m.spk!==spikeCycle(mt)){m.spk=spikeCycle(mt);hitMon(m,2,null);if(m.dead)continue}}
   let tp=null,bd=1e9;for(const p of players)if(p.alive){const dd=Math.abs(p.x-m.x)+Math.abs(p.y-m.y);if(dd<bd){bd=dd;tp=p}}
   if(!tp)break;const dx=tp.x-m.x,dy=tp.y-m.y,dd=Math.hypot(dx,dy);
   if(d.death&&!deathWarned&&onScreen(m.x,m.y)){deathWarned=true;say('Beware! Death approaches',3)}
@@ -718,7 +757,8 @@ function step(){
    if(s.life<=0)continue;const it=items.get(ti);
    if(it==='food'||it==='cider'){items.delete(ti);s.life=0;puff(s.x,s.y,'#b5651d',8);say(s.o.h.name+' shot the food!',2);if(told.shotfood)once('dontshoot',"Don't shoot the food!");told.shotfood=1}
    else if(it==='potion'){items.delete(ti);s.life=0;blast(s.x,s.y,s.o)}}
-  else for(const p of players)if(p.alive&&Math.abs(p.x-s.x)<7&&Math.abs(p.y-s.y)<7){hurt(p,s.dmg);s.life=0;break}}
+  else{for(const p of players)if(p.alive&&Math.abs(p.x-s.x)<7&&Math.abs(p.y-s.y)<7){hurt(p,s.dmg);s.life=0;break}
+   if(s.life>0&&s.k==='dart')for(const m of mons)if(!m.dead&&!MON[m.t].death&&Math.abs(m.x-s.x)<7&&Math.abs(m.y-s.y)<7){hitMon(m,3,null);s.life=0;break}}}
  mons=mons.filter(m=>!m.dead);shots=shots.filter(s=>s.life>0);
  if(gameOverPending){gameOverPending=false;gameOver()}}
 
@@ -755,6 +795,11 @@ function render(){
  ctx.fillStyle='#000';ctx.fillRect(0,0,VW,VH);if(state==='title'||!tiles)return;
  const cx=Math.round(cam.x),cy=Math.round(cam.y);ctx.drawImage(mc,cx,cy,VW,VH,0,0,VW,VH);
  const ex=(exitIdx%MW)*T-cx,ey=((exitIdx/MW)|0)*T-cy;if(ex>-20&&ey>-20&&ex<VW&&ey<VH){ctx.strokeStyle=`rgba(255,210,59,${.45+.45*Math.sin(frame/8)})`;ctx.strokeRect(ex+.5,ey+.5,15,15)}
+ {const tx0=Math.max(0,cx>>4),ty0=Math.max(0,cy>>4),tx1=Math.min(MW-1,(cx+VW)>>4),ty1=Math.min(MH-1,(cy+VH)>>4);
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const t=tx+ty*MW,v=tiles[t];if(v!==4&&v!==5)continue;const x=tx*T-cx,y=ty*T-cy;
+   if(v===4){const ph=(frame>>3)+t;ctx.fillStyle=ph%4===0?'#ffd23b':'#ff9a2a';ctx.globalAlpha=.55;ctx.fillRect(x+2+((ph*5)%11),y+3+((ph*3)%10),3,1);ctx.fillRect(x+3+((ph*7)%10),y+2+((ph*11)%11),2,1);ctx.globalAlpha=1}
+   else if(spikeUp(t)){ctx.fillStyle='#000';for(const [a,b] of [[4,4],[10,4],[4,10],[10,10],[7,7]])ctx.fillRect(x+a-1,y+b-3,4,5);ctx.fillStyle='#e8ecf4';for(const [a,b] of [[4,4],[10,4],[4,10],[10,10],[7,7]]){ctx.fillRect(x+a,y+b-2,2,3);ctx.fillRect(x+a,y+b-3,1,1)}}
+   else if(((frame+(t*37)%150)%150)>135){ctx.fillStyle='#e8ecf455';for(const [a,b] of [[4,4],[10,4],[4,10],[10,10],[7,7]])ctx.fillRect(x+a,y+b,2,1)}}}
  for(const [ti,t] of items){const x=(ti%MW)*T-cx,y=((ti/MW)|0)*T-cy;if(x>-16&&y>-16&&x<VW&&y<VH)drawItem(t,x,y)}
  for(const g of gens){const x=g.x*T-cx,y=g.y*T-cy;if(x>-16&&y>-16&&x<VW&&y<VH)drawGen(g,x,y)}
  const ents=mons.filter(m=>onScreen(m.x,m.y,16)).concat(players.filter(p=>p.alive)).sort((a,b)=>a.y-b.y);
@@ -769,7 +814,8 @@ function render(){
    if(e.inv)ctx.globalAlpha=.14;else if(e.t==='ghost')ctx.globalAlpha=.88;
    ctx.drawImage(IMG[e.t+e.lvl][dr][e.t==='ghost'||e.t==='demon'||e.t==='death'?0:fr],x-SZ/2,y-SZ/2+bob);ctx.globalAlpha=1}}
  for(const s of shots){const x=Math.round(s.x)-cx,y=Math.round(s.y)-cy;
-  if(s.k==='arrow'){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(s.vy,s.vx));ctx.fillStyle='#000';ctx.fillRect(-7,-2,15,4);
+  if(s.k==='dart'){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(s.vy,s.vx));ctx.fillStyle='#000';ctx.fillRect(-5,-2,11,3);ctx.fillStyle='#9aa0ad';ctx.fillRect(-4,-1,7,1);ctx.fillStyle='#c0302a';ctx.fillRect(3,-1,2,1);ctx.restore()}
+  else if(s.k==='arrow'){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(s.vy,s.vx));ctx.fillStyle='#000';ctx.fillRect(-7,-2,15,4);
    ctx.fillStyle='#c08040';ctx.fillRect(-5,0,9,1);ctx.fillStyle='#d8d8e0';ctx.fillRect(4,-1,2,3);ctx.fillRect(6,0,1,1);ctx.fillStyle='#fff';ctx.fillRect(-6,-1,2,1);ctx.fillRect(-6,1,2,1);ctx.restore()}
   else if(s.k==='spell'){const c=['#ff70ff','#7ef0ff','#ffe040'][(frame>>2)%3];ctx.fillStyle=c+'55';ctx.fillRect(x-4,y-4,9,9);ctx.fillStyle=c;ctx.fillRect(x-2,y-3,5,7);ctx.fillRect(x-3,y-2,7,5);ctx.fillStyle='#fff';ctx.fillRect(x-1,y-1,3,3)}
   else if(s.k==='rock'){ctx.fillStyle='#0008';ctx.fillRect(x-2,y+2,5,2);const ry=y-Math.round(s.h);ctx.fillStyle='#000';ctx.fillRect(x-3,ry-3,6,6);ctx.fillStyle='#9a9a9a';ctx.fillRect(x-2,ry-2,4,4);ctx.fillStyle='#cfcfcf';ctx.fillRect(x-2,ry-2,2,1)}
@@ -794,27 +840,47 @@ function flowTo(t){if(t!==flowAt||frame-flowT>20||!flowF){flowAt=t;flowT=frame;f
 function leaderOf(p){let b=null,bd=1e9;for(const q of players)if(q.alive&&!q.ai&&q!==p){const d=Math.abs(q.x-p.x)+Math.abs(q.y-p.y);if(d<bd){bd=d;b=q}}return b}
 function los(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d/4);for(let k=1;k<n;k++){const x=a.x+(b.x-a.x)*k/n,y=a.y+(b.y-a.y)*k/n;if(solid(x,y))return false}return true}
 const sg=(v,dz=2)=>v>dz?1:v<-dz?-1:0;
+function flowStep(p,L){const f=flowTo(tAt(L.x,L.y)),t=tAt(p.x,p.y);let best=-1,bv=t>=0&&f[t]>=0?f[t]:1e9;
+ if(t>=0)for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const n=t+ox+oy*MW;if(n<0||n>=MW*MH||f[n]<0||f[n]>=bv)continue;
+  if(ox&&oy&&(tiles[t+ox]!==0&&tiles[t+ox]!==3||tiles[t+oy*MW]!==0&&tiles[t+oy*MW]!==3))continue;best=n;bv=f[n]}
+ return best>=0?[sg((best%MW)*T+8-p.x),sg(((best/MW)|0)*T+8-p.y)]:[sg(L.x-p.x),sg(L.y-p.y)]}
 function aiInput(p){const h=p.h,melee=h.atk==='axe'||h.atk==='sword';let dx=0,dy=0,fire=false,magic=false;
  if(!tiles||exiting)return{dx,dy,fire,magic};
- const L=leaderOf(p),dl=L?Math.hypot(L.x-p.x,L.y-p.y):0;
+ const L=leaderOf(p),dl=L?Math.hypot(L.x-p.x,L.y-p.y):0,leash=L?120:1e9;
+ // the leader's companions take places in a fan behind them
+ let slotX=p.x,slotY=p.y;
+ if(L){const comp=players.filter(q=>q.alive&&q.ai&&leaderOf(q)===L),k=comp.indexOf(p),n=comp.length,back=Math.atan2(-L.fy,-L.fx);
+  const ang=back+(n>1?(k-(n-1)/2)*.9:0),Rr=n>2&&k!==(n-1)/2?30:24;slotX=L.x+Math.cos(ang)*Rr;slotY=L.y+Math.sin(ang)*Rr;
+  if(boxHit(slotX,slotY,4)||hazardAt(slotX,slotY)){slotX=L.x-L.fx*18;slotY=L.y-L.fy*18;if(boxHit(slotX,slotY,4)){slotX=L.x;slotY=L.y}}}
+ // what to fight: monsters first, then generators, within reach of the leader
  let foe=null,fd=1e9,death=null,crowd=0;
  for(const m of mons){if(m.dead||!onScreen(m.x,m.y))continue;crowd++;const d=Math.hypot(m.x-p.x,m.y-p.y);
-  if(MON[m.t].death){if(d<72&&(!death||d<Math.hypot(death.x-p.x,death.y-p.y)))death=m;continue}
-  if(!m.inv&&d<fd&&(d<40||los(p,m))){fd=d;foe=m}}
+  if(MON[m.t].death){if(d<76&&(!death||d<Math.hypot(death.x-p.x,death.y-p.y)))death=m;continue}
+  if(m.inv||(L&&Math.hypot(m.x-L.x,m.y-L.y)>leash))continue;const score=d-(L&&Math.hypot(m.x-L.x,m.y-L.y)<40?30:0);
+  if(score<fd&&(d<40||los(p,m))){fd=score;foe=m}}
+ let gen=null;if(!foe||fd>90){let gd=1e9;for(const g of gens){const gx=g.x*T+8,gy=g.y*T+8;if(!onScreen(gx,gy))continue;const d=Math.hypot(gx-p.x,gy-p.y);
+  if(d<gd&&d<150&&(!L||Math.hypot(gx-L.x,gy-L.y)<leash)&&los(p,{x:gx,y:gy})){gd=d;gen={x:gx,y:gy,g:true}}}if(gen&&(!foe||gd<fd)){foe=gen;fd=gd}}
+ if(foe&&!foe.g)fd=Math.hypot(foe.x-p.x,foe.y-p.y);
  if(p.potions>0&&frame-p.aiPot>90&&((death&&Math.hypot(death.x-p.x,death.y-p.y)<26)||crowd>=14||(p.hp<150&&crowd>=6))){magic=true;p.aiPot=frame}
- let food=null;if(p.hp<350){let bd=110;for(const [ti,t] of items)if(t==='food'||t==='cider'){const x=(ti%MW)*T+8,y=((ti/MW)|0)*T+8,d=Math.hypot(x-p.x,y-p.y);if(d<bd){bd=d;food={x,y}}}}
- if(death){dx=Math.sign(p.x-death.x)||1;dy=Math.sign(p.y-death.y)}
- else if(foe&&fd<(melee?92:140)&&dl<120){const ax=foe.x-p.x,ay=foe.y-p.y;
-  if(melee){dx=sg(ax);dy=sg(ay);if(fd<h.reach+3)fire=true}
+ let food=null;if(p.hp<350){let bd=120;for(const [ti,t] of items)if(t==='food'||t==='cider'){const x=(ti%MW)*T+8,y=((ti/MW)|0)*T+8,d=Math.hypot(x-p.x,y-p.y);if(d<bd){bd=d;food={x,y}}}}
+ let mode='slot';
+ if(death){dx=Math.sign(p.x-death.x)||1;dy=Math.sign(p.y-death.y);mode='flee'}
+ else if(food&&!(foe&&fd<30)){dx=sg(food.x-p.x);dy=sg(food.y-p.y);mode='food'}
+ else if(foe&&fd<(melee?140:190)&&dl<leash){const ax=foe.x-p.x,ay=foe.y-p.y;mode='fight';
+  if(melee){dx=sg(ax);dy=sg(ay);if(fd<h.reach+(foe.g?8:3))fire=true}
   else{const al=Math.abs(ax)<6||Math.abs(ay)<6||Math.abs(Math.abs(ax)-Math.abs(ay))<7;
-   if(fd<26){dx=-Math.sign(ax);dy=-Math.sign(ay)}
-   else if(al){dx=sg(ax,5);dy=sg(ay,5);fire=true}
+   if(fd<26&&!foe.g){dx=-Math.sign(ax);dy=-Math.sign(ay)}
+   else if(al&&los(p,foe)){dx=sg(ax,5);dy=sg(ay,5);fire=true}
    else if(Math.abs(ax)<Math.abs(ay))dx=Math.sign(ax);else dy=Math.sign(ay)}}
- else if(food){dx=sg(food.x-p.x);dy=sg(food.y-p.y)}
- else if(L&&dl>34){const f=flowTo(tAt(L.x,L.y)),t=tAt(p.x,p.y);let best=-1,bv=t>=0&&f[t]>=0?f[t]:1e9;
-  if(t>=0)for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const n=t+ox+oy*MW;if(n<0||n>=MW*MH||f[n]<0||f[n]>=bv)continue;
-   if(ox&&oy&&(tiles[t+ox]===1||tiles[t+oy*MW]===1))continue;best=n;bv=f[n]}
-  if(best>=0){dx=sg((best%MW)*T+8-p.x);dy=sg(((best/MW)|0)*T+8-p.y)}else{dx=sg(L.x-p.x);dy=sg(L.y-p.y)}}
+ else if(L){const ds=Math.hypot(slotX-p.x,slotY-p.y);
+  if(dl>90||(dl>40&&!los(p,L))){[dx,dy]=flowStep(p,L)}
+  else if(ds>6){dx=sg(slotX-p.x,2);dy=sg(slotY-p.y,2)}}
+ // keep a little space from the rest of the party
+ if(mode==='slot'||mode==='fight'&&!fire){let sx=0,sy=0;for(const q of players)if(q!==p&&q.alive){const ox=p.x-q.x,oy=p.y-q.y,d=Math.hypot(ox,oy);if(d<14&&d>0){sx+=ox/d;sy+=oy/d}else if(d===0){sx+=rnd(3)-1;sy+=rnd(3)-1}}
+  if(sx||sy){if(!dx&&!dy){dx=sg(sx,.2);dy=sg(sy,.2)}else{dx=sg(dx*2+sx,.4);dy=sg(dy*2+sy,.4)}}}
+ // step around lava and spikes unless the leader is far ahead across them
+ if((dx||dy)&&!hazardAt(p.x,p.y)&&mode!=='flee'&&!(L&&dl>110)){
+  if(hazardAt(p.x+dx*9,p.y+dy*9)){if(dx&&!hazardAt(p.x+dx*9,p.y))dy=0;else if(dy&&!hazardAt(p.x,p.y+dy*9))dx=0;else{const alt=[[dy,-dx],[-dy,dx]].find(([a,b])=>!hazardAt(p.x+a*9,p.y+b*9)&&!boxHit(p.x+a*3,p.y+b*3));if(alt){dx=alt[0];dy=alt[1]}else{dx=0;dy=0}}}}
  if(dx||dy){if(Math.abs(p.x-p.lx)+Math.abs(p.y-p.ly)<.3){if(++p.stuck>18&&!p.jit){p.jit=14+rnd(14);p.jx=rnd(3)-1;p.jy=rnd(3)-1;p.stuck=0}}else p.stuck=0}
  p.lx=p.x;p.ly=p.y;if(p.jit>0&&!fire){p.jit--;dx=p.jx;dy=p.jy}
  return{dx,dy,fire,magic}}
@@ -850,12 +916,12 @@ for(const el of [$('screen'),$('deck')])el.addEventListener('touchstart',e=>{if(
    each joiner's presence is their chosen hero and controls. The lobby lists hosted games. */
 const NET={role:'off',lobby:null,room:null,code:'',me:null,own:['','','',''],pf:[0,0,0,0],ev:[],seq:0,lastEv:-1,hostSeen:false,last:null,mapStr:'',mapVer:-1,want:-1,inStr:''};
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const MT=['ghost','grunt','demon','lobber','sorc','death'],ST=['arrow','spell','fire','rock'],IT=['food','cider','key','treasure','potion'];
+const MT=['ghost','grunt','demon','lobber','sorc','death'],ST=['arrow','spell','fire','rock','dart'],IT=['food','cider','key','treasure','potion'];
 const e2=n=>B64[(n>>6)&63]+B64[n&63],d2=(s,i)=>(B64.indexOf(s[i])<<6)|B64.indexOf(s[i+1]);
 function netEv(kind,...a){if(NET.role!=='host')return;NET.ev.push([++NET.seq,kind,...a]);if(NET.ev.length>14)NET.ev.shift()}
 for(const k of Object.keys(SFX)){const f=SFX[k];SFX[k]=(...a)=>{f(...a);netEv('s',k)}}
-function encTiles(){let o='';for(let i=0;i<MW*MH;i+=3)o+=B64[tiles[i]|(tiles[i+1]<<2)|(tiles[i+2]<<4)];return o}
-function decTiles(str){tiles=new Uint8Array(MW*MH);for(let i=0,j=0;j<str.length;j++,i+=3){const v=B64.indexOf(str[j]);tiles[i]=v&3;tiles[i+1]=(v>>2)&3;tiles[i+2]=(v>>4)&3}
+function encTiles(){let o='';for(let i=0;i<MW*MH;i+=2)o+=B64[tiles[i]|(tiles[i+1]<<3)];return o}
+function decTiles(str){tiles=new Uint8Array(MW*MH);for(let i=0,j=0;j<str.length;j++,i+=2){const v=B64.indexOf(str[j]);tiles[i]=v&7;tiles[i+1]=(v>>3)&7}
  exitIdx=tiles.indexOf(3);gmap=new Uint8Array(MW*MH)}
 function buildSnap(){
  if(NET.mapVer!==tilesVer&&tiles){NET.mapVer=tilesVer;NET.mapStr=encTiles()}
@@ -868,7 +934,7 @@ function buildSnap(){
   for(const [ti,t] of items)it+=e2(ti)+IT.indexOf(t);
   for(const g of gens)G.push(g.x+g.y*MW,MT.indexOf(g.type),g.hp,g.cd<18?1:0)}
  return{h:1,st:state,pz:paused?1:0,lv:level,cx:Math.round(cam.x),cy:Math.round(cam.y),ex:exiting?[exiting.t,exiting.p.i]:0,fl:flashT,
-  p:P,m:M,s:S,it,g:G,own:NET.own,ev:NET.ev,map:state==='title'?'':NET.mapStr}}
+  p:P,m:M,s:S,it,g:G,own:NET.own,sf:frame,tr:traps.map(q=>[q.t,q.dx,q.dy]),ev:NET.ev,map:state==='title'?'':NET.mapStr}}
 let sendBusy=false;
 function hostSend(){if(sendBusy||!NET.room)return;let snap=buildSnap(),j=JSON.stringify(snap);
  while(j.length>3950&&(snap.m.length||snap.s.length)){snap.m=snap.m.slice(0,Math.floor(snap.m.length/10)*5);snap.s=snap.s.slice(0,Math.floor(snap.s.length/14)*7);j=JSON.stringify(snap)}
@@ -912,7 +978,9 @@ function applySnap(s){
  if(!s||!Array.isArray(s.p))return;
  if(Array.isArray(s.own))for(let i=0;i<4;i++)NET.own[i]=typeof s.own[i]==='string'?s.own[i]:'';
  const prevState=state;state=['title','play','over'].includes(s.st)?s.st:'title';paused=!!s.pz;
- if(typeof s.map==='string'&&s.map.length===MW*MH/3&&(s.map!==NET.mapStr||s.lv!==level)){level=s.lv|0;theme=THEMES[(Math.max(1,level)-1)%THEMES.length];NET.mapStr=s.map;decTiles(s.map);renderMap();parts=parts||[];items=items||new Map();gens=gens||[];mons=mons||[];shots=shots||[]}
+ if(typeof s.map==='string'&&s.map.length===MW*MH/2&&(s.map!==NET.mapStr||s.lv!==level)){level=s.lv|0;theme=THEMES[(Math.max(1,level)-1)%THEMES.length];NET.mapStr=s.map;decTiles(s.map);renderMap();parts=parts||[];items=items||new Map();gens=gens||[];mons=mons||[];shots=shots||[]}
+ if(Array.isArray(s.tr)&&tiles){const k=JSON.stringify(s.tr);if(k!==NET.trKey){NET.trKey=k;traps=s.tr.filter(Array.isArray).slice(0,16).map(q=>({t:q[0]|0,dx:clamp(q[1]|0,-1,1),dy:clamp(q[2]|0,-1,1),cd:0}));renderMap();drawTraps()}}
+ if(Number.isFinite(s.sf)&&Math.abs(s.sf-frame)>8)frame=s.sf|0;
  level=s.lv|0;NET.cx=+s.cx||0;NET.cy=+s.cy||0;if(prevState!=='play'){cam.x=NET.cx;cam.y=NET.cy}
  s.p.forEach((a,i)=>{if(!Array.isArray(a)||i>3)return;const p=players[i],wasAlive=p.alive;
   p.joined=!!a[0];p.alive=!!a[1];p.ai=!!a[12];p.tx=+a[2];p.ty=+a[3];if(!wasAlive){p.x=p.tx;p.y=p.ty}const d=(a[4]|0)*Math.PI/4;p.fx=Math.sin(d);p.fy=-Math.cos(d);
@@ -1032,7 +1100,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
  if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}
  render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
 refreshCards();requestAnimationFrame(loop);
-window.__crypt={autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
+window.__crypt={lavaTile(){return tiles.indexOf(4)},levelStats(){const c=t=>tiles.filter(v=>v===t).length;const reach=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);let keysOk=[...items].filter(([t,k])=>k==='key').every(([t])=>reach[t]>=0);return{lvl:level,lava:c(4),spikes:c(5),darts:traps.length,gens:gens.length,mons:mons.length,exitReach:reach[exitIdx]>=0,keysOk}},autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
  warpExit(){const p=players.find(p=>p.alive);if(p)startExit(p)},spawnAll(){const p=players.find(p=>p.alive);['ghost','grunt','demon','lobber','sorc','death'].forEach((t,i)=>mons.push(newMon(t,p.x-60+i*24,p.y-30,1+(i%3))))}};
 }
 </script>

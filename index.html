@@ -253,7 +253,7 @@ body.playing #iosTip:not(.show){display:none}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) keeps the camera behind your hero and turns to face the way they walk or attack. Fighting works just as in the flat view: while you attack you stand still and can turn to aim. On a phone you can also aim by sliding your thumb off the Attack button (or use a gamepad's right stick). <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) keeps the camera right behind your hero. Steer like driving: left and right turn your hero (and the camera with them), up walks forward and down backs away while still facing forward. Fighting works just as in the flat view: while you attack you stand still and can turn. On a phone, slide your thumb off the Attack button to aim in any direction (or use a gamepad's right stick); the camera turns to follow. <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> digs through six walls (just keep walking into the wall); <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -1336,12 +1336,13 @@ function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
  let aim=null;for(let q=0;q<4;q++){const pd=pads[q];if(!pd||padTo[q]!==slot)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;wsw=wsw||pd.wsw;dg=dg||pd.dg;
   if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=rel3(slot,pd.ax/a,pd.ay/a);fire=true}}}
  if(touchSlot===slot){const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}
- [dx,dy]=rel3(slot,dx,dy,1,fire||(touchSlot===slot&&touch.fire));
+ let face=null;{const tk=tank3(slot,dx,dy);if(tk){dx=tk.dx;dy=tk.dy;face=tk.face}else [dx,dy]=rel3(slot,dx,dy,1,fire||(touchSlot===slot&&touch.fire))}
  if(touchSlot===slot&&(touch.ax||touch.ay)){aim=rel3(slot,touch.ax,touch.ay);fire=true}
+ if(aim&&V3.cm==='follow'&&V3.fol&&V3.fol.i===slot)V3.hd=Math.atan2(aim[0],-aim[1]);
  if(touchSlot===slot){fire=fire||touch.fire;magic=magic||touch.magic;
   const o={dx,dy,fire,magic};mouseIn(slot,o);({dx,dy,fire,magic}=o);wsw=wsw||touch.wsw||frame<mouse.wswT;dg=dg||touch.dg||!!mouse.dg}
  const st=false;if(V3.fol&&V3.fol.i===slot){V3.fire=fire;if(!aim)V3.ar=null}
- return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic,wsw,dg,st,aim}}
+ return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic,wsw,dg,st,aim,face}}
 function onFire(i){unlockAudio();if(NET.role==='client'||(NET.role==='host'&&NET.own[i]))return;if(state==='play'&&players.some(q=>q.alive&&!q.ai&&q.src===i&&q.i!==i))return;if(state==='play'&&players[i].ai)return;if(state==='title')toggleJoin(i);else if(state==='play'&&!paused){const p=players[i];if(!p.alive)joinMid(i)}}
 function onStart(){unlockAudio();if(NET.role==='client')return;if(state==='title'||state==='over')startGame();else if(state==='play')togglePause()}
 addEventListener('keydown',e=>{if(GAMEKEYS.has(e.code)||e.code==='Enter'||(e.code==='Tab'&&state==='play'))e.preventDefault();if(e.repeat)return;down.add(e.code);
@@ -1360,7 +1361,7 @@ let mouseOn=false;
  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!V3.on||state!=='play')return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(T.size===2){pd0=pinch();z0=V3.z}});
  cv.addEventListener('pointermove',e=>{const q=T.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x;q.x=e.clientX;q.y=e.clientY;
-  if(T.size>=2){const d=pinch();if(pd0>10){V3.z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{V3.yaw=wrapA(V3.yaw+dx*.008);V3.yawT=V3.yaw}});
+  if(T.size>=2){const d=pinch();if(pd0>10){V3.z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{V3.yaw=wrapA(V3.yaw+dx*.008);V3.yawT=V3.yaw;if(V3.hd!=null)V3.hd=wrapA(V3.hd+dx*.008)}});
  for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(!T.delete(e.pointerId))return;if(T.size<2&&pd0){pd0=0;store.set(zKey(),V3.z.toFixed(2))}})}
 cv.addEventListener('mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault()});
 function mouseSync(e){mouse.x=e.clientX;mouse.y=e.clientY;const b=e.buttons|0;if(!b)mouseOn=false;if(!mouseOn){mouse.move=mouse.fire=mouse.magic=mouse.dg=false;return}
@@ -1591,7 +1592,7 @@ function step(){
   if(p.pw)for(const k in p.pw)if(p.pw[k]>0&&--p.pw[k]===0&&!p.ai)banner={t:{speed:'THE BOOTS FADE',ward:'THE WARD FADES',cloak:'THE CLOAK FADES',fury:'THE FURY PASSES'}[k]||'',n:80};
   if(p.rope){const r=p.rope;r.t++;const k=Math.min(1,r.t/r.dur),e=(1-Math.cos(Math.PI*k))/2;p.x=r.x0+(r.x1-r.x0)*e;p.y=r.y0+(r.y1-r.y0)*e;p.rz=Math.sin(Math.PI*k)*14;if(k>=1){p.rope=null;p.rz=0;p.ropeLock=r.to}continue}
   if(p.fall){if(++p.fall.t>=40){const dmg=theme.pit==='lava'?110:90;p.fall=null;if(p.hp<=dmg){killPlayer(p);continue}p.hp-=dmg;p.x=p.sx||p.x;p.y=p.sy||p.y;p.flash=50;p.safeT=frame;banner={t:pname(p).toUpperCase()+' FELL! -'+dmg,n:110}}continue}
-  const L=Math.hypot(inp.dx,inp.dy),strafe=false;if(inp.aim&&!p.swing){p.fx=inp.aim[0];p.fy=inp.aim[1]}else if(L&&!p.swing){p.fx=inp.dx/L;p.fy=inp.dy/L}p.fireP=inp.fire;
+  const L=Math.hypot(inp.dx,inp.dy),strafe=false;if(inp.aim&&!p.swing){p.fx=inp.aim[0];p.fy=inp.aim[1]}else if(inp.face&&!p.swing){p.fx=inp.face[0];p.fy=inp.face[1]}else if(L&&!p.swing){p.fx=inp.dx/L;p.fy=inp.dy/L}p.fireP=inp.fire;
   if(p.swing){p.swing.t++;if(!p.swing.hit&&p.swing.t>=Math.floor(p.swing.dur*.45)){p.swing.hit=true;meleeHit(p)}if(p.swing.t>=p.swing.dur)p.swing=null}
   if(p.dgCd>0)p.dgCd--;
   if(inp.dg&&!p.dgP&&!p.dodge&&!(p.dgCd>0)){const dl=Math.hypot(inp.dx,inp.dy),ux=dl?inp.dx/dl:p.fx,uy=dl?inp.dy/dl:p.fy;p.dodge={t:0,dur:DODGE_T,ux,uy};p.dgCd=42;p.swing=null;p.fx=ux;p.fy=uy;p.digT=0;
@@ -2038,9 +2039,9 @@ let sendBusy=false;
 function hostSend(){if(sendBusy||!NET.room)return;let snap=buildSnap(),j=JSON.stringify(snap);
  while(j.length>3950&&(snap.m.length||snap.s.length)){snap.m=snap.m.slice(0,Math.floor(snap.m.length/10)*5);snap.s=snap.s.slice(0,Math.floor(snap.s.length/14)*7);j=JSON.stringify(snap)}
  sendBusy=true;NET.room.presence(snap).catch(()=>{}).finally(()=>{sendBusy=false})}
-function remoteIn(i){const pr=peerPres(NET.own[i]);let dx=0,dy=0,fire=false,magic=false,st=false,aim=null;
- let wsw=false,dg=false;if(pr&&typeof pr.i==='string'){const a=pr.i.split(',').map(Number);dx=clamp(+a[0]||0,-1,1);dy=clamp(+a[1]||0,-1,1);fire=a[2]===1;magic=a[3]===1;wsw=a[4]===1;dg=a[5]===1;st=a[6]===1;if(a[7]||a[8]){const m=Math.hypot(a[7],a[8])||1;aim=[a[7]/m,a[8]/m]}}
- return{dx,dy,fire,magic,wsw,dg,st,aim,prevFire:NET.pf[i]}}
+function remoteIn(i){const pr=peerPres(NET.own[i]);let dx=0,dy=0,fire=false,magic=false,st=false,aim=null,face=null;
+ let wsw=false,dg=false;if(pr&&typeof pr.i==='string'){const a=pr.i.split(',').map(Number);dx=clamp(+a[0]||0,-1,1);dy=clamp(+a[1]||0,-1,1);fire=a[2]===1;magic=a[3]===1;wsw=a[4]===1;dg=a[5]===1;st=a[6]===1;if(a[7]||a[8]){const m=Math.hypot(a[7],a[8])||1;aim=[a[7]/m,a[8]/m]}if(a[9]||a[10]){const m=Math.hypot(a[9],a[10])||1;face=[a[9]/m,a[10]/m]}}
+ return{dx,dy,fire,magic,wsw,dg,st,aim,face,prevFire:NET.pf[i]}}
 function peerPres(label){if(!NET.room||!label)return null;for(const p of NET.room.peers())if(p.peer===label)return p.presence;return null}
 function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set(ps.map(p=>p.peer));let changed=false;
  for(let i=0;i<4;i++){const o=NET.own[i];if(!o)continue;const pr=peerPres(o);
@@ -2052,16 +2053,16 @@ function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set
   if(state==='play'){joinMid(w);const cy=NET.carry&&NET.carry[p.peer];if(cy&&players[w].alive){Object.assign(players[w],cy);delete NET.carry[p.peer];say('Now playing '+players[w].h.name,1,false)}}else{players[w].joined=true;jingle(['C5','E5','G5','C6'],.06)}}
  if(changed){refreshCards();hud()}}
 function killQuiet(p){dropKeys(p);p.keys=0;p.potions=0;p.alive=false;puff(p.x,p.y,p.h.col,10)}
-function localIn(){let dx=0,dy=0,fire=false,magic=false;
+function localIn(){let dx=0,dy=0,fire=false,magic=false,face=null;
  for(const h of HEROES){const k=h.keys;if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;fire=fire||down.has(k.fire);magic=magic||down.has(k.magic)}
  let aim=null;for(const pd of pads){if(!pd)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=[pd.ax/a,pd.ay/a];fire=true}}}
  {const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}fire=fire||touch.fire;magic=magic||touch.magic;
  if(touch.ax||touch.ay){aim=[touch.ax,touch.ay];fire=true}
- {const mi=NET.own.indexOf(NET.me);if(mi>=0&&aim)aim=rel3(mi,aim[0],aim[1]);if(mi>=0){if(!aim&&V3.fol&&V3.fol.i===mi)V3.ar=null;[dx,dy]=rel3(mi,dx,dy,1,fire);const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}V3.fire=fire}
+ {const mi=NET.own.indexOf(NET.me);if(mi>=0&&aim)aim=rel3(mi,aim[0],aim[1]);if(mi>=0){if(!aim&&V3.fol&&V3.fol.i===mi)V3.ar=null;const tk=tank3(mi,dx,dy);if(tk){dx=tk.dx;dy=tk.dy;face=tk.face}else [dx,dy]=rel3(mi,dx,dy,1,fire);if(aim&&tk)V3.hd=Math.atan2(aim[0],-aim[1]);const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}V3.fire=fire}
  let wsw=frame<mouse.wswT||touch.wsw;for(const h of HEROES)wsw=wsw||down.has(h.keys.wsw);for(const pd of pads)if(pd&&pd.wsw)wsw=true;
  let dg=!!touch.dg||!!mouse.dg;for(const h of HEROES)dg=dg||down.has(h.keys.dg);for(const pd of pads)if(pd&&pd.dg)dg=true;
  const st=false;
- return[clamp(dx,-1,1).toFixed(2)*1,clamp(dy,-1,1).toFixed(2)*1,fire?1:0,magic?1:0,wsw?1:0,dg?1:0,st?1:0,aim?aim[0].toFixed(2)*1:0,aim?aim[1].toFixed(2)*1:0].join(',')}
+ return[clamp(dx,-1,1).toFixed(2)*1,clamp(dy,-1,1).toFixed(2)*1,fire?1:0,magic?1:0,wsw?1:0,dg?1:0,st?1:0,aim?aim[0].toFixed(2)*1:0,aim?aim[1].toFixed(2)*1:0,face?face[0].toFixed(2)*1:0,face?face[1].toFixed(2)*1:0].join(',')}
 function netWant(i){if(NET.role!=='client'||!NET.room)return;const mine=NET.own.indexOf(NET.me);
  if(mine>=0&&state!=='title'&&(players[mine].cls===i||!players[mine].alive))return;
  if(mine>=0&&players[mine].cls===i)NET.want=-1;
@@ -2304,6 +2305,15 @@ function m4look(e,c){let fx=c[0]-e[0],fy=c[1]-e[1],fz=c[2]-e[2],l=Math.hypot(fx,
 function m4mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let v=0;for(let k=0;k<4;k++)v+=a[k*4+r]*b[c*4+k];o[c*4+r]=v}return o}
 const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
 /* camera-relative steering: "up" walks the way the camera looks */
+/* Follow camera steering, for the one hero followed on this screen: the move stick (or keys) steers like driving -
+   left and right turn the hero, up walks forward, down backs away still facing forward - and the camera stays behind the
+   hero's heading. Aiming (the Attack-button stick or a gamepad's right stick) turns the hero, and with it the camera. */
+function tank3(slot,sx,sy){if(!(V3.on&&V3.cm==='follow'&&V3.fol&&V3.fol.i===slot&&state==='play'))return null;const p=V3.fol;
+ if(V3.hdI!==slot||V3.hd==null){V3.hd=Math.atan2(p.fx,-p.fy);V3.hdI=slot}
+ const turn=Math.abs(sx)>.15?sx:0,f=-sy;if(turn)V3.hd=wrapA(V3.hd+turn*.05);
+ const hx=Math.sin(V3.hd),hy=-Math.cos(V3.hd);
+ if(Math.abs(f)>.2){const sg=f>0?1:-1;return{dx:hx*sg,dy:hy*sg,face:[hx,hy]}}
+ return{dx:0,dy:0,face:turn?[hx,hy]:null}}
 function rel3(slot,dx,dy,mv,fire){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play'))return[dx,dy];
  // movement: while the stick is held its frame of reference follows the camera only gradually (about 2 radians a second),
  // so pushing sideways steers the hero round in a smooth curve; while attacking, or pulling back toward the camera, it holds
@@ -2561,9 +2571,9 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  else if(fol){// follow: while the hero walks (and isn't attacking or aiming) the camera swings round behind them; a held
   // direction keeps its ground direction while it turns (rel3), so the hero walks straight
   // walking back toward the camera: it holds for about three quarters of a second, then swings round behind
-  if(atk&&!man&&!fol.rope)V3.yawT=Math.atan2(fol.fx,-fol.fy);
-  else if(fol.mv&&!man&&!fol.rope&&!fol.dodge){if(!V3.back)V3.backF=null;else if(V3.backF==null)V3.backF=frame;if(!V3.back||frame-V3.backF>45)V3.yawT=Math.atan2(fol.fx,-fol.fy)}else V3.backF=null}else V3.yawT=0;
- V3.yaw=wrapA(V3.yaw+wrapA(V3.yawT-V3.yaw)*.05);
+  if(man&&V3.hdI===fol.i&&V3.hd!=null)V3.hd=wrapA(V3.hd+man*.035);
+  V3.yawT=V3.hdI===fol.i&&V3.hd!=null?V3.hd:Math.atan2(fol.fx,-fol.fy)}else{V3.yawT=0;V3.hd=null}
+ V3.yaw=wrapA(V3.yaw+wrapA(V3.yawT-V3.yaw)*(V3.cm==='follow'?.14:.05));
  const sy=Math.sin(V3.yaw),cy=Math.cos(V3.yaw),fw=[sy,-cy],rt=[cy,sy];
  const fxp=fol?fol.x:(cam.fx??cam.x+VW/2),fzp=fol?fol.y:(cam.fy??cam.y+VH/2);
  if(V3.fx===undefined||Math.hypot(fxp-V3.fx,fzp-V3.fz)>200){V3.fx=fxp;V3.fz=fzp}else{V3.fx+=(fxp-V3.fx)*.25;V3.fz+=(fzp-V3.fz)*.25}

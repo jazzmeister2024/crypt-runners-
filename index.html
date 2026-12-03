@@ -164,13 +164,43 @@ body.playing.touch .deck{display:flex}
  body.touch.playing #bFire{grid-area:fire}body.touch.playing #bDodge{grid-area:dodge}body.touch.playing #bMagic{grid-area:magic}body.touch.playing #bWep{grid-area:wep}body.touch.playing #bSwap{position:fixed;top:42%;right:max(8px,env(safe-area-inset-right));opacity:.5}
  body.touch.playing .btns button{font-size:8px}
 }
+@media (orientation:portrait) and (max-width:600px){
+ body.touch.playing{overflow:hidden;background:#000}
+ body.touch.playing .cab{max-width:none;padding:0;margin:0}
+ body.touch.playing details.help,body.touch.playing .lede,body.touch.playing #mini,body.touch.playing .top h1,body.touch.playing #lvlwrap,body.touch.playing #snd{display:none!important}
+ body.touch.playing .arena{position:fixed;inset:0;display:block;background:#000;z-index:5}
+ body.touch.playing .arena .screen{position:fixed;inset:0;transform:none;height:100svh!important;width:100vw!important;aspect-ratio:auto;max-width:none;border:0;border-radius:0;margin:0;box-shadow:none}
+ body.touch.playing .top{position:fixed;top:0;right:0;left:auto;z-index:9;padding:max(4px,env(safe-area-inset-top)) 6px 0 0;background:none;display:block;max-width:60vw;pointer-events:none}
+ body.touch.playing .meta{flex-wrap:wrap;justify-content:flex-end;gap:4px;width:auto;font-size:13px}
+ body.touch.playing .meta>*{pointer-events:auto}
+ body.touch.playing .meta #lvl{margin:0 4px 0 0;color:#e8e8f4;font-size:16px;text-shadow:1px 1px 0 #000,0 0 4px #000}
+ body.touch.playing .meta button{min-height:28px;padding:2px 6px;font-size:11px;opacity:.6;background:#0007}
+ body.touch.playing .hud{position:fixed;top:max(4px,env(safe-area-inset-top));left:4px;z-index:7;display:grid;grid-template-columns:repeat(2,96px);gap:3px;background:none;border:0;padding:0;margin:0;width:auto;max-width:40vw;pointer-events:none;opacity:.85}
+ body.touch.playing .hud::before{display:none}
+ body.touch.playing .pl{padding:1px 4px;border-radius:6px;background:#0006;border:1px solid #2b203888;grid-template-columns:1fr!important;column-gap:4px;text-align:left;width:96px;min-width:0;min-height:0}
+ body.touch.playing .pl .sc{font-size:12px!important;opacity:.85}
+ body.touch.playing .pl>*{grid-column:1/-1!important;grid-row:auto!important}
+ body.touch.playing .pl.off{display:none}
+ body.touch.playing .pl .nm{font:400 8px/1.3 "Press Start 2P",monospace!important;grid-column:1/3;text-shadow:1px 1px 0 #000}
+ body.touch.playing .pl .lab{display:none}
+ body.touch.playing .pl .hp,body.touch.playing .pl .sc{font:400 14px/1 VT323,monospace!important;grid-row:auto;grid-column:auto;text-shadow:1px 1px 0 #000}
+ body.touch.playing .pl .inv{grid-column:1/3;min-height:0}
+ body.touch.playing .deck{position:fixed;left:0;right:0;bottom:0;z-index:8;pointer-events:none;padding:0 14px max(14px,env(safe-area-inset-bottom)) 14px;
+  align-items:flex-end;--st:min(132px,34vw);--f:min(76px,20vw);--m:min(54px,14vw);--w:min(46px,12vw)}
+ body.touch.playing .deck .stick{pointer-events:auto;opacity:.45;margin-bottom:2px}
+ body.touch.playing .deck .btns,body.touch.playing .deck .btns button{pointer-events:auto}
+ body.touch.playing .deck .btns{display:grid;grid-template-columns:auto auto;grid-template-areas:"wep magic" "dodge fire";gap:8px 10px;align-items:center;justify-items:center;opacity:.5}
+ body.touch.playing .deck .btns button.dn{opacity:1}
+ body.touch.playing #bFire{grid-area:fire}body.touch.playing #bDodge{grid-area:dodge}body.touch.playing #bMagic{grid-area:magic}body.touch.playing #bWep{grid-area:wep}body.touch.playing #bSwap{position:fixed;bottom:calc(max(14px,env(safe-area-inset-bottom)) + min(132px,34vw) + 18px);right:14px;opacity:.5}
+ body.touch.playing .btns button{font-size:8px}
+}
 /* phone held upright while playing: a gentle nudge to turn it */
 #iosTip{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;background:#140d1b;border:2px solid #ffd23b;border-radius:10px;padding:10px 40px 10px 12px;font-size:17px;line-height:1.3;color:var(--ink)}
 #iosTip b{color:#ffd23b}#iosTip button{position:absolute;right:6px;top:6px;min-height:32px;padding:2px 10px}
 body.playing #iosTip:not(.show){display:none}
 #iosTip.show{top:50%;bottom:auto;transform:translateY(-50%);font-size:19px;max-width:560px;margin:0 auto}
 #rotHint{display:none}
-@media (orientation:portrait) and (max-width:600px){body.touch.playing #rotHint{display:block;position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:20;background:#000c;color:#ffd23b;border:2px solid #ffd23b66;border-radius:8px;padding:6px 10px;font:400 9px/1.5 "Press Start 2P",monospace;text-align:center;pointer-events:none;animation:fadeHint 6s forwards}}
+@media (orientation:portrait) and (max-width:0px){body.touch.playing #rotHint{display:block;position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:20;background:#000c;color:#ffd23b;border:2px solid #ffd23b66;border-radius:8px;padding:6px 10px;font:400 9px/1.5 "Press Start 2P",monospace;text-align:center;pointer-events:none;animation:fadeHint 6s forwards}}
 @keyframes fadeHint{0%,70%{opacity:1}100%{opacity:0}}
 #bDodge{width:var(--m);height:var(--m);background:#2aa08e;box-shadow:0 5px 0 #145a50;font-size:9px!important}
 @keyframes bob{50%{transform:translateY(-4px)}}
@@ -268,7 +298,7 @@ body.playing #iosTip:not(.show){display:none}
 <script>
 {
 const T=16,MW=48,MH=40,MAXM=130;
-const small=matchMedia('(max-width:600px)').matches,VH=small?168:240;let VW=small?224:320;const VW0=VW;
+const small=matchMedia('(max-width:600px)').matches;let VW=small?224:320,VH=small?168:240;const VW0=VW,VH0=VH;
 const $=id=>document.getElementById(id);
 const RS=2;const cv=$('cv');cv.width=VW*RS;cv.height=VH*RS;let ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const V3={on:false,dirty:true,proj:null,gl:null,failed:false};
@@ -899,6 +929,8 @@ const BOSSES=[
  {k:'colossus',name:'Bone Colossus',hp:240,spd:.5,dmg:18,r:14,atk:['slam','summon','shards'],minion:'ghost',col:'#e8e2d0'},
  {k:'wyrm',name:'Shadow Wyrm',hp:260,spd:.8,dmg:16,r:14,atk:['blink','breath','venom'],fly:true,col:'#9a40e0'}
 ];
+/* each boss's special move: a telegraphed chain of attacks used between rounds of pressing in and backing off */
+const BSPEC={spider:['web','web','lunge','lunge'],ogre:['slam','lunge','slam'],werewolf:['blink','lunge','blink','lunge'],troll:['boulder','boulder','slam'],minotaur:['charge','charge','charge'],lich:['summon','bolts','blink','bolts'],basilisk:['venom','venom','venom'],elemental:['ring','blink','ring'],cyclops:['beam','slam','beam'],dragon:['breath','ring','breath'],colossus:['shards','summon','slam'],wyrm:['blink','breath','blink','venom']};
 const TIERS=['','Dread ','Elder ','Ancient ','Eternal '];
 const ATKS=['lunge','charge','slam','web','venom','bolts','ring','shards','boulder','summon','blink','breath','beam'];
 const bossName=m=>TIERS[m.tier||0]+BOSSES[m.bt].name;
@@ -1044,12 +1076,27 @@ function bossUpdate(m){const B=BOSSES[m.bt],sc=(1+.035*(level-1))*(1+.1*m.tier)*
    else if(a.k==='blink')bossBlink(m,tp);
    m.atk=null}}
  else{
-  if(home>230){const hx=m.hx-m.x,hy=m.hy-m.y,hd=Math.hypot(hx,hy)||1;m.mv=move(m,hx/hd*B.spd,hy/hd*B.spd,false);m.fx=hx/hd;m.fy=hy/hd}
-  else{m.fx=dx/d;m.fy=dy/d;
-   if(d>m.r+9){const sp=B.spd*(1+.012*(level-1));if(m.jit>0){m.jit--;m.mv=move(m,m.jx*sp,m.jy*sp,false)}else{m.mv=move(m,dx/d*sp,dy/d*sp,false);if(!m.mv&&R()<.08){m.jit=20;m.jx=rnd(3)-1;m.jy=rnd(3)-1}}}}
-  if(--m.cd<=0&&d<200){const k=B.atk[rnd(B.atk.length)];
-   m.atk={k,t:0,wind:{slam:34,charge:28,lunge:20,breath:22,beam:22,blink:10}[k]||16,vx:dx/d,vy:dy/d,spd:k==='charge'?3.6:3.1,len:k==='charge'?34:18,R:36+Math.min(24,level)};
-   if(k==='slam')SFX.roar();m.cd=Math.max(DF().bc[0],Math.round((DF().bc[1]-level*DF().bc[2])*(1-.05*m.tier)))+rnd(50)}}
+  // a round: press in (melee and normal attacks), back off, circle at range, then a telegraphed special chain
+  const mkAtk=(k,w)=>{m.atk={k,t:0,wind:w??({slam:34,charge:28,lunge:20,breath:22,beam:22,blink:10}[k]||16),vx:dx/d,vy:dy/d,spd:k==='charge'?3.6:3.1,len:k==='charge'?34:18,R:36+Math.min(24,level)};if(k==='slam')SFX.roar()};
+  const hurtF=m.hp<m.maxhp*.5?.7:1;
+  if(!m.ph){m.ph='press';m.pt=150+rnd(80)}
+  if(m.combo&&m.combo.length){const k=m.combo.shift();mkAtk(k,Math.round(({slam:24,charge:20,lunge:14,breath:16,beam:16,blink:8}[k]||12)));if(!m.combo.length){m.combo=null;m.ph='press';m.pt=Math.round((150+rnd(90))*hurtF)}}
+  else if(home>230){const hx=m.hx-m.x,hy=m.hy-m.y,hd=Math.hypot(hx,hy)||1;m.mv=move(m,hx/hd*B.spd,hy/hd*B.spd,false);m.fx=hx/hd;m.fy=hy/hd}
+  else{const sp=B.spd*(1+.012*(level-1));m.fx=dx/d;m.fy=dy/d;m.pt--;
+   if(m.ph==='press'){
+    if(d>m.r+9){if(m.jit>0){m.jit--;m.mv=move(m,m.jx*sp,m.jy*sp,false)}else{m.mv=move(m,dx/d*sp,dy/d*sp,false);if(!m.mv&&R()<.08){m.jit=20;m.jx=rnd(3)-1;m.jy=rnd(3)-1}}}
+    if(m.pt<=0){m.ph='back';m.pt=50+rnd(40)}}
+   else if(m.ph==='back'){// retreat from the nearest hero, a bit faster than walking
+    if(d<150){m.mv=move(m,-dx/d*sp*1.35,-dy/d*sp*1.35,false);if(!m.mv){const s2=m.cs||1;m.mv=move(m,-dy/d*sp*s2,dx/d*sp*s2,false);if(!m.mv)m.pt=0}}
+    if(m.pt<=0){m.ph='circle';m.pt=Math.round((60+rnd(70))*hurtF);m.cs=R()<.5?-1:1}}
+   else if(m.ph==='circle'){// strafe round the hero at range
+    const want=d<90?-.6:d>140?.6:0;m.mv=move(m,(-dy/d*m.cs+dx/d*want)*sp,(dx/d*m.cs+dy/d*want)*sp,false);if(!m.mv)m.cs=-m.cs;
+    if(m.pt<=0){m.ph='wind';m.pt=46;SFX.roar();say(bossName(m)+' gathers its power!',2,false)}}
+   else if(m.ph==='wind'){// telegraph: sparks gather round the boss
+    if(frame%2===0){const an=R()*Math.PI*2,rr=m.r+18;parts.push({x:m.x+Math.cos(an)*rr,y:m.y+Math.sin(an)*rr,vx:-Math.cos(an)*1.2,vy:-Math.sin(an)*1.2,t:0,max:14,c:B.col||'#ffd23b'})}
+    m.flash=frame%8<2?2:m.flash;
+    if(m.pt<=0){m.combo=(BSPEC[B.k]||B.atk).slice();m.ph='combo'}}}
+  if(m.ph!=='wind'&&m.ph!=='combo'&&!m.atk&&--m.cd<=0&&d<200){mkAtk(B.atk[rnd(B.atk.length)]);m.cd=Math.max(DF().bc[0],Math.round((DF().bc[1]-level*DF().bc[2])*(1-.05*m.tier)*(m.ph==='press'?1:1.3)))+rnd(50)}}
  if(m.hitcd<=0&&d<m.r+8){const charging=m.atk&&(m.atk.k==='lunge'||m.atk.k==='charge')&&m.atk.t>=m.atk.wind;hurt(tp,B.dmg*sc*(charging?1.5:1));m.hitcd=30;if(charging)m.atk.t=m.atk.wind+m.atk.len}}
 function bossDied(m,p){const B=BOSSES[m.bt];flashT=12;SFX.boom();SFX.bdie();bleed(m.x,m.y,B.k,60,true,true);for(let k=0;k<3;k++)bleed(m.x+(R()-.5)*26,m.y+(R()-.5)*20,B.k,10,true,false);for(let k=0;k<4;k++)puff(m.x+(R()-.5)*20,m.y+(R()-.5)*20,k%2?B.col:'#ffd23b',16);
  if(p)p.score+=1000+500*level;
@@ -1210,7 +1257,7 @@ function updateCam(){calcActive();let a=ACT.length?ACT:players.filter(localHuman
 const onScreen=(x,y,pad=0)=>x>cam.x-pad&&x<cam.x+VW+pad&&y>cam.y-pad&&y<cam.y+VH+pad;
 /* own view (online): each player's device follows their own hero. The host keeps the whole party's surroundings alive:
    VIEWS holds the host camera plus a 320x240 box around every online player (or the teammate they are watching). */
-const OVW=528,OVH=240;
+const OVW=528,OVH=480;
 const ownView=()=>!!NET.ov&&NET.role!=='off'&&state==='play';
 function watchOf(i){const p=players[i];if(p.alive&&!p.inExit)return p;return players.find(q=>q.alive&&!q.inExit&&!q.ai)||players.find(q=>q.alive&&!q.inExit)||players.find(q=>q.alive)}
 function remoteBox(i){const f=watchOf(i);if(!f)return null;return[clamp(f.x-OVW/2,0,MW*T-OVW),clamp(f.y-OVH/2,0,MH*T-OVH),OVW,OVH]}
@@ -1606,8 +1653,8 @@ function step(){
   if(inp.fire&&!dodging){const W=p.weps&&p.wi>=0?p.weps[p.wi]:null;if(W){if(p.cd<=0){fireWeapon(p,W);p.cd=WEAPONS[W.k].rate}}else if(p.cd<=0&&!p.swing&&(h.atk==='axe'||h.atk==='sword'||shots.filter(s=>s.o===p).length<(h.atk==='arrow'?4:3))){attack(p);p.cd=h.rate}}
   if(p.slow>0)p.slow--;
   if(!dodging&&!inp.fire&&L){const sl=(p.slow>0?.5:1)*(p.ai&&p.catch?1.3:1)*(p.pw&&p.pw.speed>0?1.45:1);const ox=p.x,oy=p.y;move(p,inp.dx/L*h.spd*sl,inp.dy/L*h.spd*sl,true);p.mv=true;if(p.digs>0&&((p.x-ox)*inp.dx/L+(p.y-oy)*inp.dy/L)<.2)tryDig(p,inp.dx/L,inp.dy/L);else p.digT=0;
-   for(const t of [tAt(p.x+inp.dx*7,p.y),tAt(p.x,p.y+inp.dy*7)])if(t>=0&&tiles[t]===6){if(partyXKey){openGates();break}else if(!told['gate'+level]){told['gate'+level]=1;banner={t:'THE GUARDIAN HOLDS THE EXIT KEY',n:140};speak('The guardian holds the exit key',2)}}
-   if(p.keys>0){for(const t of [tAt(p.x+inp.dx*7,p.y),tAt(p.x,p.y+inp.dy*7)])if(t>=0&&tiles[t]===2){p.keys--;openDoor(t);break}}}
+   if(!p.ai)for(const t of [tAt(p.x+inp.dx*7,p.y),tAt(p.x,p.y+inp.dy*7)])if(t>=0&&tiles[t]===6){if(partyXKey){openGates();break}else if(!told['gate'+level]){told['gate'+level]=1;banner={t:'THE GUARDIAN HOLDS THE EXIT KEY',n:140};speak('The guardian holds the exit key',2)}}
+   if(p.keys>0&&!p.ai){for(const t of [tAt(p.x+inp.dx*7,p.y),tAt(p.x,p.y+inp.dy*7)])if(t>=0&&tiles[t]===2){p.keys--;openDoor(t);break}}}
   if((h.atk==='axe'||h.atk==='sword')&&!p.swing&&p.cd<=0&&!inp.fire&&!dodging){
    const foe=mons.find(m=>!m.dead&&!MON[m.t].death&&!m.inv&&Math.abs(m.x-p.x)<14&&Math.abs(m.y-p.y)<14);
    if(foe){const dx=foe.x-p.x,dy=foe.y-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d;attack(p);p.cd=h.rate}}
@@ -1623,7 +1670,7 @@ function step(){
    if(v===13&&ventOn(ti)&&p.vnt!==ti*1e4+ventCycle(ti)){p.vnt=ti*1e4+ventCycle(ti);hurt(p,12);puff(p.x,p.y,'#ff8a1a',6);if(!told.vent){told.vent=1;banner={t:'FIRE VENTS!',n:90}}}}
   if(tiles[ti]===4&&frame%8===0){hurt(p,6);puff(p.x,p.y+3,'#ff7a1a',3);if(frame%24===0)SFX.lava();if(!told.lava){told.lava=1;banner={t:'LAVA BURNS!',n:100}}}
   if(tiles[ti]===5&&spikeUp(ti)&&p.spk!==ti*1e4+spikeCycle(ti)){p.spk=ti*1e4+spikeCycle(ti);hurt(p,14);SFX.spike();puff(p.x,p.y,'#e8ecf4',4);if(!told.spike){told.spike=1;banner={t:'WATCH FOR SPIKES!',n:100}}}
-  if(it&&!(p.ai&&(it==='food'||it==='cider')&&p.hp>=450)){items.delete(ti);
+  if(it&&!(p.ai&&((it==='food'||it==='cider')?p.hp>=450:!(it==='treasure'||it==='hoard')))){items.delete(ti);
    if(it==='food'||it==='cider'){feed(p,100);SFX.food()}
    else if(it==='treasure'){p.score+=100;SFX.treasure()}
    else if(it==='key'){p.keys=Math.min(9,p.keys+1);p.score+=20;SFX.key()}
@@ -1813,14 +1860,17 @@ function drawEnt(e,x,y,cx,cy){const isP=!!e.h,fr=e.mv?1+((frame>>3)&1):0,dr=(dir
 function drawOverlays(cx,cy){drawBossBar();
  if(flashT>0){ctx.fillStyle=`rgba(255,255,255,${flashT/16})`;ctx.fillRect(0,0,VW,VH)}
  if(banner){ctx.font='8px "Press Start 2P",monospace';ctx.textAlign='center';let t=banner.t;while(ctx.measureText(t).width>VW-16&&t.length>4)t=t.slice(0,-1);
-  const w=ctx.measureText(t).width+12;ctx.fillStyle='#000c';ctx.fillRect((VW-w)/2,6,w,16);ctx.fillStyle='#000';ctx.fillText(t,VW/2+1,18);ctx.fillStyle='#ffd23b';ctx.fillText(t,VW/2,17)}
+  const w=ctx.measureText(t).width+12;const by=VH>VW?44:6;ctx.fillStyle='#000c';ctx.fillRect((VW-w)/2,by,w,16);ctx.fillStyle='#000';ctx.fillText(t,VW/2+1,by+12);ctx.fillStyle='#ffd23b';ctx.fillText(t,VW/2,by+11)}
  drawParty(cx,cy)}
 /* own view extras: the descent countdown, a beacon on the exit, and arrows at the screen edge toward teammates out of sight */
 const dkc=document.createElement('canvas');dkc.width=VW*RS;dkc.height=VH*RS;const dkg=dkc.getContext('2d');
 /* phones held sideways: the picture fills the whole screen, so the view widens to the screen's shape */
 const wideQ=matchMedia('(orientation:landscape) and (max-height:560px)');
-function fitView(){let w=VW0;if(document.body.classList.contains('touch')&&document.body.classList.contains('playing')&&wideQ.matches)w=Math.round(clamp(VH*innerWidth/Math.max(1,innerHeight),VW0,528)/2)*2;
- if(w===VW)return;VW=w;cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;dkc.width=VW*RS;dkc.height=VH*RS;if(typeof V3!=='undefined')V3.dirty=true}
+const tallQ=matchMedia('(orientation:portrait) and (max-width:600px)');
+function fitView(){let w=VW0,h=VH0;const ph=document.body.classList.contains('touch')&&document.body.classList.contains('playing'),ar=innerWidth/Math.max(1,innerHeight);
+ if(ph&&wideQ.matches){h=240;w=Math.round(clamp(h*ar,320,528)/2)*2}
+ else if(ph&&tallQ.matches){w=208;h=Math.round(clamp(w/ar,240,480)/2)*2}
+ if(w===VW&&h===VH)return;VW=w;VH=h;cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;dkc.width=VW*RS;dkc.height=VH*RS;if(typeof V3!=='undefined')V3.dirty=true}
 addEventListener('resize',()=>setTimeout(fitView,50));setInterval(fitView,500);
 const ventOn=t=>((frame+t*53)%200)<40,ventCycle=t=>Math.floor((frame+t*53)/200);
 function drawRopes(cx,cy){const seen=new Set();for(const k in LINKS){const a=+k,b=LINKS[k];if(seen.has(b)||tiles[a]!==10)continue;seen.add(a);
@@ -1930,7 +1980,7 @@ function flowStep(p,L){const lt=tAt(L.x,L.y),t=tAt(p.x,p.y);let f=flowTo(lt);if(
 function guardPosts(L){if(L.postF===frame)return L.posts;L.postF=frame;
  const comp=players.filter(q=>q.alive&&q.ai&&!q.inExit&&leaderOf(q)===L).sort((a,b)=>a.i-b.i),n=comp.length;
  if(L.mv||L.postA===undefined||Math.hypot(L.x-L.postX,L.y-L.postY)>12){L.postA=Math.atan2(-L.fy,-L.fx);L.postX=L.x;L.postY=L.y}
- const offs=n<=1?[0]:n===2?[-.85,.85]:[-1.3,0,1.3],R0=L.mv?24:32,taken=[],posts={};
+ const offs=n<=1?[0]:n===2?[-.85,.85]:[-1.3,0,1.3],R0=L.mv?34:48,taken=[],posts={};
  const ok=(x,y)=>!boxHit(x,y,6)&&!hazardAt(x,y)&&los(L,{x,y})&&taken.every(([a,b])=>Math.hypot(a-x,b-y)>=18)&&Math.hypot(x-L.x,y-L.y)>=14;
  comp.forEach((q,k)=>{const want=L.postA+(offs[k]||0),sd=offs[k]<0?-1:1;let got=null;
   for(const [da,rr] of [[0,R0],[.4,R0],[-.4,R0],[.8,R0],[-.8,R0],[0,22],[.4,22],[-.4,22],[1.3,R0],[-1.3,R0],[1.9,26],[-1.9,26],[2.6,24],[-2.6,24],[Math.PI,22]]){
@@ -1941,7 +1991,7 @@ function aiInput(p){const o=aiInput0(p);if(!p.dodge&&!(p.dgCd>0)&&p.hp<2000){con
  if(th&&R()<.15){const l=Math.hypot(th.vx,th.vy)||1,sd=R()<.5?1:-1;o.dx=-th.vy/l*sd;o.dy=th.vx/l*sd;o.dg=true}}return o}
 function aiInput0(p){const h=p.h,melee=h.atk==='axe'||h.atk==='sword';let dx=0,dy=0,fire=false,magic=false;
  if(!tiles||exiting)return{dx,dy,fire,magic};
- const L=leaderOf(p),dl=L?Math.hypot(L.x-p.x,L.y-p.y):0,leash=L?100:1e9;p.catch=!!L&&dl>64;
+ const L=leaderOf(p),dl=L?Math.hypot(L.x-p.x,L.y-p.y):0,leash=L?200:1e9;p.catch=!!L&&dl>120;
  const post=L?guardPosts(L)[p.i]||[L.x,L.y]:[p.x,p.y];
  const unit=(x,y)=>{const m=Math.hypot(x,y);return m>1e-6?[x/m,y/m]:[0,0]};
  // look around: the foe to fight, Death to run from, and how crowded it is close by
@@ -1951,8 +2001,8 @@ function aiInput0(p){const h=p.h,melee=h.atk==='axe'||h.atk==='sword';let dx=0,d
   const rr=m.r?m.r+30:melee?28:48;if(d<rr&&!m.inv){near++;const w=(1-d/(rr+10))*(m.r?2:1);rx+=ox/d*w;ry+=oy/d*w}
   if(m.inv||(L&&Math.hypot(m.x-L.x,m.y-L.y)>leash))continue;const score=d-(L&&Math.hypot(m.x-L.x,m.y-L.y)<40?30:0);
   if(score<fd&&(d<40||los(p,m))){fd=score;foe=m}}
- let gen=null;if(!foe||fd>90){let gd=1e9;for(const g of gens){const gx=g.x*T+8,gy=g.y*T+8;if(!active(gx,gy))continue;const d=Math.hypot(gx-p.x,gy-p.y);
-  if(d<gd&&d<150&&(!L||Math.hypot(gx-L.x,gy-L.y)<leash)&&los(p,{x:gx,y:gy})){gd=d;gen={x:gx,y:gy,g:true}}}if(gen&&(!foe||gd<fd)){foe=gen;fd=gd}}
+ let gen=null;if(!foe||fd>70){let gd=1e9;for(const g of gens){const gx=g.x*T+8,gy=g.y*T+8;if(!active(gx,gy))continue;const d=Math.hypot(gx-p.x,gy-p.y);
+  if(d<gd&&d<230&&(!L||Math.hypot(gx-L.x,gy-L.y)<leash)&&los(p,{x:gx,y:gy})){gd=d;gen={x:gx,y:gy,g:true}}}if(gen&&(!foe||gd<fd)){foe=gen;fd=gd}}
  if(foe&&!foe.g)fd=Math.hypot(foe.x-p.x,foe.y-p.y);
  // incoming fire: step sideways out of the path of monster missiles, and out from under falling rocks
  let dodge=null;for(const s of shots){if(s.o)continue;
@@ -1969,13 +2019,14 @@ function aiInput0(p){const h=p.h,melee=h.atk==='axe'||h.atk==='sword';let dx=0,d
  else if(dodge&&dl<90&&!(melee&&foe&&fd<h.reach&&!low)){v=dodge;mode='dodge'}
  else if(low&&near>0){v=unit(rx*3+toL[0]*(dl>18?1:0),ry*3+toL[1]*(dl>18?1:0));mode='retreat';if(melee&&foe&&!foe.g&&fd<h.reach+3){v=unit(foe.x-p.x,foe.y-p.y);fire=true}}
  else if(food&&(dl<110||low)&&!(foe&&fd<26)){v=unit(food.x-p.x,food.y-p.y);mode='food'}
- else if(foe&&fd<(melee?120:170)&&(dl<(L&&L.mv?46:80)||fd<(melee?30:48))){const ax=foe.x-p.x,ay=foe.y-p.y,reach=h.reach+(foe.g?8:3)+(foe.r?foe.r-4:0);mode='fight';
+ else if(foe&&fd<(foe.g?230:melee?170:200)&&(dl<170||fd<(melee?40:60))){const ax=foe.x-p.x,ay=foe.y-p.y,reach=h.reach+(foe.g?8:3)+(foe.r?foe.r-4:0);mode='fight';
   if(melee){if(fd<reach){v=unit(ax,ay);fire=true}else if(near>=4&&hurtish){v=unit(post[0]-p.x+rx*20,post[1]-p.y+ry*20);mode='hold'}else v=unit(ax,ay)}
   else{const clear=los(p,foe);
    if(fd<40&&!foe.g&&p.cd>2){v=unit(-ax+rx*30+toL[0]*10,-ay+ry*30+toL[1]*10);mode='kite'}
    else if(clear){v=unit(ax,ay);fire=true}
    else v=unit(Math.abs(ax)>Math.abs(ay)?0:ax,Math.abs(ax)>Math.abs(ay)?ay:0)}}
- else if(L){if(dl>60||(dl>32&&!los(p,L))){v=flowStep(p,L);mode='follow'}
+ else if(L&&dl<150&&(()=>{let bd=150,best=null;for(const [ti,t] of items)if(t==='treasure'||t==='hoard'){const x=(ti%MW)*T+8,y=((ti/MW)|0)*T+8,d=Math.hypot(x-p.x,y-p.y);if(d<bd&&Math.hypot(x-L.x,y-L.y)<170&&!hazardAt(x,y)&&los(p,{x,y})){bd=d;best=[x,y]}}if(best){v=unit(best[0]-p.x,best[1]-p.y);mode='loot'}return !!best})()){}
+ else if(L){if(dl>120||(dl>48&&!los(p,L))){v=flowStep(p,L);mode='follow'}
   else{const ds=Math.hypot(post[0]-p.x,post[1]-p.y);if(ds>(p.atPost?9:4)){v=unit(post[0]-p.x,post[1]-p.y);p.atPost=false}else{p.atPost=true;v=[0,0]}}}
  // keep personal space: from the party always, from monsters when not trading blows
  if(mode!=='flee'&&!fire){let sx=0,sy=0;for(const q of players)if(q!==p&&q.alive&&!q.inExit){const ox=p.x-q.x,oy=p.y-q.y,d=Math.hypot(ox,oy);if(d<16&&d>0){sx+=ox/d*(1-d/16);sy+=oy/d*(1-d/16)}else if(d===0){sx+=R()-.5;sy+=R()-.5}}
@@ -2294,7 +2345,7 @@ V3.q=matchMedia('(pointer:coarse)').matches?1:3;V3.fc=0;
 function g3quality(){const now=performance.now();if(V3.lt&&now-V3.lt<250){const dt=now-V3.lt;V3.ema=V3.ema?V3.ema*.94+dt*.06:dt;
   if(now-(V3.qT||0)>2500){V3.qT=now;if(V3.ema>26&&V3.q>0){V3.q--;V3.qUp=now+9000}else if(V3.ema<15.5&&V3.q<3&&now>(V3.qUp||0))V3.q++}}V3.lt=now;return G3Q[V3.q]}
 V3.cm=({follow:'follow',drive:'drive'})[store.get('crypt-3dcam2','classic')]||'classic';const zKey=()=>'crypt-3dz2-'+V3.cm;V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
-function g3cam(){const z=V3.z;return{pitch:(19+38*z)*Math.PI/180,fov:(56-10*z)*Math.PI/180,zoom:.46+.78*z,aheadF:.55-.4*z,far:240+140*z}}
+function g3cam(){const z=V3.z,tall=clamp(1-VW/VH,0,.5);return{pitch:(19+38*z+tall*24)*Math.PI/180,fov:2*Math.atan(Math.tan((56-10*z)*Math.PI/360)*(1-tall*.7)),zoom:.46+.78*z,aheadF:.55-.4*z,far:240+140*z}}
 const glc=document.createElement('canvas');glc.width=VW*RS;glc.height=VH*RS;glc.id='gl3';glc.style.visibility='hidden';cv.parentNode.insertBefore(glc,cv);
 const dyc=document.createElement('canvas'),dyg=dyc.getContext('2d');
 const lmc=document.createElement('canvas'),lmg=lmc.getContext('2d');
@@ -2594,7 +2645,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  const sy=Math.sin(V3.yaw),cy=Math.cos(V3.yaw),fw=[sy,-cy],rt=[cy,sy];
  const fxp=fol?fol.x:(cam.fx??cam.x+VW/2),fzp=fol?fol.y:(cam.fy??cam.y+VH/2);
  if(V3.fx===undefined||Math.hypot(fxp-V3.fx,fzp-V3.fz)>200){V3.fx=fxp;V3.fz=fzp}else{V3.fx+=(fxp-V3.fx)*.25;V3.fz+=(fzp-V3.fz)*.25}
- const asp=VW/VH,tv=Math.tan(C.fov/2),th=tv*asp,D=Math.max(70,(320*C.zoom/2)/th),p=C.pitch,dcp=D*Math.cos(p),ahead=dcp*C.aheadF;
+ const asp=VW/VH,tv=Math.tan(C.fov/2),th=tv*asp,D=Math.max(70,(Math.min(320,VW)*C.zoom/2)/th),p=C.pitch,dcp=D*Math.cos(p),ahead=dcp*C.aheadF;
  const tx=V3.fx+fw[0]*ahead,tz=V3.fz+fw[1]*ahead,eye=[tx-fw[0]*dcp,D*Math.sin(p),tz-fw[1]*dcp];
  V3.eye=eye;V3.dsh=((Math.round(V3.yaw/(Math.PI/4))%8)+8)%8;
  // the patch of ground the camera sees (its corners, turned with the camera), with room for tall things just off screen

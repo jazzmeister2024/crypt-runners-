@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-title" content="Crypt Runners"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="format-detection" content="telephone=no">
 <title>Crypt Runners</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -162,6 +162,9 @@ body.playing.touch .deck{display:flex}
  body.touch.playing .btns button{font-size:8px}
 }
 /* phone held upright while playing: a gentle nudge to turn it */
+#iosTip{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;background:#140d1b;border:2px solid #ffd23b;border-radius:10px;padding:10px 40px 10px 12px;font-size:17px;line-height:1.3;color:var(--ink)}
+#iosTip b{color:#ffd23b}#iosTip button{position:absolute;right:6px;top:6px;min-height:32px;padding:2px 10px}
+body.playing #iosTip{display:none}
 #rotHint{display:none}
 @media (orientation:portrait) and (max-width:600px){body.touch.playing #rotHint{display:block;position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:20;background:#000c;color:#ffd23b;border:2px solid #ffd23b66;border-radius:8px;padding:6px 10px;font:400 9px/1.5 "Press Start 2P",monospace;text-align:center;pointer-events:none;animation:fadeHint 6s forwards}}
 @keyframes fadeHint{0%,70%{opacity:1}100%{opacity:0}}
@@ -200,7 +203,7 @@ body.playing.touch .deck{display:flex}
    <ul class="games" id="games"></ul>
   </section>
  </section>
- <div id="rotHint">Turn your phone sideways<br>for full screen</div><div class="arena"><div class="hud" id="hud"></div><canvas id="mini" width="640" height="480" aria-label="Flat map view"></canvas>
+ <div id="iosTip" hidden><b>Full screen on iPhone:</b> tap Share <span aria-hidden="true">⬆</span> then <b>Add to Home Screen</b>, and open Crypt Runners from your home screen. <button type="button" id="iosTipX" aria-label="Close">✕</button></div><div id="rotHint">Turn your phone sideways<br>for full screen</div><div class="arena"><div class="hud" id="hud"></div><canvas id="mini" width="640" height="480" aria-label="Flat map view"></canvas>
  <div class="screen" id="screen"><canvas id="cv" width="320" height="240"></canvas><div class="msg" id="msg" hidden></div></div></div>
  <div class="deck" id="deck">
   <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
@@ -2265,7 +2268,7 @@ V3.q=matchMedia('(pointer:coarse)').matches?1:3;V3.fc=0;
 function g3quality(){const now=performance.now();if(V3.lt&&now-V3.lt<250){const dt=now-V3.lt;V3.ema=V3.ema?V3.ema*.94+dt*.06:dt;
   if(now-(V3.qT||0)>2500){V3.qT=now;if(V3.ema>26&&V3.q>0){V3.q--;V3.qUp=now+9000}else if(V3.ema<15.5&&V3.q<3&&now>(V3.qUp||0))V3.q++}}V3.lt=now;return G3Q[V3.q]}
 V3.z=clamp(+store.get('crypt-3dz','.2')||.2,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
-function g3cam(){const z=V3.z;return{pitch:(19+38*z)*Math.PI/180,fov:(56-10*z)*Math.PI/180,zoom:.46+.78*z,ahead:66-50*z,far:240+140*z}}
+function g3cam(){const z=V3.z;return{pitch:(19+38*z)*Math.PI/180,fov:(56-10*z)*Math.PI/180,zoom:.46+.78*z,aheadF:.55-.4*z,far:240+140*z}}
 const glc=document.createElement('canvas');glc.width=VW*RS;glc.height=VH*RS;glc.id='gl3';glc.style.visibility='hidden';cv.parentNode.insertBefore(glc,cv);
 const dyc=document.createElement('canvas'),dyg=dyc.getContext('2d');
 const lmc=document.createElement('canvas'),lmg=lmc.getContext('2d');
@@ -2318,7 +2321,12 @@ void main(){vec3 p=aP;float w=0.0,wr=0.0;vec2 fw=vec2(uYaw.x,-uYaw.y),rt=vec2(uY
  float s=aS;if(s<0.0){if(max(w,wr)>0.5)p.y=-80.0;s=-s;}else if(p.y>uCut.x+0.5)p.y=mix(p.y,uCut.x,w);
  vF=s>3.5?2.0:(s>1.5?1.0:0.0);vS=s>3.5?s-4.0:(s>1.5?s-2.0:s);
  gl_Position=uM*vec4(p,1.0);vT=aT;vL=(aL-uR.xy)*uR.zw;vL2=(aL-uRL.xy)*uRL.zw;}`,
-`precision mediump float;uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;
+`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;
 void main(){vec4 c=texture2D(uTex,vT);if(c.a<0.04)discard;
  if(uSil.a>0.0){if(c.a<0.5)discard;gl_FragColor=uSil;return;}
  vec2 q=clamp(vL,vec2(0.0),uE);
@@ -2329,7 +2337,12 @@ void main(){vec4 c=texture2D(uTex,vT);if(c.a<0.04)discard;
  gl_FragColor=vec4(c.rgb*(1.0-da)+d.rgb*da+t.rgb*t.a*e,c.a);}`,['aP','aT','aL','aS','aC']);
   V3.Pt=prog(`attribute vec3 aP;attribute vec4 aCol;attribute float aZ;uniform mat4 uM;uniform float uF;varying vec4 vC;
 void main(){gl_Position=uM*vec4(aP,1.0);gl_PointSize=max(1.0,aZ*uF/gl_Position.w);vC=aCol;}`,
-`precision mediump float;varying vec4 vC;void main(){gl_FragColor=vC;}`,['aP','aCol','aZ']);
+`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec4 vC;void main(){gl_FragColor=vC;}`,['aP','aCol','aZ']);
   g3meshProg(gl,prog);
   const an=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
   const tex=(mag,min)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -2429,7 +2442,12 @@ function g3meshProg(gl,prog){V3.Ms=prog(`attribute vec3 aP;attribute vec3 aN;att
 void main(){vec3 p=aP+aN*uX.x;float cs=cos(uX.z),sn=sin(uX.z);vec2 xy=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs),nxy=vec2(aN.x*cs-aN.y*sn,aN.x*sn+aN.y*cs);
  vec2 R=vec2(-uF.y,uF.x),F=uF;vec3 w=vec3(xy.x*R.x+xy.y*F.x,p.z*uX.y,xy.x*R.y+xy.y*F.y)*uPos.w+vec3(0.0,uX.w,0.0);w.xz+=uPos.xz;w.y+=uPos.y;
  vN=vec3(nxy.x*R.x+nxy.y*F.x,aN.z,nxy.x*R.y+nxy.y*F.y);vC=aC;gl_Position=uM*vec4(w,1.0);}`,
-`precision mediump float;uniform vec3 uLD;uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;uniform sampler2D uTn;uniform vec2 uLp;uniform vec4 uSolid;varying vec3 vN;varying vec4 vC;
+`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec3 uLD;uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;uniform sampler2D uTn;uniform vec2 uLp;uniform vec4 uSolid;varying vec3 vN;varying vec4 vC;
 vec3 sh(vec3 c,float f){return f>1.0?c+(1.0-c)*(f-1.0):c*f;}
 void main(){if(uSolid.a>0.0){gl_FragColor=uSolid;return;}vec3 c=sh(vC.rgb,uSh);
  if(vC.a<0.5){float l=dot(normalize(vN),uLD);c=sh(c,l>0.86?1.36:l>0.6?1.14:l>0.3?1.0:l>0.0?0.8:l>-0.3?0.64:0.5);
@@ -2457,12 +2475,14 @@ function g3drawModels(gl,M,L,lr,rt,fw){const P=V3.Ms;gl.useProgram(P.p);gl.unifo
  const ld=[-.55,.72,.5],LD=[rt[0]*ld[0]-fw[0]*ld[2],ld[1],rt[1]*ld[0]-fw[1]*ld[2]],ll=Math.hypot(...LD);gl.uniform3f(P.U.uLD,LD[0]/ll,LD[1]/ll,LD[2]/ll);
  gl.uniform1i(P.U.uDk,1);gl.uniform1i(P.U.uTn,2);for(let i=3;i<5;i++)gl.disableVertexAttribArray(i);
  const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24)};
- const one=(o,pass)=>{const m=g3mesh(o.key,o.make);bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42:0,o.sq,o.spin,0);
+ const one=(o,pass)=>{const m=g3mesh(o.key,o.make);bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42*clamp(Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])/130,.2,1):0,o.sq,o.spin,0);
   gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);gl.drawArrays(gl.TRIANGLES,0,m.n)};
  gl.disable(gl.BLEND);gl.depthMask(true);
  // outlines: the back faces, pushed out a little and drawn black, show round the edge of each model
- gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(P.U.uSolid,.03,.02,.05,1);for(const o of L)if(o.a>.5)one(o,1);gl.disable(gl.CULL_FACE);
- gl.uniform4f(P.U.uSolid,0,0,0,0);for(const o of L)if(o.a>=1&&!o.hero)one(o,0);g3silhouettes(gl,L);gl.useProgram(P.p);for(const o of L)if(o.a>=1&&o.hero)one(o,0);
+ const outl=f=>{gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(P.U.uSolid,.03,.02,.05,1);for(const o of L)if(o.a>.5&&f(o))one(o,1);gl.disable(gl.CULL_FACE);gl.uniform4f(P.U.uSolid,0,0,0,0)};
+ outl(o=>!o.hero);for(const o of L)if(o.a>=1&&!o.hero)one(o,0);
+ // heroes: their see-through outline first (against the world only), then their own outline and body
+ g3silhouettes(gl,L);gl.useProgram(P.p);outl(o=>o.hero);for(const o of L)if(o.a>=1&&o.hero)one(o,0);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(const o of L)if(o.a<1)one(o,0);
  V3.tris=L.reduce((a,o)=>a+(MESH[o.key]?MESH[o.key].n/3:0),0)}
 // heroes hidden behind walls show through as an outline in their colour
@@ -2498,8 +2518,8 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  const sy=Math.sin(V3.yaw),cy=Math.cos(V3.yaw),fw=[sy,-cy],rt=[cy,sy];
  const fxp=fol?fol.x:(cam.fx??cam.x+VW/2),fzp=fol?fol.y:(cam.fy??cam.y+VH/2);
  if(V3.fx===undefined||Math.hypot(fxp-V3.fx,fzp-V3.fz)>200){V3.fx=fxp;V3.fz=fzp}else{V3.fx+=(fxp-V3.fx)*.25;V3.fz+=(fzp-V3.fz)*.25}
- const tx=V3.fx+fw[0]*C.ahead,tz=V3.fz+fw[1]*C.ahead;
- const asp=VW/VH,tv=Math.tan(C.fov/2),th=tv*asp,D=(VW*C.zoom/2)/th,p=C.pitch,dcp=D*Math.cos(p),eye=[tx-fw[0]*dcp,D*Math.sin(p),tz-fw[1]*dcp];
+ const asp=VW/VH,tv=Math.tan(C.fov/2),th=tv*asp,D=Math.max(70,(320*C.zoom/2)/th),p=C.pitch,dcp=D*Math.cos(p),ahead=dcp*C.aheadF;
+ const tx=V3.fx+fw[0]*ahead,tz=V3.fz+fw[1]*ahead,eye=[tx-fw[0]*dcp,D*Math.sin(p),tz-fw[1]*dcp];
  V3.eye=eye;V3.dsh=((Math.round(V3.yaw/(Math.PI/4))%8)+8)%8;
  // the patch of ground the camera sees (its corners, turned with the camera), with room for tall things just off screen
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;{const u=[Math.cos(p),-Math.sin(p)],f=[-Math.sin(p),-Math.cos(p)];
@@ -2600,6 +2620,8 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
  if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}
  render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
 {const b=$('diffBtn'),show=()=>{b.textContent='Difficulty: '+DF().n};show();b.onclick=()=>{DIFF={easy:'normal',normal:'hard',hard:'easy'}[DIFF];store.set('crypt-diff',DIFF);show()}}
+{const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),tip=$('iosTip');
+ if(ios&&!navigator.standalone&&store.get('crypt-iostip','')!=='1'){tip.hidden=false;$('iosTipX').onclick=()=>{tip.hidden=true;store.set('crypt-iostip','1')}}}
 refreshCards();refreshContinue();requestAnimationFrame(loop);
 window.__crypt={SFX,render(){render()},s3all(){if(!S3.q)S3.q=s3queue();const t=performance.now();while(S3.q.length)S3.q.shift()();return performance.now()-t},v3set(o){Object.assign(V3,o)},v3roof(){return V3.roof},proj(x,y,h){return V3.proj?V3.proj(x,y,h):null},noRoof(v){G3.noRoof=v;V3.dirty=true},set3D(v){set3D(v)},v3(){return{q:V3.q,ema:V3.ema,yaw:V3.yaw,z:V3.z,roofs:V3.roof?V3.roof.filter(Boolean).length:0,roofAt:V3.roof?V3.roof.findIndex(Boolean):-1,on:V3.on,failed:V3.failed,n:V3.nStat}},hitBoss(m){hitMon(m,999,players[0])},applySnap(x){return applySnap(x)},buildSnap(){return buildSnap()},newMon(t,x,y,l){return newMon(t,x,y,l)},inp(i){return input(i)},links(){return LINKS},style(){return STY.k},gore(){return gore},sconces(){return sconces},dark(){return dark},items(){return items},shotsN(){return shots.length},isPaused(){return paused},get cam(){return cam},get tiles(){return tiles},views(){calcViews();return VIEWS},descendT(){return descend?descend.t:0},cornerTest(){const P=players[0];for(let t=MW*2;t<MW*(MH-2);t++){const x=t%MW,y=(t/MW)|0;if(x<3||x>MW-4)continue;if(tiles[t]===0&&tiles[t+1]===0&&tiles[t+2]===0&&tiles[t-MW+1]===1&&tiles[t+MW+1]===0&&tiles[t-MW+2]===1&&tiles[t-MW]===0&&tiles[t-MW*2]===0){P.x=x*T+8;P.y=y*T+8-6;players.forEach(q=>{if(q!==P){q.x=P.x;q.y=P.y}});updateCam();const x0=P.x;for(let i=0;i<30;i++)move(P,1.2,0,true);return{from:[x0,y*T+2],to:[Math.round(P.x),Math.round(P.y)],passed:P.x>x0+20}}}return 'no spot'},pickKey(){for(const [t,k] of items)if(k==='xkey'){const P=players[0];P.x=(t%MW)*T+8;P.y=((t/MW)|0)*T+8;return true}return false},walkToGate(){const g=tiles.indexOf(6);if(g<0)return;const P=players[0];for(const o of [1,-1,MW,-MW]){const n=g+o;if(tiles[n]===0){P.x=(n%MW)*T+8;P.y=((n/MW)|0)*T+8;const dx=-Math.sign(o%MW===0?0:o),dy=-Math.sign(Math.abs(o)===MW?o:0);down.add(dx>0?'KeyD':dx<0?'KeyA':dy>0?'KeyS':'KeyW');setTimeout(()=>down.clear(),400);return}}},bossStats(){const b=mons.find(m=>m.t==='boss');const A2=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1&&v!==6);const all=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);const bt=b?tAt(b.x,b.y):-1;return{lvl:level,gates:tiles.filter(v=>v===6).length,boss:b?bossName(b):null,hp:b?b.maxhp:0,bossReach:bt>=0&&A2[bt]>=0,exitSealed:A2[exitIdx]<0,exitAfter:all[exitIdx]>=0}},openGatesNow(){openGates()},boss(){return mons.find(m=>m.t==='boss')},partyKey(){return partyXKey},bossImg,BOSSES,lavaTile(){return tiles.indexOf(4)},levelStats(){const c=t=>tiles.filter(v=>v===t).length;const reach=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);let keysOk=[...items].filter(([t,k])=>k==='key').every(([t])=>reach[t]>=0);return{lvl:level,lava:c(4),spikes:c(5),darts:traps.length,gens:gens.length,mons:mons.length,exitReach:reach[exitIdx]>=0,keysOk}},autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
  warpExit(){const p=players.find(p=>p.alive);if(p)startExit(p)},spawnAll(){const p=players.find(p=>p.alive);['ghost','grunt','demon','lobber','sorc','death','bat','slime','skeleton','wraith','golem'].forEach((t,i)=>mons.push(newMon(t,p.x-120+i*24,p.y-30,1+(i%3))))}};

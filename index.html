@@ -19,7 +19,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#2c1838 0%,var(--bg) 60%) fix
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,select{-webkit-user-select:text;user-select:text}
-.screen,canvas,.deck,.hud,.cards{touch-action:none}
+.screen,canvas,.deck,.hud{touch-action:none}.cards{touch-action:pan-y}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;max-width:1000px;margin:0 auto;padding:14px 16px 8px}
@@ -141,25 +141,27 @@ body.playing.touch .deck{display:flex}
  body.touch.playing .cab{max-width:none;padding:0;margin:0}
  body.touch.playing details.help,body.touch.playing .lede,body.touch.playing #mini,body.touch.playing .top h1,body.touch.playing #lvlwrap,body.touch.playing #snd{display:none!important}
  body.touch.playing .arena{position:fixed;inset:0;display:block;background:#000;z-index:5}
- body.touch.playing .arena .screen{position:absolute;left:50%;top:0;transform:translateX(-50%);height:100svh;width:auto;aspect-ratio:4/3;max-width:100vw;border:0;border-radius:0;margin:0;box-shadow:none}
- body.touch.playing .top{position:fixed;top:0;right:0;left:auto;z-index:9;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 0 0;background:none;display:block;max-width:calc((100vw - 133.4svh)/2 + 60px)}
+ body.touch.playing .arena .screen{position:fixed;inset:0;transform:none;height:100svh!important;width:100vw!important;aspect-ratio:auto;max-width:none;border:0;border-radius:0;margin:0;box-shadow:none}
+ body.touch.playing .top{position:fixed;top:0;right:0;left:auto;z-index:9;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 0 0;background:none;display:block;max-width:46vw;pointer-events:none}
  body.touch.playing .meta{flex-wrap:wrap;justify-content:flex-end;gap:4px;width:auto;font-size:13px}
- body.touch.playing .meta #lvl{margin:0 4px 0 0;color:#e8e8f4;font-size:15px}
- body.touch.playing .meta button{min-height:30px;padding:2px 8px;font-size:13px;opacity:.85}
- body.touch.playing .hud{position:fixed;top:max(4px,env(safe-area-inset-top));left:max(4px,env(safe-area-inset-left));z-index:7;display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:0;margin:0;width:calc((100vw - 133.4svh)/2 - 10px);min-width:84px;max-width:170px}
+ body.touch.playing .meta>*{pointer-events:auto}
+ body.touch.playing .meta #lvl{margin:0 4px 0 0;color:#e8e8f4;font-size:15px;text-shadow:1px 1px 0 #000,0 0 4px #000}
+ body.touch.playing .meta button{min-height:28px;padding:2px 7px;font-size:12px;opacity:.6;background:#0007}
+ body.touch.playing .hud{position:fixed;top:max(4px,env(safe-area-inset-top));left:max(4px,env(safe-area-inset-left));z-index:7;display:flex;flex-direction:row;flex-wrap:wrap;gap:3px;background:none;border:0;padding:0;margin:0;width:auto;max-width:52vw;pointer-events:none;opacity:.85}
  body.touch.playing .hud::before{display:none}
- body.touch.playing .pl{padding:2px 4px;border-radius:6px;background:#0008;border:1px solid #2b2038;grid-template-columns:1fr auto;column-gap:4px;text-align:left}
+ body.touch.playing .pl{padding:1px 4px;border-radius:6px;background:#0006;border:1px solid #2b203888;grid-template-columns:1fr auto;column-gap:4px;text-align:left;width:118px}
  body.touch.playing .pl.off{display:none}
- body.touch.playing .pl .nm{font:400 10px/1.3 "Press Start 2P",monospace;grid-column:1/3}
+ body.touch.playing .pl .nm{font:400 9px/1.3 "Press Start 2P",monospace;grid-column:1/3;text-shadow:1px 1px 0 #000}
  body.touch.playing .pl .lab{display:none}
- body.touch.playing .pl .hp,body.touch.playing .pl .sc{font:400 15px/1.1 VT323,monospace;grid-row:auto;grid-column:auto}
- body.touch.playing .pl .inv{grid-column:1/3;min-height:0}.pl .inv svg{width:12px;height:12px}
- body.touch.playing .deck{position:fixed;left:0;right:0;bottom:0;z-index:8;pointer-events:none;padding:0 max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
-  align-items:flex-end;--st:min(118px,31svh);--f:min(66px,18svh);--m:min(46px,13svh);--w:min(40px,11.5svh)}
- body.touch.playing .deck .stick{pointer-events:auto;opacity:.72;margin-bottom:4px}
+ body.touch.playing .pl .hp,body.touch.playing .pl .sc{font:400 14px/1 VT323,monospace;grid-row:auto;grid-column:auto;text-shadow:1px 1px 0 #000}
+ body.touch.playing .pl .inv{grid-column:1/3;min-height:0}.pl .inv svg{width:11px;height:11px}
+ body.touch.playing .deck{position:fixed;left:0;right:0;bottom:0;z-index:8;pointer-events:none;padding:0 max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  align-items:flex-end;--st:min(112px,30svh);--f:min(62px,17svh);--m:min(44px,12svh);--w:min(38px,11svh)}
+ body.touch.playing .deck .stick{pointer-events:auto;opacity:.45;margin-bottom:2px}
  body.touch.playing .deck .btns,body.touch.playing .deck .btns button{pointer-events:auto}
- body.touch.playing .deck .btns{display:grid;grid-template-columns:auto auto;grid-template-areas:"wep magic" "dodge fire";gap:6px 8px;align-items:center;justify-items:center;opacity:.8}
- body.touch.playing #bFire{grid-area:fire}body.touch.playing #bDodge{grid-area:dodge}body.touch.playing #bMagic{grid-area:magic}body.touch.playing #bWep{grid-area:wep}body.touch.playing #bSwap{position:fixed;top:40%;right:max(8px,env(safe-area-inset-right))}
+ body.touch.playing .deck .btns{display:grid;grid-template-columns:auto auto;grid-template-areas:"wep magic" "dodge fire";gap:6px 8px;align-items:center;justify-items:center;opacity:.5}
+ body.touch.playing .deck .btns button.dn{opacity:1}
+ body.touch.playing #bFire{grid-area:fire}body.touch.playing #bDodge{grid-area:dodge}body.touch.playing #bMagic{grid-area:magic}body.touch.playing #bWep{grid-area:wep}body.touch.playing #bSwap{position:fixed;top:42%;right:max(8px,env(safe-area-inset-right));opacity:.5}
  body.touch.playing .btns button{font-size:8px}
 }
 /* phone held upright while playing: a gentle nudge to turn it */
@@ -186,7 +188,7 @@ body.playing #iosTip:not(.show){display:none}
 </style></head><body>
 <header class="top">
  <h1>Crypt <span>Runners</span></h1>
- <div class="meta"><button id="codeTag" type="button" hidden title="Share this code so friends can join"></button><span id="lvl">Level <b>1</b></span><span id="lvlwrap">Best <b id="best">0</b></span><button id="snd" type="button">Sound on</button><button id="zOut" type="button" hidden title="Zoom out (-)" aria-label="Zoom out">−</button><button id="zIn" type="button" hidden title="Zoom in (=)" aria-label="Zoom in">+</button><button id="camBtn" type="button" hidden title="Classic: a fixed angle, controls as in the flat view. Follow: the camera stays behind your hero.">Camera: Classic</button><button id="v3Btn" type="button" hidden aria-pressed="false" title="Switch between the flat view and the 3D view (V)">3D view</button><button id="pz" type="button">Pause</button><button id="quitBtn" type="button" hidden>Quit</button><button id="fsBtn" type="button" hidden>Full screen</button></div>
+ <div class="meta"><button id="codeTag" type="button" hidden title="Share this code so friends can join"></button><span id="lvl">Level <b>1</b></span><span id="lvlwrap">Best <b id="best">0</b></span><button id="snd" type="button">Sound on</button><button id="zOut" type="button" hidden title="Zoom out (-)" aria-label="Zoom out">−</button><button id="zIn" type="button" hidden title="Zoom in (=)" aria-label="Zoom in">+</button><button id="camBtn" type="button" hidden title="Classic: a fixed angle, controls as in the flat view. Follow: the camera swings round behind your hero. Drive: steer, camera locked behind.">Camera: Classic</button><button id="v3Btn" type="button" hidden aria-pressed="false" title="Switch between the flat view and the 3D view (V)">3D view</button><button id="pz" type="button">Pause</button><button id="quitBtn" type="button" hidden>Quit</button><button id="fsBtn" type="button" hidden>Full screen</button></div>
 </header>
 <main class="cab">
  <section class="sel" id="sel">
@@ -253,7 +255,7 @@ body.playing #iosTip:not(.show){display:none}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) works like most 3D adventure games: push the stick and your hero walks that way across the screen, just as in the flat view, and the camera swings gently round behind them as they go. <b>Drive</b> keeps the camera locked behind: left and right turn your hero, up walks forward and down turns round. In both, while you attack you stand still and the stick turns you on the spot to attack that way, with the camera following. A gamepad's right stick can also aim. <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Classic</b> (the usual) keeps a fixed angle, so the controls work exactly as in the flat view. <b>Follow</b> works like most 3D adventure games: push the stick and your hero walks that way across the screen while the camera swings gently round behind them. <b>Drive</b> keeps the camera locked behind: left and right turn your hero, up walks forward and down turns round. While you attack you stand still and the stick turns you on the spot to attack that way. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> digs through six walls (just keep walking into the wall); <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -266,7 +268,7 @@ body.playing #iosTip:not(.show){display:none}
 <script>
 {
 const T=16,MW=48,MH=40,MAXM=130;
-const small=matchMedia('(max-width:600px)').matches,VW=small?224:320,VH=small?168:240;
+const small=matchMedia('(max-width:600px)').matches,VH=small?168:240;let VW=small?224:320;const VW0=VW;
 const $=id=>document.getElementById(id);
 const RS=2;const cv=$('cv');cv.width=VW*RS;cv.height=VH*RS;let ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const V3={on:false,dirty:true,proj:null,gl:null,failed:false};
@@ -1208,7 +1210,7 @@ function updateCam(){calcActive();let a=ACT.length?ACT:players.filter(localHuman
 const onScreen=(x,y,pad=0)=>x>cam.x-pad&&x<cam.x+VW+pad&&y>cam.y-pad&&y<cam.y+VH+pad;
 /* own view (online): each player's device follows their own hero. The host keeps the whole party's surroundings alive:
    VIEWS holds the host camera plus a 320x240 box around every online player (or the teammate they are watching). */
-const OVW=320,OVH=240;
+const OVW=528,OVH=240;
 const ownView=()=>!!NET.ov&&NET.role!=='off'&&state==='play';
 function watchOf(i){const p=players[i];if(p.alive&&!p.inExit)return p;return players.find(q=>q.alive&&!q.inExit&&!q.ai)||players.find(q=>q.alive&&!q.inExit)||players.find(q=>q.alive)}
 function remoteBox(i){const f=watchOf(i);if(!f)return null;return[clamp(f.x-OVW/2,0,MW*T-OVW),clamp(f.y-OVH/2,0,MH*T-OVH),OVW,OVH]}
@@ -1815,6 +1817,11 @@ function drawOverlays(cx,cy){drawBossBar();
  drawParty(cx,cy)}
 /* own view extras: the descent countdown, a beacon on the exit, and arrows at the screen edge toward teammates out of sight */
 const dkc=document.createElement('canvas');dkc.width=VW*RS;dkc.height=VH*RS;const dkg=dkc.getContext('2d');
+/* phones held sideways: the picture fills the whole screen, so the view widens to the screen's shape */
+const wideQ=matchMedia('(orientation:landscape) and (max-height:560px)');
+function fitView(){let w=VW0;if(document.body.classList.contains('touch')&&document.body.classList.contains('playing')&&wideQ.matches)w=Math.round(clamp(VH*innerWidth/Math.max(1,innerHeight),VW0,528)/2)*2;
+ if(w===VW)return;VW=w;cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;dkc.width=VW*RS;dkc.height=VH*RS;if(typeof V3!=='undefined')V3.dirty=true}
+addEventListener('resize',()=>setTimeout(fitView,50));setInterval(fitView,500);
 const ventOn=t=>((frame+t*53)%200)<40,ventCycle=t=>Math.floor((frame+t*53)/200);
 function drawRopes(cx,cy){const seen=new Set();for(const k in LINKS){const a=+k,b=LINKS[k];if(seen.has(b)||tiles[a]!==10)continue;seen.add(a);
   const ax=(a%MW)*T+8-cx,ay=((a/MW)|0)*T+3-cy,bx=(b%MW)*T+8-cx,by=((b/MW)|0)*T+3-cy;if(Math.max(ax,bx)<-20||Math.min(ax,bx)>VW+20||Math.max(ay,by)<-40||Math.min(ay,by)>VH+20)continue;
@@ -2286,7 +2293,7 @@ const G3Q=[{res:.8,dpr:1,ds:1,le:2,far:.7,bud:2,pts:180},{res:1,dpr:1,ds:1,le:2,
 V3.q=matchMedia('(pointer:coarse)').matches?1:3;V3.fc=0;
 function g3quality(){const now=performance.now();if(V3.lt&&now-V3.lt<250){const dt=now-V3.lt;V3.ema=V3.ema?V3.ema*.94+dt*.06:dt;
   if(now-(V3.qT||0)>2500){V3.qT=now;if(V3.ema>26&&V3.q>0){V3.q--;V3.qUp=now+9000}else if(V3.ema<15.5&&V3.q<3&&now>(V3.qUp||0))V3.q++}}V3.lt=now;return G3Q[V3.q]}
-V3.cm=({classic:'classic',drive:'drive'})[store.get('crypt-3dcam2','follow')]||'follow';const zKey=()=>'crypt-3dz2-'+V3.cm;V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
+V3.cm=({follow:'follow',drive:'drive'})[store.get('crypt-3dcam2','classic')]||'classic';const zKey=()=>'crypt-3dz2-'+V3.cm;V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
 function g3cam(){const z=V3.z;return{pitch:(19+38*z)*Math.PI/180,fov:(56-10*z)*Math.PI/180,zoom:.46+.78*z,aheadF:.55-.4*z,far:240+140*z}}
 const glc=document.createElement('canvas');glc.width=VW*RS;glc.height=VH*RS;glc.id='gl3';glc.style.visibility='hidden';cv.parentNode.insertBefore(glc,cv);
 const dyc=document.createElement('canvas'),dyg=dyc.getContext('2d');

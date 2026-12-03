@@ -157,7 +157,8 @@ body.playing.touch .deck{display:flex}
  body.touch.playing .deck{position:fixed;left:0;right:0;bottom:0;z-index:8;pointer-events:none;padding:0 max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
   align-items:flex-end;--st:min(118px,31svh);--f:min(66px,18svh);--m:min(46px,13svh);--w:min(40px,11.5svh)}
  body.touch.playing .deck .stick{pointer-events:auto;opacity:.72;margin-bottom:4px}
- body.touch.playing .deck .btns{pointer-events:auto;display:grid;grid-template-columns:auto auto;grid-template-areas:"wep magic" "dodge fire";gap:6px 8px;align-items:center;justify-items:center;opacity:.8}
+ body.touch.playing .deck .btns,body.touch.playing .deck .btns button{pointer-events:auto}
+ body.touch.playing .deck .btns{display:grid;grid-template-columns:auto auto;grid-template-areas:"wep magic" "dodge fire";gap:6px 8px;align-items:center;justify-items:center;opacity:.8}
  body.touch.playing #bFire{grid-area:fire}body.touch.playing #bDodge{grid-area:dodge}body.touch.playing #bMagic{grid-area:magic}body.touch.playing #bWep{grid-area:wep}body.touch.playing #bSwap{position:fixed;top:40%;right:max(8px,env(safe-area-inset-right))}
  body.touch.playing .btns button{font-size:8px}
 }
@@ -252,7 +253,7 @@ body.playing #iosTip:not(.show){display:none}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) keeps the camera behind your hero: it swings round as you walk forward, holding attack keeps you facing your target while you back off, and a gamepad's right stick aims. <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) keeps the camera behind your hero and swings round to face the way they walk. While you attack it holds still: hold attack to keep facing your target while you back off, or aim in any direction by sliding your thumb off the Attack button on a phone (or with a gamepad's right stick). <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> digs through six walls (just keep walking into the wall); <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -1336,6 +1337,7 @@ function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
   if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=rel3(slot,pd.ax/a,pd.ay/a);fire=true}}}
  if(touchSlot===slot){const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}
  [dx,dy]=rel3(slot,dx,dy,1);
+ if(touchSlot===slot&&(touch.ax||touch.ay)){aim=rel3(slot,touch.ax,touch.ay);fire=true}
  if(touchSlot===slot){fire=fire||touch.fire;magic=magic||touch.magic;
   const o={dx,dy,fire,magic};mouseIn(slot,o);({dx,dy,fire,magic}=o);wsw=wsw||touch.wsw||frame<mouse.wswT;dg=dg||touch.dg||!!mouse.dg}
  const st=!!(V3.on&&V3.cm==='follow'&&V3.fol&&V3.fol.i===slot&&state==='play');if(V3.fol&&V3.fol.i===slot)V3.fire=fire;
@@ -1444,11 +1446,19 @@ stick.addEventListener('pointerdown',e=>{e.preventDefault();ensureTouch();sid=e.
 stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)moveStick(e)});
 const endStick=e=>{if(e.pointerId!==sid)return;sid=null;touch.dx=touch.dy=0;knob.style.transform=''};
 stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
-for(const [id,key] of [['bFire','fire'],['bMagic','magic'],['bWep','wsw'],['bDodge','dg']]){const b=$(id);
- b.addEventListener('pointerdown',e=>{e.preventDefault();ensureTouch();touch[key]=true;b.classList.add('dn');try{b.setPointerCapture(e.pointerId)}catch(_){}
-  if(key==='fire'&&state==='play'&&!players[touchSlot].alive)joinMid(touchSlot)});
- const up=()=>{touch[key]=false;b.classList.remove('dn')};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
- b.addEventListener('contextmenu',e=>e.preventDefault())}
+/* touch buttons. Each listens to pointer and to touch events, so they respond on every phone. Attack is also an aim stick:
+   tap or hold to attack the way you face, or slide your thumb off it in any direction to aim and attack that way
+   (in the 3D view "up" is straight ahead). */
+for(const [id,key] of [['bFire','fire'],['bMagic','magic'],['bWep','wsw'],['bDodge','dg']]){const b=$(id);let held=false,ox=0,oy=0;
+ const down=(x,y)=>{ensureTouch();if(held)return;held=true;ox=x;oy=y;touch[key]=true;b.classList.add('dn');if(key==='fire'){touch.ax=touch.ay=0;if(state==='play'&&!players[touchSlot].alive)joinMid(touchSlot)}};
+ const move=(x,y)=>{if(!held||key!=='fire')return;const dx=x-ox,dy=y-oy,m=Math.hypot(dx,dy);if(m>14){touch.ax=dx/m;touch.ay=dy/m}else touch.ax=touch.ay=0};
+ const up=()=>{held=false;touch[key]=false;if(key==='fire')touch.ax=touch.ay=0;b.classList.remove('dn')};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}down(e.clientX,e.clientY)});
+ b.addEventListener('pointermove',e=>move(e.clientX,e.clientY));b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+ b.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];down(t.clientX,t.clientY)},{passive:false});
+ b.addEventListener('touchmove',e=>{e.preventDefault();const t=e.changedTouches[0];move(t.clientX,t.clientY)},{passive:false});
+ b.addEventListener('touchend',e=>{e.preventDefault();if(!e.touches.length||![...e.touches].some(t=>b.contains(document.elementFromPoint(t.clientX,t.clientY))))up()},{passive:false});
+ b.addEventListener('touchcancel',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
 
 /* ---------- screens ---------- */
 const cardsEl=$('cards'),hudEl=$('hud');
@@ -2046,6 +2056,7 @@ function localIn(){let dx=0,dy=0,fire=false,magic=false;
  for(const h of HEROES){const k=h.keys;if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;fire=fire||down.has(k.fire);magic=magic||down.has(k.magic)}
  let aim=null;for(const pd of pads){if(!pd)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=[pd.ax/a,pd.ay/a];fire=true}}}
  {const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}fire=fire||touch.fire;magic=magic||touch.magic;
+ if(touch.ax||touch.ay){aim=[touch.ax,touch.ay];fire=true}
  {const mi=NET.own.indexOf(NET.me);if(mi>=0&&aim)aim=rel3(mi,aim[0],aim[1]);if(mi>=0){[dx,dy]=rel3(mi,dx,dy,1);const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}V3.fire=fire}
  let wsw=frame<mouse.wswT||touch.wsw;for(const h of HEROES)wsw=wsw||down.has(h.keys.wsw);for(const pd of pads)if(pd&&pd.wsw)wsw=true;
  let dg=!!touch.dg||!!mouse.dg;for(const h of HEROES)dg=dg||down.has(h.keys.dg);for(const pd of pads)if(pd&&pd.dg)dg=true;
@@ -2542,10 +2553,10 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  if(man){V3.yaw=wrapA(V3.yaw+man*.035);V3.yawT=V3.yaw}
  if(atk)V3.lastAtk=frame;
  if(V3.cm!=='follow'){/* classic: the camera only turns when you turn it */}
- else if(fol){const a=Math.atan2(fol.fx,-fol.fy),df=Math.abs(wrapA(a-V3.yaw)),calm=!atk&&frame-(V3.lastAtk??-999)>90&&frame-(fol.atkT??-999)>90;
-  if(fol.mv&&!fol.rope&&!fol.dodge&&!man){if(V3.wdir==null||Math.abs(wrapA(a-V3.wdir))>.5){V3.wdir=a;V3.walkT=0}V3.walkT++;
-   if(!atk&&(df<1.25||(calm&&V3.walkT>45)))V3.yawT=a}else{V3.walkT=0;V3.wdir=null}}else V3.yawT=0;
- V3.yaw=wrapA(V3.yaw+wrapA(V3.yawT-V3.yaw)*.03);
+ else if(fol){// follow: while the hero walks (and isn't attacking or aiming) the camera swings round behind them; a held
+  // direction keeps its ground direction while it turns (rel3), so the hero walks straight
+  if(fol.mv&&!atk&&!man&&!fol.rope&&!fol.dodge)V3.yawT=Math.atan2(fol.fx,-fol.fy)}else V3.yawT=0;
+ V3.yaw=wrapA(V3.yaw+wrapA(V3.yawT-V3.yaw)*.05);
  const sy=Math.sin(V3.yaw),cy=Math.cos(V3.yaw),fw=[sy,-cy],rt=[cy,sy];
  const fxp=fol?fol.x:(cam.fx??cam.x+VW/2),fzp=fol?fol.y:(cam.fy??cam.y+VH/2);
  if(V3.fx===undefined||Math.hypot(fxp-V3.fx,fzp-V3.fz)>200){V3.fx=fxp;V3.fz=fzp}else{V3.fx+=(fxp-V3.fx)*.25;V3.fz+=(fzp-V3.fz)*.25}

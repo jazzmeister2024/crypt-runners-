@@ -248,7 +248,7 @@ body.playing.touch .deck{display:flex}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. When you play one hero on your screen the camera follows close behind and turns the way you walk or attack, so forward always goes forward. On a phone, turn it sideways: the game goes full screen with the controls either side. Zoom with - and = , the − and + buttons, or a gamepad's right stick. On a big screen the flat map stays beside it. The game plays exactly the same either way.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. When you play one hero on your screen the camera sits behind them and slowly swings round as you walk forward; walking sideways or backwards strafes and backs off without turning it. Hold attack to keep facing your target while you move (back away while shooting). On a gamepad the right stick aims and fires in any direction while the left stick walks, and the d-pad turns and zooms the camera. On a keyboard Z and X turn the camera and - and = zoom; on a phone, drag across the picture to turn it. Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> digs through six walls (just keep walking into the wall); <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -1328,12 +1328,13 @@ function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);const pl=p
 function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
  if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;
  let fire=down.has(k.fire),magic=down.has(k.magic),wsw=down.has(k.wsw),dg=down.has(k.dg);
- for(let q=0;q<4;q++){const pd=pads[q];if(!pd||padTo[q]!==slot)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;wsw=wsw||pd.wsw;dg=dg||pd.dg}
+ let aim=null;for(let q=0;q<4;q++){const pd=pads[q];if(!pd||padTo[q]!==slot)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;wsw=wsw||pd.wsw;dg=dg||pd.dg;
+  if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=rel3(slot,pd.ax/a,pd.ay/a);fire=true}}}
  [dx,dy]=rel3(slot,dx,dy);
  if(touchSlot===slot){const m=Math.hypot(touch.dx,touch.dy);if(m>.18){[dx,dy]=rel3(slot,touch.dx/m,touch.dy/m)}fire=fire||touch.fire;magic=magic||touch.magic;
   const o={dx,dy,fire,magic};mouseIn(slot,o);({dx,dy,fire,magic}=o);wsw=wsw||touch.wsw||frame<mouse.wswT;dg=dg||touch.dg||!!mouse.dg}
- if(V3.fol&&V3.fol.i===slot)V3.fire=fire;
- return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic,wsw,dg}}
+ const st=!!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play');if(st)V3.fire=fire;
+ return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic,wsw,dg,st,aim}}
 function onFire(i){unlockAudio();if(NET.role==='client'||(NET.role==='host'&&NET.own[i]))return;if(state==='play'&&players.some(q=>q.alive&&!q.ai&&q.src===i&&q.i!==i))return;if(state==='play'&&players[i].ai)return;if(state==='title')toggleJoin(i);else if(state==='play'&&!paused){const p=players[i];if(!p.alive)joinMid(i)}}
 function onStart(){unlockAudio();if(NET.role==='client')return;if(state==='title'||state==='over')startGame();else if(state==='play')togglePause()}
 addEventListener('keydown',e=>{if(GAMEKEYS.has(e.code)||e.code==='Enter'||(e.code==='Tab'&&state==='play'))e.preventDefault();if(e.repeat)return;down.add(e.code);
@@ -1347,6 +1348,9 @@ addEventListener('pointerdown',e=>{lastPT=e.pointerType;if(e.pointerType==='touc
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 /* browsers report a second button pressed while another is held only as a change in e.buttons, so read the held buttons on every event */
 let mouseOn=false;
+{let tid=null,tx=0;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!V3.on||state!=='play')return;tid=e.pointerId;tx=e.clientX;try{cv.setPointerCapture(tid)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(e.pointerId!==tid)return;V3.yaw=wrapA(V3.yaw+(e.clientX-tx)*.008);V3.yawT=V3.yaw;tx=e.clientX});
+ for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerId===tid)tid=null})}
 cv.addEventListener('mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault()});
 function mouseSync(e){mouse.x=e.clientX;mouse.y=e.clientY;const b=e.buttons|0;if(!b)mouseOn=false;if(!mouseOn){mouse.move=mouse.fire=mouse.magic=mouse.dg=false;return}
  mouse.move=!!(b&1)&&!e.shiftKey;mouse.fire=!!(b&2)||(!!(b&1)&&e.shiftKey);mouse.magic=!!(b&4);mouse.dg=!!(b&24)}
@@ -1381,8 +1385,8 @@ function padOn(g,bd){if(!bd)return false;if(bd.t==='b')return padBtn(g,bd.i);con
  if(bd.t==='h'){const a=hatDir(v),b=hatDir(bd.v);return!!(a&&b&&a[0]*b[0]+a[1]*b[1]>.5)}return bd.s>0?v>.5:v<-.5}
 function padRead(g){const map=padMaps[g.id],B=k=>padBtn(g,k);let dx=g.axes[0]||0,dy=g.axes[1]||0;
  if(map){if(padOn(g,map.left))dx=-1;if(padOn(g,map.right))dx=1;if(padOn(g,map.up))dy=-1;if(padOn(g,map.down))dy=1;
-  return{dx,dy,fire:padOn(g,map.fire),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view),zy:g.axes[3]||0}}
- if(g.mapping==='standard'){if(B(14))dx=-1;if(B(15))dx=1;if(B(12))dy=-1;if(B(13))dy=1;return{dx,dy,fire:B(0)||B(5)||B(7),magic:B(1)||B(2),start:B(9),swap:B(4),wsw:B(3),view:B(8),dg:B(6),zy:g.axes[3]||0}}
+  return{dx,dy,fire:padOn(g,map.fire),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view)}}
+ if(g.mapping==='standard'){const dp=[B(14),B(15),B(12),B(13)];if(!V3.on){if(dp[0])dx=-1;if(dp[1])dx=1;if(dp[2])dy=-1;if(dp[3])dy=1}return{dp,ax:g.axes[2]||0,ay:g.axes[3]||0,dx,dy,fire:B(0)||B(5)||B(7),magic:B(1)||B(2),start:B(9),swap:B(4),wsw:B(3),view:B(8),dg:B(6)}}
  // unknown layout until it is set up: left stick, a hat d-pad on axis 9 if there is one, and sensible guesses for buttons
  const h=g.axes.length>9?hatDir(g.axes[9]):null;if(h&&(h[0]||h[1])){dx=h[0];dy=h[1]}
  return{dx,dy,fire:B(0)||B(2)||B(5)||B(7),magic:B(1),start:B(9),swap:B(4)||B(8),wsw:B(3),dg:B(6),view:B(10)||B(11)}}
@@ -1568,7 +1572,7 @@ function step(){
   if(p.pw)for(const k in p.pw)if(p.pw[k]>0&&--p.pw[k]===0&&!p.ai)banner={t:{speed:'THE BOOTS FADE',ward:'THE WARD FADES',cloak:'THE CLOAK FADES',fury:'THE FURY PASSES'}[k]||'',n:80};
   if(p.rope){const r=p.rope;r.t++;const k=Math.min(1,r.t/r.dur),e=(1-Math.cos(Math.PI*k))/2;p.x=r.x0+(r.x1-r.x0)*e;p.y=r.y0+(r.y1-r.y0)*e;p.rz=Math.sin(Math.PI*k)*14;if(k>=1){p.rope=null;p.rz=0;p.ropeLock=r.to}continue}
   if(p.fall){if(++p.fall.t>=40){const dmg=theme.pit==='lava'?110:90;p.fall=null;if(p.hp<=dmg){killPlayer(p);continue}p.hp-=dmg;p.x=p.sx||p.x;p.y=p.sy||p.y;p.flash=50;p.safeT=frame;banner={t:pname(p).toUpperCase()+' FELL! -'+dmg,n:110}}continue}
-  const L=Math.hypot(inp.dx,inp.dy);if(L&&!p.swing){p.fx=inp.dx/L;p.fy=inp.dy/L}
+  const L=Math.hypot(inp.dx,inp.dy),strafe=(inp.st&&inp.fire&&p.fireP)||!!inp.aim;if(inp.aim&&!p.swing){p.fx=inp.aim[0];p.fy=inp.aim[1]}else if(L&&!p.swing&&!strafe){p.fx=inp.dx/L;p.fy=inp.dy/L}p.fireP=inp.fire;
   if(p.swing){p.swing.t++;if(!p.swing.hit&&p.swing.t>=Math.floor(p.swing.dur*.45)){p.swing.hit=true;meleeHit(p)}if(p.swing.t>=p.swing.dur)p.swing=null}
   if(p.dgCd>0)p.dgCd--;
   if(inp.dg&&!p.dgP&&!p.dodge&&!(p.dgCd>0)){const dl=Math.hypot(inp.dx,inp.dy),ux=dl?inp.dx/dl:p.fx,uy=dl?inp.dy/dl:p.fy;p.dodge={t:0,dur:DODGE_T,ux,uy};p.dgCd=42;p.swing=null;p.fx=ux;p.fy=uy;p.digT=0;
@@ -1579,7 +1583,7 @@ function step(){
   if(inp.wsw&&!p.wswP)cycleWeapon(p);p.wswP=inp.wsw;
   if(inp.fire&&!dodging){const W=p.weps&&p.wi>=0?p.weps[p.wi]:null;if(W){if(p.cd<=0){fireWeapon(p,W);p.cd=WEAPONS[W.k].rate}}else if(p.cd<=0&&!p.swing&&(h.atk==='axe'||h.atk==='sword'||shots.filter(s=>s.o===p).length<(h.atk==='arrow'?4:3))){attack(p);p.cd=h.rate}}
   if(p.slow>0)p.slow--;
-  if(!dodging&&!inp.fire&&L){const sl=(p.slow>0?.5:1)*(p.ai&&p.catch?1.3:1)*(p.pw&&p.pw.speed>0?1.45:1);const ox=p.x,oy=p.y;move(p,inp.dx/L*h.spd*sl,inp.dy/L*h.spd*sl,true);p.mv=true;if(p.digs>0&&((p.x-ox)*inp.dx/L+(p.y-oy)*inp.dy/L)<.2)tryDig(p,inp.dx/L,inp.dy/L);else p.digT=0;
+  if(!dodging&&(!inp.fire||inp.st||inp.aim)&&L){const sl=(inp.fire?.62:1)*(p.slow>0?.5:1)*(p.ai&&p.catch?1.3:1)*(p.pw&&p.pw.speed>0?1.45:1);const ox=p.x,oy=p.y;move(p,inp.dx/L*h.spd*sl,inp.dy/L*h.spd*sl,true);p.mv=true;if(p.digs>0&&((p.x-ox)*inp.dx/L+(p.y-oy)*inp.dy/L)<.2)tryDig(p,inp.dx/L,inp.dy/L);else p.digT=0;
    for(const t of [tAt(p.x+inp.dx*7,p.y),tAt(p.x,p.y+inp.dy*7)])if(t>=0&&tiles[t]===6){if(partyXKey){openGates();break}else if(!told['gate'+level]){told['gate'+level]=1;banner={t:'THE GUARDIAN HOLDS THE EXIT KEY',n:140};speak('The guardian holds the exit key',2)}}
    if(p.keys>0){for(const t of [tAt(p.x+inp.dx*7,p.y),tAt(p.x,p.y+inp.dy*7)])if(t>=0&&tiles[t]===2){p.keys--;openDoor(t);break}}}
   if((h.atk==='axe'||h.atk==='sword')&&!p.swing&&p.cd<=0&&!inp.fire&&!dodging){
@@ -1800,7 +1804,7 @@ function drawSconces(cx,cy){for(const sc of sconces){const x=(sc.t%MW)*T+8-cx,y=
 function drawSconce(sc,x,y,cx,cy){const c=ctx;
  c.fillStyle='#000';c.fillRect(x-3,y-1,6,3);c.fillRect(x-1.5,y-6,3,7);c.fillStyle='#4a4e5a';c.fillRect(x-2.5,y-.5,5,2);c.fillStyle='#7a7e8a';c.fillRect(x-2.5,y-.5,5,.5);
  c.fillStyle='#6a3e1c';c.fillRect(x-1,y-5.5,2,6);c.fillStyle='#8a5a2a';c.fillRect(x-1,y-5.5,.5,6);c.fillStyle='#3a2410';c.fillRect(x-1.5,y-6.5,3,1.5);
- if(sc.lit){const f=Math.sin(frame*.5+sc.t)*.6,g=Math.sin(frame*.31+sc.t*3)*.4;glow(x,y-9,9,'rgba(255,160,60,.45)','rgba(255,120,40,0)');
+ if(sc.lit){const f=Math.sin(frame*.5+sc.t)*.6,g=Math.sin(frame*.31+sc.t*3)*.4;if(!V3.d3)glow(x,y-9,9,'rgba(255,160,60,.45)','rgba(255,120,40,0)');
   c.fillStyle='#ff6a1a';c.beginPath();c.ellipse(x+g*.5,y-9,2.4,3.6+f,0,0,7);c.fill();c.fillStyle='#ffb040';c.beginPath();c.ellipse(x+g,y-9.5,1.5,2.6+f*.7,0,0,7);c.fill();
   c.fillStyle='#fff2b0';c.beginPath();c.ellipse(x+g,y-8.6,.8,1.3,0,0,7);c.fill();if((frame+sc.t)%9===0)parts.push({x:x+cx+g,y:y+cy-13,vx:(R()-.5)*.3,vy:-.5,t:0,max:16,c:'#ffb040'})}
  else{c.fillStyle='#1a1008';c.fillRect(x-1,y-7.5,2,1.5)}}
@@ -2015,9 +2019,9 @@ let sendBusy=false;
 function hostSend(){if(sendBusy||!NET.room)return;let snap=buildSnap(),j=JSON.stringify(snap);
  while(j.length>3950&&(snap.m.length||snap.s.length)){snap.m=snap.m.slice(0,Math.floor(snap.m.length/10)*5);snap.s=snap.s.slice(0,Math.floor(snap.s.length/14)*7);j=JSON.stringify(snap)}
  sendBusy=true;NET.room.presence(snap).catch(()=>{}).finally(()=>{sendBusy=false})}
-function remoteIn(i){const pr=peerPres(NET.own[i]);let dx=0,dy=0,fire=false,magic=false;
- let wsw=false,dg=false;if(pr&&typeof pr.i==='string'){const a=pr.i.split(',').map(Number);dx=clamp(+a[0]||0,-1,1);dy=clamp(+a[1]||0,-1,1);fire=a[2]===1;magic=a[3]===1;wsw=a[4]===1;dg=a[5]===1}
- return{dx,dy,fire,magic,wsw,dg,prevFire:NET.pf[i]}}
+function remoteIn(i){const pr=peerPres(NET.own[i]);let dx=0,dy=0,fire=false,magic=false,st=false,aim=null;
+ let wsw=false,dg=false;if(pr&&typeof pr.i==='string'){const a=pr.i.split(',').map(Number);dx=clamp(+a[0]||0,-1,1);dy=clamp(+a[1]||0,-1,1);fire=a[2]===1;magic=a[3]===1;wsw=a[4]===1;dg=a[5]===1;st=a[6]===1;if(a[7]||a[8]){const m=Math.hypot(a[7],a[8])||1;aim=[a[7]/m,a[8]/m]}}
+ return{dx,dy,fire,magic,wsw,dg,st,aim,prevFire:NET.pf[i]}}
 function peerPres(label){if(!NET.room||!label)return null;for(const p of NET.room.peers())if(p.peer===label)return p.presence;return null}
 function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set(ps.map(p=>p.peer));let changed=false;
  for(let i=0;i<4;i++){const o=NET.own[i];if(!o)continue;const pr=peerPres(o);
@@ -2031,12 +2035,13 @@ function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set
 function killQuiet(p){dropKeys(p);p.keys=0;p.potions=0;p.alive=false;puff(p.x,p.y,p.h.col,10)}
 function localIn(){let dx=0,dy=0,fire=false,magic=false;
  for(const h of HEROES){const k=h.keys;if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;fire=fire||down.has(k.fire);magic=magic||down.has(k.magic)}
- for(const pd of pads){if(!pd)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic}
+ let aim=null;for(const pd of pads){if(!pd)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=[pd.ax/a,pd.ay/a];fire=true}}}
  {const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}fire=fire||touch.fire;magic=magic||touch.magic;
- {const mi=NET.own.indexOf(NET.me);if(mi>=0){[dx,dy]=rel3(mi,dx,dy);const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}V3.fire=fire}
+ {const mi=NET.own.indexOf(NET.me);if(mi>=0&&aim)aim=rel3(mi,aim[0],aim[1]);if(mi>=0){[dx,dy]=rel3(mi,dx,dy);const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}V3.fire=fire}
  let wsw=frame<mouse.wswT||touch.wsw;for(const h of HEROES)wsw=wsw||down.has(h.keys.wsw);for(const pd of pads)if(pd&&pd.wsw)wsw=true;
  let dg=!!touch.dg||!!mouse.dg;for(const h of HEROES)dg=dg||down.has(h.keys.dg);for(const pd of pads)if(pd&&pd.dg)dg=true;
- return[clamp(dx,-1,1).toFixed(2)*1,clamp(dy,-1,1).toFixed(2)*1,fire?1:0,magic?1:0,wsw?1:0,dg?1:0].join(',')}
+ const st=V3.on&&V3.fol&&V3.fol.i===NET.own.indexOf(NET.me);
+ return[clamp(dx,-1,1).toFixed(2)*1,clamp(dy,-1,1).toFixed(2)*1,fire?1:0,magic?1:0,wsw?1:0,dg?1:0,st?1:0,aim?aim[0].toFixed(2)*1:0,aim?aim[1].toFixed(2)*1:0].join(',')}
 function netWant(i){if(NET.role!=='client'||!NET.room)return;const mine=NET.own.indexOf(NET.me);
  if(mine>=0&&state!=='title'&&(players[mine].cls===i||!players[mine].alive))return;
  if(mine>=0&&players[mine].cls===i)NET.want=-1;
@@ -2278,7 +2283,7 @@ function m4look(e,c){let fx=c[0]-e[0],fy=c[1]-e[1],fz=c[2]-e[2],l=Math.hypot(fx,
 function m4mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let v=0;for(let k=0;k<4;k++)v+=a[k*4+r]*b[c*4+k];o[c*4+r]=v}return o}
 const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
 /* camera-relative steering: "up" walks the way the camera looks */
-function rel3(slot,dx,dy){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play')||(!dx&&!dy))return[dx,dy];const ry=V3.ry??V3.yaw,s=Math.sin(ry),c=Math.cos(ry);return[dx*c-dy*s,dx*s+dy*c]}
+function rel3(slot,dx,dy){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play')||(!dx&&!dy))return[dx,dy];const s=Math.sin(V3.yaw),c=Math.cos(V3.yaw);return[dx*c-dy*s,dx*s+dy*c]}
 
 /* ----- sprites for the 3D view: the same models traced from a low camera, eight angles, no baked shadow; built a few per frame ----- */
 const IMG3={},ITEM3={},GEN3={},BOSS3G={},BOSS3={},S3={q:null,cam:(()=>{const a=24*Math.PI/180;return{F:[0,Math.cos(a),-Math.sin(a)],U:[0,Math.sin(a),Math.cos(a)]}})()};
@@ -2302,8 +2307,8 @@ function s3step(ms){if(!S3.q)S3.q=s3queue();const t0=performance.now();while(S3.
 function g3init(){if(V3.gl)return true;if(V3.failed)return false;
  try{const opt={antialias:false,alpha:false,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:true};let gl=glc.getContext('webgl2',opt),gl2=!!gl;if(!gl)gl=glc.getContext('webgl',opt);if(!gl)throw new Error('no WebGL');
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
-  const prog=(vs,fs,at)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));at.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
-   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of ['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uH','uCut','uYaw'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
+  const prog=(vs,fs,at,un)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));at.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uH','uCut','uYaw'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
   // aS: shade (0..1.3); +2 marks floor (gets the ground layer); +4 marks glowing (ignores darkness); negative marks a tunnel roof
   V3.W=prog(`attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;uniform vec4 uR;uniform vec4 uH[4];uniform vec2 uCut;uniform vec2 uYaw;uniform vec4 uRL;
 varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;
@@ -2325,6 +2330,7 @@ void main(){vec4 c=texture2D(uTex,vT);if(c.a<0.04)discard;
   V3.Pt=prog(`attribute vec3 aP;attribute vec4 aCol;attribute float aZ;uniform mat4 uM;uniform float uF;varying vec4 vC;
 void main(){gl_Position=uM*vec4(aP,1.0);gl_PointSize=max(1.0,aZ*uF/gl_Position.w);vC=aCol;}`,
 `precision mediump float;varying vec4 vC;void main(){gl_FragColor=vC;}`,['aP','aCol','aZ']);
+  g3meshProg(gl,prog);
   const an=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
   const tex=(mag,min)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,min);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,mag);
@@ -2403,6 +2409,73 @@ function drawCrystal(x,y,tx,ty){const c=ctx,cs=theme.crys||['#7ef0ff','#c080ff']
   c.fillStyle='#000';c.beginPath();c.moveTo(cx,top-1);c.lineTo(cx+w+1,top+6);c.lineTo(cx+w-1,bot+1);c.lineTo(cx-w+1,bot+1);c.lineTo(cx-w-1,top+6);c.closePath();c.fill();
   c.fillStyle=gd;c.beginPath();c.moveTo(cx,top);c.lineTo(cx+w,top+6);c.lineTo(cx+w-1,bot);c.lineTo(cx-w+1,bot);c.lineTo(cx-w,top+6);c.closePath();c.fill();c.fillStyle='rgba(255,255,255,.7)';c.fillRect(cx-2,top+3,1,6)}
  c.restore()}
+/* ----- real 3D models for the 3D view: the same ellipsoid-and-box models the flat sprites are traced from, built as
+   meshes, lit in the same few hard steps as the pixel art and outlined in black, so they look solid from every side ----- */
+const MESH={};
+function g3tess(M){const v=[];
+ const P=(x,y,z,nx,ny,nz,c,em)=>v.push(x,y,z,nx,ny,nz,c[0],c[1],c[2],em);
+ for(const p of M){const [x,y,z,rx,ry,rz,col,em,ty]=p,c=col4(col);
+  if(ty===1){for(let ax=0;ax<3;ax++)for(const sg of [-1,1]){const n=[0,0,0];n[ax]=sg;const u=(ax+1)%3,w=(ax+2)%3,r=[rx,ry,rz],cc=[x,y,z];
+    const pt=(a,b)=>{const q=cc.slice();q[ax]+=sg*r[ax];q[u]+=a*r[u];q[w]+=b*r[w];return q};
+    const A=pt(-1,-1),B=pt(1,-1),C=pt(1,1),D=pt(-1,1),tri=sg>0?[A,B,C,A,C,D]:[A,C,B,A,D,C];for(const q of tri)P(q[0],q[1],q[2],n[0],n[1],n[2],c,em)}continue}
+  const r=Math.max(rx,ry,rz),S=r<.9?6:r<2.4?8:10,RG=r<.9?3:r<2.4?4:6,pt=(i,j)=>{const t=i/RG*Math.PI,f=j/S*Math.PI*2,sx=Math.sin(t)*Math.cos(f),sy=Math.sin(t)*Math.sin(f),sz=Math.cos(t);
+   let nx=sx/rx,ny=sy/ry,nz=sz/rz;const l=Math.hypot(nx,ny,nz)||1;return[x+rx*sx,y+ry*sy,z+rz*sz,nx/l,ny/l,nz/l]};
+  for(let i=0;i<RG;i++)for(let j=0;j<S;j++){const a=pt(i,j),b=pt(i+1,j),cq=pt(i+1,j+1),d=pt(i,j+1);
+   for(const q of (i===0?[a,b,cq]:i===RG-1?[a,b,d]:[a,b,cq,a,cq,d]))P(q[0],q[1],q[2],q[3],q[4],q[5],c,em)}}
+ return new Float32Array(v)}
+function g3mesh(key,make){let m=MESH[key];if(m)return m;const gl=V3.gl,d=g3tess(make()),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
+ return MESH[key]={b,n:d.length/10}}
+function g3meshProg(gl,prog){V3.Ms=prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uM;uniform vec4 uPos;uniform vec2 uF;uniform vec4 uX;varying vec3 vN;varying vec4 vC;
+void main(){vec3 p=aP+aN*uX.x;float cs=cos(uX.z),sn=sin(uX.z);vec2 xy=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs),nxy=vec2(aN.x*cs-aN.y*sn,aN.x*sn+aN.y*cs);
+ vec2 R=vec2(-uF.y,uF.x),F=uF;vec3 w=vec3(xy.x*R.x+xy.y*F.x,p.z*uX.y,xy.x*R.y+xy.y*F.y)*uPos.w+vec3(0.0,uX.w,0.0);w.xz+=uPos.xz;w.y+=uPos.y;
+ vN=vec3(nxy.x*R.x+nxy.y*F.x,aN.z,nxy.x*R.y+nxy.y*F.y);vC=aC;gl_Position=uM*vec4(w,1.0);}`,
+`precision mediump float;uniform vec3 uLD;uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;uniform sampler2D uTn;uniform vec2 uLp;uniform vec4 uSolid;varying vec3 vN;varying vec4 vC;
+vec3 sh(vec3 c,float f){return f>1.0?c+(1.0-c)*(f-1.0):c*f;}
+void main(){if(uSolid.a>0.0){gl_FragColor=uSolid;return;}vec3 c=sh(vC.rgb,uSh);
+ if(vC.a<0.5){float l=dot(normalize(vN),uLD);c=sh(c,l>0.86?1.36:l>0.6?1.14:l>0.3?1.0:l>0.0?0.8:l>-0.3?0.64:0.5);
+  vec4 d=texture2D(uDk,uLp);vec4 t=texture2D(uTn,uLp);c=c*(1.0-d.a)+d.rgb*d.a+t.rgb*t.a;}
+ gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}`,['aP','aN','aC'],['uM','uPos','uF','uX','uLD','uTint','uSh','uDk','uTn','uLp','uSolid'])}
+/* everything that stands on the floor, as models: returns the list to draw */
+function g3models(inR){const L=[],add=(key,make,x,z,o)=>L.push(Object.assign({key,make,x,z,f:[0,1],sc:1,lift:0,spin:0,sq:1,sh:1,a:1,fl:0},o));
+ for(const [ti,t] of items){const X=(ti%MW)*T+8,Z=((ti/MW)|0)*T+9;if(!inR(X,Z,24))continue;const sp=SPIN3.has(t);
+  add('i:'+t,()=>STAND3.has(t)?standUp(itemModel(t)):itemModel(t),X,Z,{sc:(t==='xkey'?1.05:1)*.9,spin:sp?frame*.03+ti:0,lift:sp?1.5+Math.sin(frame*.06+ti)*1.2:0,f:[0,1]})}
+ for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;const l=clamp(Math.ceil(g.hp/3),1,3);add('g:'+g.type+l,()=>genModel(g.type,l),X,Z,{fl:g.cd<18&&frame%4<2?.5:0})}
+ for(const m of mons){if(m.dead||!inR(m.x,m.y,m.r?60:20))continue;const f=Math.hypot(m.fx,m.fy)>.01?[m.fx/Math.hypot(m.fx,m.fy),m.fy/Math.hypot(m.fx,m.fy)]:[0,1];
+  if(m.t==='boss'){const B=BOSSES[m.bt],k=B.k,a=m.atk,fr=m.mv||(a&&a.t<a.wind&&a.t%8<4)?(frame>>3)&1:0;
+   add('b:'+k+fr,()=>bossModel(k,fr),m.x,m.y,{f,sc:BK[k]||1,sh:[1,.82,.7,1.15,.6][m.tier||0]||1,lift:B.fly?4+Math.sin(frame/12)*1.5:0,fl:m.flash>0&&frame%2?.6:0});continue}
+  const o=LOOK[m.t];if(!o)continue;const fr=m.t==='death'?0:m.mv?1+((frame>>3)&1):0;
+  add('c:'+m.t+fr,()=>charModel(o,fr,-1),m.x,m.y,{f,sc:(o.small?.82:1)*1.08,sh:[0,1.18,1,.78][m.lvl]||1,lift:m.t==='ghost'?2+Math.sin((frame+m.x)/8):FLYERS.has(m.t)?3:0,a:m.inv?.14:m.t==='ghost'?.88:1})}
+ for(const e of players){if(!e.alive||e.inExit||!inR(e.x,e.y,30))continue;const k=e.h.img||e.h.id,o=LOOK[k];if(!o)continue;
+  const fr=e.mv?1+((frame>>3)&1):0,sa=frame-(e.shotT??-99),hf=e.swing&&o.weapon?3+Math.min(2,Math.floor(e.swing.t/e.swing.dur*3)):((e.h.atk==='arrow'||e.h.atk==='spell')&&sa>=0&&sa<16)?(sa<6?3:4):fr;
+  const op={f:[e.fx,e.fy],sc:(o.small?.82:1)*1.08,lift:(e.rz||0),hero:e,a:e.pw&&e.pw.cloak>0?.42:1,fl:e.flash>0&&frame%4<2?.75:0};
+  if(e.dodge){const D=e.dodge,kk=Math.min(1,D.t/D.dur),rk=Math.min(1,kk/.75);op.spin=(D.ux<-.2||(D.ux<.2&&D.uy<0)?-1:1)*rk*Math.PI*2;op.sq=1-.25*Math.sin(Math.PI*rk)}
+  if(e.fall){const kk=Math.min(1,e.fall.t/40);op.lift=-kk*18;op.sc*=1-kk*.5;op.spin=kk*4}
+  if(exiting){const kk=exiting.t/EXIT_T;op.sc*=Math.max(.05,1-kk*(e===exiting.p?1.2:1));op.spin=kk*9}
+  add('c:'+k+hf,()=>charModel(o,hf<3?hf:0,hf<3?-1:hf-3),e.x,e.y,op)}
+ return L}
+function g3drawModels(gl,M,L,lr,rt,fw){const P=V3.Ms;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.uM,false,M);
+ const ld=[-.55,.72,.5],LD=[rt[0]*ld[0]-fw[0]*ld[2],ld[1],rt[1]*ld[0]-fw[1]*ld[2]],ll=Math.hypot(...LD);gl.uniform3f(P.U.uLD,LD[0]/ll,LD[1]/ll,LD[2]/ll);
+ gl.uniform1i(P.U.uDk,1);gl.uniform1i(P.U.uTn,2);for(let i=3;i<5;i++)gl.disableVertexAttribArray(i);
+ const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24)};
+ const one=(o,pass)=>{const m=g3mesh(o.key,o.make);bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42:0,o.sq,o.spin,0);
+  gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);gl.drawArrays(gl.TRIANGLES,0,m.n)};
+ gl.disable(gl.BLEND);gl.depthMask(true);
+ // outlines: the back faces, pushed out a little and drawn black, show round the edge of each model
+ gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(P.U.uSolid,.03,.02,.05,1);for(const o of L)if(o.a>.5)one(o,1);gl.disable(gl.CULL_FACE);
+ gl.uniform4f(P.U.uSolid,0,0,0,0);for(const o of L)if(o.a>=1&&!o.hero)one(o,0);g3silhouettes(gl,L);gl.useProgram(P.p);for(const o of L)if(o.a>=1&&o.hero)one(o,0);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(const o of L)if(o.a<1)one(o,0);
+ V3.tris=L.reduce((a,o)=>a+(MESH[o.key]?MESH[o.key].n/3:0),0)}
+// heroes hidden behind walls show through as an outline in their colour
+function g3silhouettes(gl,L){if(V3.noSil)return;const P=V3.Ms;gl.useProgram(P.p);gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+ for(const o of L){if(!o.hero)continue;const m=MESH[o.key];if(!m)continue;const c=col4(o.hero.h.col);gl.uniform4f(P.U.uSolid,c[0],c[1],c[2],.3);
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24);
+  gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,0,o.sq,o.spin,0);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+ gl.uniform4f(P.U.uSolid,0,0,0,0);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND)}
+// health bars over the heroes' heads, drawn flat on top of the picture so they are never hidden
+function g3bars(){for(const e of players){if(!e.alive||e.inExit||e.fall)continue;const q=V3.proj(e.x,e.y,30+(e.rz||0));if(!q||q[0]<-10||q[0]>VW+10||q[1]<-10||q[1]>VH+10)continue;
+ const [x,y]=q,f=clamp(e.hp/800,0,1),crit=e.hp<250,dire=e.hp<120,pulse=crit?(.5+.5*Math.sin(frame*(dire?.55:.28))):1;
+ ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(x-8,y-1,16,3);ctx.fillStyle=crit?(dire&&frame%8<4?'#ffffff':`rgba(255,${Math.round(60+80*pulse)},50,${.55+.45*pulse})`):e.h.col;ctx.fillRect(x-7.5,y-.5,15*f,2);
+ if(e.hp>800){ctx.fillStyle='#ffe070';ctx.fillRect(x+7,y-1,1,3)}}}
 /* the hero (or none) the 3D camera turns with: the one hero played on this screen */
 function g3follow(){if(NET.role==='client'){const mi=NET.own.indexOf(NET.me);if(NET.ov&&mi>=0){const f=watchOf(mi);return f&&f.i===mi&&f.alive?f:null}return null}
  const L=players.filter(p=>p.alive&&!p.ai&&!p.inExit&&!(ownView()&&NET.own[p.i]));return L.length===1?L[0]:null}
@@ -2410,15 +2483,18 @@ function g3size(Q){const w=Math.round(clamp((cv.clientWidth||VW*RS)*Math.min(dev
 let g3zoomT=0;
 function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS,0,0,RS,0,0);ctx.imageSmoothingEnabled=false;const Q=g3quality();g3size(Q);V3.fc++;
  // zoom: - and = keys, the screen buttons, a gamepad's right stick
- {let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd&&Math.abs(pd.zy||0)>.3)zv+=pd.zy;
+ {let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd&&pd.dp){if(pd.dp[2])zv-=1;if(pd.dp[3])zv+=1}
   if(zv){V3.z=clamp(V3.z+zv*.012,0,1);if(++g3zoomT%20===0)store.set('crypt-3dz',V3.z.toFixed(2))}}
  const C=g3cam();V3.cp=C;
  // turn with the followed hero while they walk (not when they walk back toward the camera)
  const fol=g3follow();V3.fol=fol;
- // and while attacking, turn to look the way the hero is shooting or swinging
- const atk=!!(fol&&V3.fire&&fol.alive);// only when the player is attacking, not the automatic close-range swings
- if(fol){const a=Math.atan2(fol.fx,-fol.fy);if(atk)V3.yawT=a;else if(fol.mv&&!fol.rope&&!fol.dodge&&Math.abs(wrapA(a-V3.yaw))<2.3)V3.yawT=a}else V3.yawT=0;
- V3.yaw=wrapA(V3.yaw+wrapA(V3.yawT-V3.yaw)*(atk?.1:.06));if(!atk)V3.ry=V3.yaw;
+ // the camera drifts round behind the hero only while they walk roughly forward; walking sideways or backwards strafes
+ // and backs off without turning it, and it holds still while attacking. Z and X, a gamepad's right stick, or dragging
+ // across the screen turn it by hand.
+ const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1;for(const pd of pads)if(pd&&pd.dp){if(pd.dp[0])man-=1;if(pd.dp[1])man+=1}
+ if(man){V3.yaw=wrapA(V3.yaw+man*.035);V3.yawT=V3.yaw}
+ if(fol){const a=Math.atan2(fol.fx,-fol.fy);if(!atk&&!man&&fol.mv&&!fol.rope&&!fol.dodge&&Math.abs(wrapA(a-V3.yaw))<1.25)V3.yawT=a}else V3.yawT=0;
+ V3.yaw=wrapA(V3.yaw+wrapA(V3.yawT-V3.yaw)*.03);
  const sy=Math.sin(V3.yaw),cy=Math.cos(V3.yaw),fw=[sy,-cy],rt=[cy,sy];
  const fxp=fol?fol.x:(cam.fx??cam.x+VW/2),fzp=fol?fol.y:(cam.fy??cam.y+VH/2);
  if(V3.fx===undefined||Math.hypot(fxp-V3.fx,fzp-V3.fz)>200){V3.fx=fxp;V3.fz=fzp}else{V3.fx+=(fxp-V3.fx)*.25;V3.fz+=(fzp-V3.fz)*.25}
@@ -2435,7 +2511,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  const M=m4mul(m4persp(C.fov,asp,6,1600),m4look(eye,[tx,0,tz]));V3.F=(glc.height/2)/tv;
  V3.proj=(x,y,h=0)=>{const w=M[3]*x+M[7]*h+M[11]*y+M[15];return[((M[0]*x+M[4]*h+M[8]*y+M[12])/w*.5+.5)*VW,(.5-(M[1]*x+M[5]*h+M[9]*y+M[13])/w*.5)*VH]};
  const inR=(x,y,pad=0)=>x>rx0-pad&&x<rx0+RW+pad&&y>rz0-pad&&y<rz0+RH+pad,o=ctx;
- s3step(Q.bud);V3.spr=C.pitch<42*Math.PI/180&&!!IMG3.warrior;V3.d3=true;
+ V3.spr=false;V3.d3=true;
  // the ground layer: animated tiles, blood, shadows and guardians' attack warnings
  dyg.setTransform(1,0,0,1,0,0);dyg.clearRect(0,0,dyc.width,dyc.height);dyg.setTransform(Q.ds,0,0,Q.ds,0,0);dyg.imageSmoothingEnabled=false;
  ctx=dyg;try{drawTileFx(rx0,rz0,RW,RH);drawGore(rx0,rz0,RW,RH);
@@ -2453,14 +2529,10 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  const put=(w,h,dx,dy,ac,g,lift,ax,az,tw,draw,sil,fixed)=>{if(px+w>AW){px=0;py+=rh;rh=0}if(py+h>AH)return;const cx0=px,cy0=py;px+=w+1;rh=Math.max(rh,h+1);
   atg.save();atg.setTransform(RS,0,0,RS,cx0*RS,cy0*RS);atg.beginPath();atg.rect(0,0,w,h);atg.clip();atg.imageSmoothingEnabled=false;ctx=atg;
   try{draw(dx,dy)}catch(e){}finally{ctx=o;atg.restore()}AL.push({cx:cx0,cy:cy0,w,h,ac,g,lift,ax:ax-fw[0]*tw,az:az-fw[1]*tw,sil,fixed,k:(ax*fw[0]+az*fw[1])})};
- for(const [ti,t] of items){const X=(ti%MW)*T,Z=((ti/MW)|0)*T;if(inR(X,Z,24))put(28,36,6,14,14,27.5,SPIN3.has(t)?2+Math.sin(frame*.06+ti)*1.4:0,X+8,Z+9,2,(x,y)=>{V3.its=ti*3;drawItem(t,x,y)})}
- for(const g of gens){const X=g.x*T,Z=g.y*T;if(inR(X,Z,24))put(36,40,10,14,18,29,0,X+8,Z+9,2,(x,y)=>drawGen(g,x,y))}
  for(const sc of sconces){const X=(sc.t%MW)*T+8,Z=((sc.t/MW)|0)*T;if(inR(X,Z,24))put(16,24,8,16,8,16,3,X,Z+T+.6,0,(x,y)=>drawSconce(sc,x,y,X-x,Z+12-y),null,1)}
  {const ty0=Math.max(0,rz0>>4),ty1=Math.min(MH-1,(rz0+RH)>>4),tx0=Math.max(0,rx0>>4),tx1=Math.min(MW-1,(rx0+RW)>>4);
   for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const k=tiles[x+y*MW];if(k===10)put(16,16,0,0,8.5,14,0,x*T+8,y*T+8,0,(a,b)=>drawPost(a,b));else if(k===11)put(16,16,0,0,8,16,0,x*T+8,y*T+8,0,(a,b)=>drawCrystal(a,b,x,y))}}
- for(const m of mons)if(!m.dead&&inR(m.x,m.y,m.r?60:20)){const X=Math.round(m.x),Z=Math.round(m.y);
-  if(m.t==='boss')put(120,128,60,100,60,108,0,X,Z,4,(x,y)=>drawEnt(m,x,y,null,null));else put(40,44,20,34,20,37,FLYERS.has(m.t)?4:0,X,Z,2,(x,y)=>drawEnt(m,x,y,null,null))}
- for(const e of players)if(e.alive&&!e.inExit&&inR(e.x,e.y,30)){const X=Math.round(e.x),Z=Math.round(e.y);put(56,64,28,52,28,55,0,X,Z,2,(x,y)=>drawEnt(e,x,y,null,null),col4(e.h.col))}
+ const ML=g3models(inR);
  for(const s of shots)if(inR(s.x,s.y,16)){const sp=Math.hypot(s.vx||0,s.vy||0)||1,ux=(s.vx||0)/sp,uy=(s.vy||1)/sp,a=V3.proj(s.x,s.y,7),b=V3.proj(s.x+ux*8,s.y+uy*8,7),c=V3.proj(s.x+rt[0]*8,s.y+rt[1]*8,7),ln=Math.hypot(b[0]-a[0],b[1]-a[1]),lr=Math.hypot(c[0]-a[0],c[1]-a[1])||1;
   put(32,48,16,36,16,36,7,s.x,s.y,0,(x,y)=>{V3.sa=Math.atan2(b[1]-a[1],b[0]-a[0]);V3.sl=clamp(ln/lr,.3,1);try{drawShot(s,x,y)}finally{V3.sa=null;V3.sl=null}})}
  V3.atH=py+rh;V3.spr=false;V3.d3=false;const dsh=V3.dsh;V3.dsh=0;
@@ -2470,7 +2542,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  const vtx=(x,y,z,u,w,lx,lz,s)=>{V[k++]=x;V[k++]=y;V[k++]=z;V[k++]=u;V[k++]=w;V[k++]=lx;V[k++]=lz;V[k++]=s;V[k++]=-1e5;V[k++]=-1e5};
  const quad=(P,t,l,s=1)=>{const uv=[[t[0],t[1]],[t[2],t[1]],[t[2],t[3]],[t[0],t[3]]];for(const i of [0,1,2,0,2,3]){const q=P[i];vtx(q[0],q[1],q[2],uv[i][0],uv[i][1],l?l[0]:q[0],l?l[1]:q[2],s)}};
  for(const b of AL){const r=b.fixed?[1,0]:rt,u0=-b.ac,u1=b.w-b.ac,yt=b.lift+b.g*vs,yb=b.lift-(b.h-b.g)*vs,P0=[b.ax+r[0]*u0,b.az+r[1]*u0],P1=[b.ax+r[0]*u1,b.az+r[1]*u1];
-  quad([[P0[0],yt,P0[1]],[P1[0],yt,P1[1]],[P1[0],yb,P1[1]],[P0[0],yb,P0[1]]],[b.cx/AW,b.cy/AH,(b.cx+b.w)/AW,(b.cy+b.h)/AH],[b.ax+fw[0]*2,b.az+fw[1]*2])}
+  quad([[P0[0],yt,P0[1]],[P1[0],yt,P1[1]],[P1[0],yb,P1[1]],[P0[0],yb,P0[1]]],[b.cx/AW,b.cy/AH,(b.cx+b.w)/AW,(b.cy+b.h)/AH],[b.ax+fw[0]*2,b.az+fw[1]*2],b.fixed?4.95:1)}
  const nB=k/10;
  {// the exit sign turns slowly above the stairs down, bobbing, and glows
   const ex=(exitIdx%MW)*T+8,ez=((exitIdx/MW)|0)*T+8,hy=30+Math.sin(frame*.05)*2,a=frame*.025,ca=Math.cos(a),sa=Math.sin(a),hw=14,hh=7,hd=1.6;
@@ -2491,6 +2563,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.drawArrays(gl.TRIANGLES,0,V3.nStat);
  gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,k),gl.STREAM_DRAW);attrs();
  gl.bindTexture(gl.TEXTURE_2D,V3.tSign);gl.drawArrays(gl.TRIANGLES,nB,36);
+ g3drawModels(gl,M,ML,V3.lr,rt,fw);gl.useProgram(W.p);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs();
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  gl.bindTexture(gl.TEXTURE_2D,V3.tAtl);if(AL.length)gl.drawArrays(gl.TRIANGLES,0,AL.length*6);
  // sparks, blood, embers, lightning and ropes
@@ -2509,12 +2582,10 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   if(nP)gl.drawArrays(gl.POINTS,0,nP);if(LV.length)gl.drawArrays(gl.LINES,nP,LV.length/8);
   gl.useProgram(W.p);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs()}
  // heroes hidden behind walls show through as an outline in their colour
- gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.bindTexture(gl.TEXTURE_2D,V3.tAtl);
- AL.forEach((b,i)=>{if(!b.sil)return;gl.uniform4f(W.U.uSil,b.sil[0],b.sil[1],b.sil[2],.55);gl.drawArrays(gl.TRIANGLES,i*6,6)});
- gl.uniform4f(W.U.uSil,0,0,0,0);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
+
  ctx.clearRect(0,0,VW,VH);glc.style.visibility='visible';
  const vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.38,VW/2,VH/2,Math.max(VW,VH)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
- V3.dsh=dsh;drawOverlays(Math.round(cam.x),Math.round(cam.y));V3.dsh=0;return true}
+ g3bars();V3.dsh=dsh;drawOverlays(Math.round(cam.x),Math.round(cam.y));V3.dsh=0;return true}
 function set3D(on){if(on&&!g3init()){banner={t:'3D VIEW NEEDS WEBGL',n:120};on=false}V3.on=on;store.set('crypt-3d',on?'1':'0');document.body.classList.toggle('v3',on);
  const b=$('v3Btn');if(b){b.textContent=on?'2D view':'3D view';b.setAttribute('aria-pressed',on?'true':'false')}for(const id of ['zIn','zOut'])$(id).hidden=!on||$('v3Btn').hidden}
 $('v3Btn').onclick=()=>{unlockAudio();set3D(!V3.on)};

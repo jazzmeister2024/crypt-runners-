@@ -164,7 +164,8 @@ body.playing.touch .deck{display:flex}
 /* phone held upright while playing: a gentle nudge to turn it */
 #iosTip{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;background:#140d1b;border:2px solid #ffd23b;border-radius:10px;padding:10px 40px 10px 12px;font-size:17px;line-height:1.3;color:var(--ink)}
 #iosTip b{color:#ffd23b}#iosTip button{position:absolute;right:6px;top:6px;min-height:32px;padding:2px 10px}
-body.playing #iosTip{display:none}
+body.playing #iosTip:not(.show){display:none}
+#iosTip.show{top:50%;bottom:auto;transform:translateY(-50%);font-size:19px;max-width:560px;margin:0 auto}
 #rotHint{display:none}
 @media (orientation:portrait) and (max-width:600px){body.touch.playing #rotHint{display:block;position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:20;background:#000c;color:#ffd23b;border:2px solid #ffd23b66;border-radius:8px;padding:6px 10px;font:400 9px/1.5 "Press Start 2P",monospace;text-align:center;pointer-events:none;animation:fadeHint 6s forwards}}
 @keyframes fadeHint{0%,70%{opacity:1}100%{opacity:0}}
@@ -2243,8 +2244,9 @@ async function recordName(show){const stream=await navigator.mediaDevices.getUse
 /* ---------- full screen ---------- */
 {const fb=$('fsBtn'),root=document.documentElement,can=!!(document.fullscreenEnabled&&root.requestFullscreen);
  const big=matchMedia('(min-width:700px) and (min-height:500px)');
- const upd=()=>{fb.hidden=!can||!(big.matches||document.body.classList.contains('touch'));fb.textContent=document.fullscreenElement?'Exit full screen':'Full screen'};
- fb.onclick=()=>{unlockAudio();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else root.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
+ const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),iosTab=ios&&!navigator.standalone;
+ const upd=()=>{fb.hidden=!(can||iosTab)||!(big.matches||document.body.classList.contains('touch'));fb.textContent=document.fullscreenElement?'Exit full screen':'Full screen'};
+ fb.onclick=()=>{unlockAudio();if(!can&&iosTab){const t=$('iosTip');t.hidden=false;t.classList.add('show');if(state==='play'&&!paused&&NET.role!=='client')togglePause();return}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else root.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
  // on phones and tablets, starting or joining a game goes full screen and turns to landscape where the browser allows it
  const goFull=()=>{if(!can||document.fullscreenElement)return;root.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})};
  document.addEventListener('click',e=>{if(document.body.classList.contains('touch')&&e.target&&e.target.closest&&e.target.closest('#startBtn,#contBtn,#joinBtn,#games button,#cont,#res'))goFull()},true);
@@ -2311,7 +2313,7 @@ function g3init(){if(V3.gl)return true;if(V3.failed)return false;
  try{const opt={antialias:false,alpha:false,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:true};let gl=glc.getContext('webgl2',opt),gl2=!!gl;if(!gl)gl=glc.getContext('webgl',opt);if(!gl)throw new Error('no WebGL');
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const prog=(vs,fs,at,un)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));at.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
-   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uH','uCut','uYaw'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uPm','uH','uCut','uYaw'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
   // aS: shade (0..1.3); +2 marks floor (gets the ground layer); +4 marks glowing (ignores darkness); negative marks a tunnel roof
   V3.W=prog(`attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;uniform vec4 uR;uniform vec4 uH[4];uniform vec2 uCut;uniform vec2 uYaw;uniform vec4 uRL;
 varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;
@@ -2335,8 +2337,8 @@ void main(){vec4 c=texture2D(uTex,vT);if(c.a<0.04)discard;
  vec2 q2=clamp(vL2,vec2(0.0),uEL);vec4 d=texture2D(uDk,q2);vec4 t=texture2D(uTn,q2);
  float e=smoothstep(0.0,0.03,min(min(vL2.x,uEL.x-vL2.x),min(vL2.y,uEL.y-vL2.y)));float da=mix(1.0,d.a,e);
  gl_FragColor=vec4(c.rgb*(1.0-da)+d.rgb*da+t.rgb*t.a*e,c.a);}`,['aP','aT','aL','aS','aC']);
-  V3.Pt=prog(`attribute vec3 aP;attribute vec4 aCol;attribute float aZ;uniform mat4 uM;uniform float uF;varying vec4 vC;
-void main(){gl_Position=uM*vec4(aP,1.0);gl_PointSize=max(1.0,aZ*uF/gl_Position.w);vC=aCol;}`,
+  V3.Pt=prog(`attribute vec3 aP;attribute vec4 aCol;attribute float aZ;uniform mat4 uM;uniform float uF;uniform float uPm;varying vec4 vC;
+void main(){gl_Position=uM*vec4(aP,1.0);gl_PointSize=clamp(aZ*uF*0.4/gl_Position.w,1.0,uPm);vC=aCol;}`,
 `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -2479,7 +2481,7 @@ function g3drawModels(gl,M,L,lr,rt,fw){const P=V3.Ms;gl.useProgram(P.p);gl.unifo
   gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);gl.drawArrays(gl.TRIANGLES,0,m.n)};
  gl.disable(gl.BLEND);gl.depthMask(true);
  // outlines: the back faces, pushed out a little and drawn black, show round the edge of each model
- const outl=f=>{gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(P.U.uSolid,.03,.02,.05,1);for(const o of L)if(o.a>.5&&f(o))one(o,1);gl.disable(gl.CULL_FACE);gl.uniform4f(P.U.uSolid,0,0,0,0)};
+ const outl=f=>{if(V3.noOutl)return;gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(P.U.uSolid,.03,.02,.05,1);for(const o of L)if(o.a>.5&&f(o))one(o,1);gl.disable(gl.CULL_FACE);gl.uniform4f(P.U.uSolid,0,0,0,0)};
  outl(o=>!o.hero);for(const o of L)if(o.a>=1&&!o.hero)one(o,0);
  // heroes: their see-through outline first (against the world only), then their own outline and body
  g3silhouettes(gl,L);gl.useProgram(P.p);outl(o=>o.hero);for(const o of L)if(o.a>=1&&o.hero)one(o,0);
@@ -2572,7 +2574,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   quad([P(-hw,hh,-hd),P(-hw,hh,hd),P(-hw,-hh,hd),P(-hw,-hh,-hd)],ED,[ex,ez],G-.5);quad([P(hw,hh,hd),P(hw,hh,-hd),P(hw,-hh,-hd),P(hw,-hh,hd)],ED,[ex,ez],G-.5)}
  // upload this frame's layers
  g3up(V3.tDyn,dyc);if(lightNow){g3up(V3.tDk,lmc);g3up(V3.tTn,tnc)}g3up(V3.tAtl,atc);if(!V3.signUp){g3up(V3.tSign,sgc);V3.signUp=1}
- gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
  const W=V3.W;gl.useProgram(W.p);gl.uniformMatrix4fv(W.U.uM,false,M);gl.uniform4f(W.U.uR,rx0,rz0,1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uE,RW/V3.cw,RH/V3.ch);gl.uniform4f(W.U.uRL,V3.lr[0],V3.lr[1],1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);gl.uniform4f(W.U.uSil,0,0,0,0);
  gl.uniform1i(W.U.uTex,0);gl.uniform1i(W.U.uDk,1);gl.uniform1i(W.U.uTn,2);gl.uniform1i(W.U.uDy,3);gl.uniform2f(W.U.uYaw,sy,cy);
@@ -2588,7 +2590,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  gl.bindTexture(gl.TEXTURE_2D,V3.tAtl);if(AL.length)gl.drawArrays(gl.TRIANGLES,0,AL.length*6);
  // sparks, blood, embers, lightning and ropes
  const PV=[],pt=(x,h,z,c,a,s)=>PV.push(x,h,z,c[0],c[1],c[2],c[3]*a,s);
- let pc=0;for(const q of parts){if(!inR(q.x,q.y,8)||++pc>Q.pts)continue;const c=col4(q.c);if(q.z!==undefined)pt(q.x,q.z,q.y,c,1,q.s||.8);else pt(q.x,7,q.y,c,1-q.t/q.max,.5+(q.t>>2)*.5)}
+ let pc=0;for(const q of parts){if(V3.noPts||!inR(q.x,q.y,8)||++pc>Q.pts)continue;const c=col4(q.c);if(c[0]+c[1]+c[2]<.45&&q.z===undefined)continue;if(q.z!==undefined)pt(q.x,Math.max(.4,q.z),q.y,c,1,q.s||.8);else pt(q.x,7,q.y,c,(1-q.t/q.max)*.85,.5+(q.t>>2)*.4)}
  const nP=PV.length/8,LV=[],ln=(a,b,c,al)=>{LV.push(a[0],a[1],a[2],c[0],c[1],c[2],al,1,b[0],b[1],b[2],c[0],c[1],c[2],al,1)};
  for(const z of zaps){const kk=z.t/9;let sd=z.seed;const rn=()=>((sd=(sd*16807)%2147483647)/2147483647-.5);const P=[[z.x0,9,z.y0]];for(let i=1;i<8;i++){const u=i/8;P.push([z.x0+(z.x1-z.x0)*u+rn()*10,9+rn()*6,z.y0+(z.y1-z.y0)*u])}P.push([z.x1,6,z.y1]);
   for(const [off,c] of [[0,[.91,.99,1]],[.5,[.5,.94,1]],[-.5,[.5,.94,1]]])for(let i=0;i<P.length-1;i++)ln([P[i][0]+off,P[i][1],P[i][2]],[P[i+1][0]+off,P[i+1][1],P[i+1][2]],c,1-kk)}
@@ -2596,11 +2598,11 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
    const A=[(a%MW)*T+8,17,((a/MW)|0)*T+8],B=[(b%MW)*T+8,17,((b/MW)|0)*T+8];if(!inR(A[0],A[2],200)&&!inR(B[0],B[2],200))continue;let pr=A;
    for(let i=1;i<=12;i++){const u=i/12,q=[A[0]+(B[0]-A[0])*u,17-14*4*u*(1-u),A[2]+(B[2]-A[2])*u];ln(pr,q,rc,1);pr=q}}
   for(const e of players)if(e.alive&&e.rope){const r=e.rope;ln([(r.x0+r.x1)/2,46,(Math.min(r.y0,r.y1)+Math.max(r.y0,r.y1))/2],[e.x,(16+(e.rz||0))*vs,e.y],rc,1)}}
- if(nP||LV.length){const Pt=V3.Pt;gl.useProgram(Pt.p);gl.uniformMatrix4fv(Pt.U.uM,false,M);gl.uniform1f(Pt.U.uF,V3.F);gl.disableVertexAttribArray(3);gl.disableVertexAttribArray(4);gl.depthMask(false);
+ if(nP||LV.length){const Pt=V3.Pt;gl.useProgram(Pt.p);gl.uniformMatrix4fv(Pt.U.uM,false,M);gl.uniform1f(Pt.U.uF,V3.F);gl.uniform1f(Pt.U.uPm,Math.max(2,glc.width/240));gl.disableVertexAttribArray(3);gl.disableVertexAttribArray(4);gl.depthMask(false);
   gl.bindBuffer(gl.ARRAY_BUFFER,V3.bPt);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(PV.concat(LV)),gl.STREAM_DRAW);
   gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,12);gl.vertexAttribPointer(2,1,gl.FLOAT,false,32,28);
   if(nP)gl.drawArrays(gl.POINTS,0,nP);if(LV.length)gl.drawArrays(gl.LINES,nP,LV.length/8);
-  gl.useProgram(W.p);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs()}
+  gl.useProgram(W.p);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs();gl.depthMask(true)}
  // heroes hidden behind walls show through as an outline in their colour
 
  ctx.clearRect(0,0,VW,VH);glc.style.visibility='visible';
@@ -2621,7 +2623,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
  render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
 {const b=$('diffBtn'),show=()=>{b.textContent='Difficulty: '+DF().n};show();b.onclick=()=>{DIFF={easy:'normal',normal:'hard',hard:'easy'}[DIFF];store.set('crypt-diff',DIFF);show()}}
 {const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),tip=$('iosTip');
- if(ios&&!navigator.standalone&&store.get('crypt-iostip','')!=='1'){tip.hidden=false;$('iosTipX').onclick=()=>{tip.hidden=true;store.set('crypt-iostip','1')}}}
+ if(ios&&!navigator.standalone&&store.get('crypt-iostip','')!=='1'){tip.hidden=false;}$('iosTipX').onclick=()=>{tip.hidden=true;tip.classList.remove('show');store.set('crypt-iostip','1')}}
 refreshCards();refreshContinue();requestAnimationFrame(loop);
 window.__crypt={SFX,render(){render()},s3all(){if(!S3.q)S3.q=s3queue();const t=performance.now();while(S3.q.length)S3.q.shift()();return performance.now()-t},v3set(o){Object.assign(V3,o)},v3roof(){return V3.roof},proj(x,y,h){return V3.proj?V3.proj(x,y,h):null},noRoof(v){G3.noRoof=v;V3.dirty=true},set3D(v){set3D(v)},v3(){return{q:V3.q,ema:V3.ema,yaw:V3.yaw,z:V3.z,roofs:V3.roof?V3.roof.filter(Boolean).length:0,roofAt:V3.roof?V3.roof.findIndex(Boolean):-1,on:V3.on,failed:V3.failed,n:V3.nStat}},hitBoss(m){hitMon(m,999,players[0])},applySnap(x){return applySnap(x)},buildSnap(){return buildSnap()},newMon(t,x,y,l){return newMon(t,x,y,l)},inp(i){return input(i)},links(){return LINKS},style(){return STY.k},gore(){return gore},sconces(){return sconces},dark(){return dark},items(){return items},shotsN(){return shots.length},isPaused(){return paused},get cam(){return cam},get tiles(){return tiles},views(){calcViews();return VIEWS},descendT(){return descend?descend.t:0},cornerTest(){const P=players[0];for(let t=MW*2;t<MW*(MH-2);t++){const x=t%MW,y=(t/MW)|0;if(x<3||x>MW-4)continue;if(tiles[t]===0&&tiles[t+1]===0&&tiles[t+2]===0&&tiles[t-MW+1]===1&&tiles[t+MW+1]===0&&tiles[t-MW+2]===1&&tiles[t-MW]===0&&tiles[t-MW*2]===0){P.x=x*T+8;P.y=y*T+8-6;players.forEach(q=>{if(q!==P){q.x=P.x;q.y=P.y}});updateCam();const x0=P.x;for(let i=0;i<30;i++)move(P,1.2,0,true);return{from:[x0,y*T+2],to:[Math.round(P.x),Math.round(P.y)],passed:P.x>x0+20}}}return 'no spot'},pickKey(){for(const [t,k] of items)if(k==='xkey'){const P=players[0];P.x=(t%MW)*T+8;P.y=((t/MW)|0)*T+8;return true}return false},walkToGate(){const g=tiles.indexOf(6);if(g<0)return;const P=players[0];for(const o of [1,-1,MW,-MW]){const n=g+o;if(tiles[n]===0){P.x=(n%MW)*T+8;P.y=((n/MW)|0)*T+8;const dx=-Math.sign(o%MW===0?0:o),dy=-Math.sign(Math.abs(o)===MW?o:0);down.add(dx>0?'KeyD':dx<0?'KeyA':dy>0?'KeyS':'KeyW');setTimeout(()=>down.clear(),400);return}}},bossStats(){const b=mons.find(m=>m.t==='boss');const A2=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1&&v!==6);const all=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);const bt=b?tAt(b.x,b.y):-1;return{lvl:level,gates:tiles.filter(v=>v===6).length,boss:b?bossName(b):null,hp:b?b.maxhp:0,bossReach:bt>=0&&A2[bt]>=0,exitSealed:A2[exitIdx]<0,exitAfter:all[exitIdx]>=0}},openGatesNow(){openGates()},boss(){return mons.find(m=>m.t==='boss')},partyKey(){return partyXKey},bossImg,BOSSES,lavaTile(){return tiles.indexOf(4)},levelStats(){const c=t=>tiles.filter(v=>v===t).length;const reach=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);let keysOk=[...items].filter(([t,k])=>k==='key').every(([t])=>reach[t]>=0);return{lvl:level,lava:c(4),spikes:c(5),darts:traps.length,gens:gens.length,mons:mons.length,exitReach:reach[exitIdx]>=0,keysOk}},autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
  warpExit(){const p=players.find(p=>p.alive);if(p)startExit(p)},spawnAll(){const p=players.find(p=>p.alive);['ghost','grunt','demon','lobber','sorc','death','bat','slime','skeleton','wraith','golem'].forEach((t,i)=>mons.push(newMon(t,p.x-120+i*24,p.y-30,1+(i%3))))}};

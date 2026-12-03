@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="format-detection" content="telephone=no">
 <title>Crypt Runners</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -14,6 +15,10 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.3 VT323,ui-monospace,monospace;overflow-x:clip}
 body{background:radial-gradient(120% 60% at 50% 0%,#2c1838 0%,var(--bg) 60%) fixed;min-height:100svh;touch-action:manipulation}
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,select{-webkit-user-select:text;user-select:text}
+.screen,canvas,.deck,.hud,.cards{touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;max-width:1000px;margin:0 auto;padding:14px 16px 8px}
@@ -31,6 +36,7 @@ h1 span{color:var(--ink)}
 .pl .inv{display:flex;gap:2px;min-height:14px;flex-wrap:wrap}
 .pl .inv svg{width:14px;height:14px}
 .pl.off{opacity:.62}
+.pl.cpu{border-top-style:dashed}
 .pl.off .hp{font-size:17px;color:var(--dim)}
 .screen{display:none;position:relative;aspect-ratio:4/3;width:min(100%,calc((100svh - 190px)*4/3));margin:0 auto;background:#000;border:6px solid #2b2038;border-radius:10px;box-shadow:0 0 0 2px #000,0 0 40px #ff3e5533,0 18px 40px #000a;overflow:hidden}
 body.touch .screen{width:min(100%,calc((100svh - 360px)*4/3))}
@@ -68,6 +74,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 .btns button{border-radius:50%;border:0;font:400 12px/1 "Press Start 2P",monospace;color:#fff;touch-action:none}
 #bFire{width:104px;height:104px;background:var(--acc);box-shadow:0 6px 0 #8e1428}
 #bMagic{width:76px;height:76px;background:#3a7bff;box-shadow:0 5px 0 #1d428f}
+#bSwap{width:60px;height:60px;background:#6a568a;box-shadow:0 4px 0 #2b2038;font-size:10px}
 .btns button.dn{transform:translateY(4px);box-shadow:none}
 .help{margin-top:16px;background:var(--stone);border:2px solid var(--edge);border-radius:8px;padding:8px 14px}
 .help summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:21px}
@@ -82,6 +89,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 .games{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.games li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.games li .big{font-size:11px;padding:8px 12px;min-height:40px}
 .big:disabled{opacity:.45;cursor:default}
 .card.taken{opacity:.55}
+.card.cpu .chip{background:#6a568a;color:#fff}
+.card.cpu{border-style:dashed}
 .set{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;margin:6px 0 4px}
 .set select{font:inherit;font-size:18px;min-height:44px;background:#07040a;color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:4px 8px;width:100%}
 .vrow{display:flex;gap:8px}.vrow select{flex:1}.vrow .big{font-size:12px;padding:8px 12px}
@@ -100,19 +109,19 @@ body.playing.touch .deck{display:flex}
  .card img{width:64px;height:64px}.card .nm{font-size:11px}
  .stick{width:136px;height:136px}#bFire{width:96px;height:96px}
  .screen{border-width:4px}
- .top{padding:10px 12px 6px;flex-wrap:nowrap}h1{font-size:14px;text-shadow:2px 2px 0 var(--acc),4px 4px 0 #000}
- .meta{gap:6px;font-size:17px;flex-wrap:nowrap}.meta button{padding:4px 8px;min-height:40px}#lvlwrap{display:none}
+ .top{padding:10px 12px 6px;flex-wrap:wrap}h1{font-size:14px;text-shadow:2px 2px 0 var(--acc),4px 4px 0 #000}
+ .meta{gap:6px;font-size:17px;flex-wrap:nowrap;width:100%;justify-content:flex-end}.meta #lvl{margin-right:auto}.meta button{padding:4px 10px;min-height:40px}#lvlwrap{display:none}
 }
 </style></head><body>
 <header class="top">
  <h1>Crypt <span>Runners</span></h1>
- <div class="meta"><span id="lvl">Level <b>1</b></span><span id="lvlwrap">Best <b id="best">0</b></span><button id="snd" type="button">Sound on</button><button id="pz" type="button">Pause</button></div>
+ <div class="meta"><span id="lvl">Level <b>1</b></span><span id="lvlwrap">Best <b id="best">0</b></span><button id="snd" type="button">Sound on</button><button id="pz" type="button">Pause</button><button id="quitBtn" type="button" hidden>Quit</button></div>
 </header>
 <main class="cab">
  <section class="sel" id="sel">
-  <p class="lede">Choose one to four heroes and descend. Health drains every second, so eat what you find, smash the monster generators, and grab keys for the locked doors. Each hero has their own keys on one keyboard, or plug in up to four gamepads.</p>
+  <p class="lede">Choose one to four heroes and descend. Tap a hero once to play them yourself, twice to have the computer play them as your companion, and a third time to remove them. Health drains every second, so eat what you find, smash the monster generators, and grab keys for the locked doors. Each hero has their own keys on one keyboard, or plug in up to four gamepads.</p>
   <div class="cards" id="cards"></div>
-  <div class="go"><button id="startBtn" class="big" type="button">Enter the crypt</button><span class="sub" id="startSub">or press Enter · gamepad Start</span></div>
+  <div class="go"><button id="startBtn" class="big" type="button">Enter the crypt</button><button id="cpuBtn" class="big alt" type="button">Add computer helpers</button><span class="sub" id="startSub">or press Enter · gamepad Start</span></div>
   <section class="online" id="online">
    <h2>Play online</h2>
    <p class="ostat" id="onStat">Connecting…</p>
@@ -128,7 +137,7 @@ body.playing.touch .deck{display:flex}
  <div class="screen" id="screen"><canvas id="cv" width="320" height="240"></canvas><div class="msg" id="msg" hidden></div></div>
  <div class="deck" id="deck">
   <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
-  <div class="btns"><button id="bMagic" type="button">Potion</button><button id="bFire" type="button">Attack</button></div>
+  <div class="btns"><button id="bSwap" type="button" hidden>Swap</button><button id="bMagic" type="button">Potion</button><button id="bFire" type="button">Attack</button></div>
  </div>
  <details class="help" id="sndset">
   <summary>Music and narrator</summary>
@@ -146,6 +155,7 @@ body.playing.touch .deck{display:flex}
    <li><b>Warrior</b> swings a double-bladed axe that cleaves everything in front of him. <b>Valkyrie</b> slashes fast with her sword. Both fight hand to hand and strike back automatically when monsters close in.</li>
    <li><b>Wizard</b> casts spells that burn through two monsters. <b>Elf</b> looses arrows faster than anyone.</li>
    <li><b>Hold attack</b> to stand your ground and fight in the direction you aim.</li>
+   <li><b>Computer companions</b> follow you, fight beside you and pick up treasure. Tap a companion's panel (or press Tab, or the Swap button) to take control of them; your old hero becomes a companion. If your hero falls, you take over a companion. Fallen companions recover at the next level.</li>
    <li><b>Health</b> drops by one every second. Food and drink restore 100. Arrows and spells destroy food, so aim carefully.</li>
    <li><b>Generators</b> (bone piles and skull boxes) keep spawning ghosts, grunts, demons, lobbers and sorcerers. Smash them; they shrink as they weaken.</li>
    <li><b>Ghosts</b> hit once and vanish. <b>Demons</b> spit fireballs. <b>Lobbers</b> hurl rocks over walls. <b>Sorcerers</b> turn invisible and can't be hit while they're gone.</li>
@@ -246,7 +256,7 @@ let state='title',paused=false,level=0,frame=0,flashT=0,banner=null,gameOverPend
 let tiles,roomOf,gmap,items,gens,mons,shots,parts,theme,startRoom,exitIdx,deathWarned=false;
 const told={};
 const cam={x:0,y:0};
-const players=HEROES.map((h,i)=>({i,h,joined:false,alive:false,x:-999,y:-999,hp:800,score:0,keys:0,potions:0,fx:0,fy:1,cd:0,dt:0,flash:0,pm:false,mv:false,warn:0,swing:null}));
+const players=HEROES.map((h,i)=>({i,h,joined:false,alive:false,x:-999,y:-999,hp:800,score:0,keys:0,potions:0,fx:0,fy:1,cd:0,dt:0,flash:0,pm:false,mv:false,warn:0,swing:null,ai:false,src:i,aiPot:0,stuck:0,lx:0,ly:0,jit:0,jx:0,jy:0}));
 let touchSlot=-1,lastPT='mouse',best=+store.get('crypt-best',0)||0;
 let muted=store.get('crypt-muted','0')==='1';
 $('best').textContent=best;
@@ -512,7 +522,9 @@ function hurt(p,a,raw){if(!p.alive||exiting)return;if(!raw){a*=1-p.h.armor;p.fla
 function feed(p,a){p.hp=Math.min(9999,p.hp+a);if(p.hp>400)p.warn=0;else if(p.hp>300)p.warn=Math.min(p.warn,0);else if(p.hp>200)p.warn=Math.min(p.warn,1)}
 function killPlayer(p){p.alive=false;p.hp=0;p.swing=null;puff(p.x,p.y,p.h.col,16);
  if(p.keys>0){const t=tAt(p.x,p.y);if(t>=0&&!items.has(t))items.set(t,'key')}p.keys=0;p.potions=0;
- say(p.h.name+' has died',3);SFX.fallen();if(!players.some(q=>q.alive))gameOverPending=true}
+ say(p.h.name+' has died',3);SFX.fallen();
+ if(!p.ai&&!NET.own[p.i]){const ally=players.find(q=>q.alive&&q.ai&&!NET.own[q.i]);if(ally){handOver(p,ally);banner={t:('YOU ARE NOW THE '+ally.h.name).toUpperCase(),n:150}}}
+ if(!players.some(q=>q.alive))gameOverPending=true}
 function hitMon(m,d,p){m.hp-=d;SFX.hit();
  if(m.hp<=0){m.dead=true;if(p)p.score+=MON[m.t].score*m.lvl;puff(m.x,m.y,MON[m.t].col,8);m.t==='ghost'?SFX.ghost():SFX.die()}}
 function damageGen(g,d,p){g.hp-=d;puff(g.x*T+8,g.y*T+8,'#fff',3);
@@ -537,17 +549,19 @@ const down=new Set();
 const GAMEKEYS=new Set(HEROES.flatMap(h=>Object.values(h.keys)));
 const touch={dx:0,dy:0,fire:false,magic:false};
 const pads=[],padPrev=[];
-function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);const k=HEROES[i].keys;let dx=0,dy=0;
+function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);const pl=players[i];if(pl.ai)return aiInput(pl);return rawIn(pl.src,i)}
+function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
  if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;
  let fire=down.has(k.fire),magic=down.has(k.magic);
  const pd=pads[i];if(pd){if(Math.abs(pd.dx)>.4)dx=Math.sign(pd.dx);if(Math.abs(pd.dy)>.4)dy=Math.sign(pd.dy);fire=fire||pd.fire;magic=magic||pd.magic}
- if(touchSlot===i){if(Math.abs(touch.dx)>.38)dx=Math.sign(touch.dx);if(Math.abs(touch.dy)>.38)dy=Math.sign(touch.dy);fire=fire||touch.fire;magic=magic||touch.magic}
+ if(touchSlot===slot){if(Math.abs(touch.dx)>.38)dx=Math.sign(touch.dx);if(Math.abs(touch.dy)>.38)dy=Math.sign(touch.dy);fire=fire||touch.fire;magic=magic||touch.magic}
  return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic}}
-function onFire(i){unlockAudio();if(NET.role==='client'||(NET.role==='host'&&NET.own[i]))return;if(state==='title')toggleJoin(i);else if(state==='play'&&!paused){const p=players[i];if(!p.alive)joinMid(i)}}
+function onFire(i){unlockAudio();if(NET.role==='client'||(NET.role==='host'&&NET.own[i]))return;if(state==='play'&&players.some(q=>q.alive&&!q.ai&&q.src===i&&q.i!==i))return;if(state==='play'&&players[i].ai)return;if(state==='title')toggleJoin(i);else if(state==='play'&&!paused){const p=players[i];if(!p.alive)joinMid(i)}}
 function onStart(){unlockAudio();if(NET.role==='client')return;if(state==='title'||state==='over')startGame();else if(state==='play')togglePause()}
-addEventListener('keydown',e=>{if(GAMEKEYS.has(e.code)||e.code==='Enter')e.preventDefault();if(e.repeat)return;down.add(e.code);
+addEventListener('keydown',e=>{if(GAMEKEYS.has(e.code)||e.code==='Enter'||(e.code==='Tab'&&state==='play'))e.preventDefault();if(e.repeat)return;down.add(e.code);
  HEROES.forEach((h,i)=>{if(e.code===h.keys.fire)onFire(i)});
  if(e.code==='Enter'&&state!=='play')onStart();
+ if(e.code==='Tab'&&state==='play'){e.preventDefault();swapNext()}
  if((e.code==='KeyP'||e.code==='Escape')&&state==='play')togglePause()});
 addEventListener('keyup',e=>{if(GAMEKEYS.has(e.code))e.preventDefault();down.delete(e.code)});
 addEventListener('blur',()=>down.clear());
@@ -556,7 +570,7 @@ if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 function pollPads(){const gp=navigator.getGamepads?navigator.getGamepads():[];
  for(let i=0;i<4;i++){const g=gp&&gp[i];if(!g){pads[i]=null;continue}const b=k=>!!(g.buttons[k]&&g.buttons[k].pressed);
   let dx=g.axes[0]||0,dy=g.axes[1]||0;if(b(14))dx=-1;if(b(15))dx=1;if(b(12))dy=-1;if(b(13))dy=1;
-  const s={dx,dy,fire:b(0)||b(5)||b(7),magic:b(1)||b(2)||b(3),start:b(9)},pr=padPrev[i]||{};
+  const s={dx,dy,fire:b(0)||b(5)||b(7),magic:b(1)||b(2)||b(3),start:b(9),swap:b(4)},pr=padPrev[i]||{};if(s.swap&&!pr.swap&&state==='play')swapNext(i);
   pads[i]=s;padPrev[i]=s;if(s.fire&&!pr.fire)onFire(i);if(s.start&&!pr.start)onStart()}}
 const stick=$('stick'),knob=$('knob');let sid=null;
 function ensureTouch(){if(touchSlot<0||!players[touchSlot].joined){const p=players.find(p=>p.joined);touchSlot=p?p.i:0}}
@@ -578,34 +592,45 @@ HEROES.forEach((h,i)=>{
  const c=document.createElement('button');c.type='button';c.className='card';c.style.setProperty('--c',h.col);
  const pip=n=>'<span class="pips">'+[1,2,3,4,5].map(k=>`<i class="${k<=n?'f':''}"></i>`).join('')+'</span>';
  c.innerHTML=`<img alt="" src="${IMG[h.id][4][0].toDataURL()}"><span class="nm">${h.name}</span><span class="wp">${h.wp}</span><span class="stats">${['Armor','Attack','Magic','Speed'].map((l,k)=>`<div><span>${l}</span>${pip(h.st[k])}</div>`).join('')}</span><span class="keys">${h.kl}</span><span class="chip"></span>`;
- c.addEventListener('click',()=>{c.blur();toggleJoin(i)});cardsEl.append(c);
+ c.addEventListener('click',()=>{c.blur();cardClick(i)});cardsEl.append(c);
  const d=document.createElement('button');d.type='button';d.className='pl';d.style.setProperty('--c',h.col);
  d.innerHTML='<span class="nm"></span><span class="hp"></span><span class="sc"></span><span class="inv"></span>';
- d.addEventListener('click',()=>{d.blur();if(NET.role==='client'){netWant(i);return}if(NET.own[i])return;if(state==='play'&&!players[i].alive){if(lastPT==='touch')touchSlot=i;joinMid(i)}});hudEl.append(d)});
+ d.addEventListener('click',()=>{d.blur();if(NET.role==='client'){netWant(i);return}if(NET.own[i])return;if(state==='play'&&players[i].ai&&players[i].alive){swapTo(i);return}if(state==='play'&&!players[i].alive){if(lastPT==='touch')touchSlot=i;joinMid(i)}});hudEl.append(d)});
 function refreshCards(){[...cardsEl.children].forEach((c,i)=>{const p=players[i],o=NET.own[i],mine=NET.role==='client'&&o&&o===NET.me;
- c.classList.toggle('on',p.joined||mine);c.classList.toggle('taken',NET.role==='client'&&!mine&&(p.joined||!!o));
- c.querySelector('.chip').textContent=NET.role==='client'?(mine?'You':(o?'Online player':(p.joined?'Taken':'Tap to play'))):
-  (o?'Online player':(p.joined?(touchSlot===i?'Ready · touch':'Ready'):`Press ${HEROES[i].fk} or tap`))})}
-function toggleJoin(i){if(NET.role==='client'){netWant(i);return}if(NET.role==='host'&&NET.own[i])return;const p=players[i];p.joined=!p.joined;
+ c.classList.toggle('on',p.joined||mine);c.classList.toggle('taken',NET.role==='client'&&!mine&&((p.joined&&!p.ai)||!!o));
+ c.querySelector('.chip').textContent=NET.role==='client'?(mine?'You':(o?'Online player':(p.joined&&!p.ai?'Taken':(p.ai?'Computer · tap to take over':'Tap to play')))):
+  (o?'Online player':(p.joined?(p.ai?'Computer':(touchSlot===i?'You · touch':'You')):`Press ${HEROES[i].fk} or tap`));
+ c.classList.toggle('cpu',p.joined&&p.ai&&!o)});
+ const anyCpu=players.some(p=>p.joined&&p.ai);$('cpuBtn').textContent=anyCpu?'Remove computer helpers':'Add computer helpers';$('cpuBtn').hidden=NET.role==='client'}
+function cardClick(i){if(NET.role==='client'){netWant(i);return}if(NET.own[i])return;const p=players[i];
+ if(!p.joined){p.joined=true;p.ai=false;p.src=i;if(lastPT==='touch')touchSlot=i;jingle(['C5','E5','G5','C6'],.06)}
+ else if(!p.ai){p.ai=true;if(touchSlot===i)touchSlot=-1;tone(520,.08,'square',.04,780)}
+ else{p.joined=false;p.ai=false;tone(330,.08,'square',.04,200)}refreshCards()}
+$('cpuBtn').onclick=()=>{const anyCpu=players.some(p=>p.joined&&p.ai);players.forEach((p,i)=>{if(NET.own[i])return;if(anyCpu){if(p.ai){p.joined=false;p.ai=false}}else if(!p.joined){p.joined=true;p.ai=true}});
+ if(!anyCpu&&!players.some(p=>p.joined&&!p.ai)){const i=touchSlot>=0?touchSlot:0;players[i].ai=false;players[i].src=i;if(document.body.classList.contains('touch'))touchSlot=i}
+ jingle(['C5','G5','C6'],.06);refreshCards()};
+function toggleJoin(i){if(NET.role==='client'){netWant(i);return}if(NET.role==='host'&&NET.own[i])return;const p=players[i];if(p.joined&&p.ai){p.ai=false;p.src=i;refreshCards();jingle(['C5','E5','G5','C6'],.06);return}p.joined=!p.joined;p.ai=false;p.src=i;
  if(lastPT==='touch'){if(p.joined)touchSlot=i;else if(touchSlot===i)touchSlot=-1}
  if(p.joined)jingle(['C5','E5','G5','C6'],.06);else tone(330,.08,'square',.04,200);refreshCards()}
 function hud(){players.forEach((p,i)=>{const d=hudEl.children[i];
- d.classList.toggle('off',!p.alive);d.querySelector('.nm').textContent=p.h.name;
+ d.classList.toggle('off',!p.alive);d.classList.toggle('cpu',p.alive&&p.ai);d.querySelector('.nm').textContent=p.h.name;
  const tap=document.body.classList.contains('touch')||NET.role==='client';
- if(p.alive){d.querySelector('.hp').textContent=Math.ceil(p.hp);d.querySelector('.sc').textContent='Score '+p.score;
+ if(p.alive){d.querySelector('.hp').textContent=Math.ceil(p.hp);d.querySelector('.sc').textContent=p.ai&&NET.role!=='client'?'CPU · tap':'Score '+p.score;
   d.querySelector('.inv').innerHTML=KEYSVG.repeat(p.keys)+POTSVG.repeat(p.potions)}
  else{d.querySelector('.hp').textContent=p.joined?(tap?'Tap to continue':`${HEROES[i].fk} to continue`):(tap?'Tap to join':`${HEROES[i].fk} to join`);
   d.querySelector('.sc').textContent=p.joined?'Score '+p.score:'';d.querySelector('.inv').innerHTML=''}});
- $('lvl').innerHTML='Level <b>'+level+'</b>'}
+ $('lvl').innerHTML='Level <b>'+level+'</b>';
+ const playing=state==='play'||(NET.role==='client'&&state!=='title');$('quitBtn').hidden=!playing;$('quitBtn').textContent=NET.role==='client'?'Leave':'Quit';$('pz').hidden=NET.role==='client';
+ $('bSwap').hidden=!(state==='play'&&NET.role!=='client'&&players.some(p=>p.alive&&p.ai&&!NET.own[p.i]))}
 function showMsg(html){const m=$('msg');m.innerHTML=html;m.hidden=false}
 function startGame(){if(state==='play'||NET.role==='client')return;unlockAudio();
- if(!players.some(p=>p.joined)){const i=touchSlot>=0?touchSlot:0;players[i].joined=true;if(document.body.classList.contains('touch'))touchSlot=i}
+ if(!players.some(p=>p.joined&&!p.ai)){let i=touchSlot>=0?touchSlot:players.findIndex(p=>!NET.own[p.i]);if(i<0)i=0;players[i].joined=true;players[i].ai=false;players[i].src=i;if(document.body.classList.contains('touch'))touchSlot=i}
  level=0;gameOverPending=false;exiting=null;for(const k in told)delete told[k];
  players.forEach(p=>{Object.assign(p,{alive:p.joined,hp:800,score:0,keys:0,potions:0,warn:0,cd:0,dt:0,flash:0,pm:true,swing:null})});
  state='play';paused=false;$('msg').hidden=true;document.body.classList.add('playing');nextLevel();hud();updateMusic();
  const names=players.filter(p=>p.joined).map(p=>p.h.name);say('Welcome, '+names.join(' and '),3);
  document.querySelector('.screen').scrollIntoView({block:'nearest'})}
-function nextLevel(){level++;genLevel(level);players.forEach(p=>{p.x=p.y=-999;p.swing=null});
+function nextLevel(){level++;genLevel(level);players.forEach(p=>{p.x=p.y=-999;p.swing=null;if(level>1&&p.joined&&p.ai&&!p.alive&&!NET.own[p.i]&&state==='play'){p.alive=true;p.hp=400;p.warn=0;p.dt=0}});
  for(const p of players)if(p.alive){const s=freeSpot(startRoom.cx,startRoom.cy);p.x=s[0];p.y=s[1]}
  updateCam();if(level>1)say('Level '+level,1,false);jingle(['D4','A4','D5','F5','A5','D6'],.08,1,2.2);updateMusic()}
 function joinMid(i){if(NET.role==='client')return;if(state!=='play'||paused||exiting)return;const p=players[i];if(p.alive)return;const a=players.find(q=>q.alive);if(!a)return;
@@ -615,7 +640,7 @@ function gameOver(){state='over';const top=Math.max(...players.map(p=>p.score));
  const rows=players.filter(p=>p.joined).map(p=>`<p><span style="color:${p.h.col}">${p.h.name}</span> · ${p.score}</p>`).join('');
  showMsg(`<div><h2>Game over</h2><p>You reached level ${level}.</p>${rows}<div class="row"><button class="big" id="again" type="button">Play again</button><button class="big alt" id="heroes" type="button">Change heroes</button></div></div>`);
  $('again').onclick=startGame;$('heroes').onclick=toTitle;speak('Game over',3);updateMusic()}
-function toTitle(){state='title';paused=false;$('msg').hidden=true;document.body.classList.remove('playing');refreshCards();updateMusic()}
+function toTitle(){state='title';paused=false;$('msg').hidden=true;document.body.classList.remove('playing');players.forEach(p=>{p.alive=false;if(!p.ai)p.src=p.i});$('quitBtn').hidden=true;refreshCards();updateMusic()}
 function togglePause(){if(state!=='play')return;paused=!paused;setTimeout(updateMusic,0);$('pz').textContent=paused?'Resume':'Pause';
  if(paused){showMsg('<div><h2>Paused</h2><div class="row"><button class="big" id="res" type="button">Resume</button><button class="big alt" id="quit" type="button">Quit to heroes</button></div></div>');
   $('res').onclick=togglePause;$('quit').onclick=()=>{paused=false;$('pz').textContent='Pause';toTitle()}}
@@ -655,12 +680,12 @@ function step(){
    if(foe){const dx=foe.x-p.x,dy=foe.y-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d;attack(p);p.cd=h.rate}}
   if(inp.magic&&!p.pm)usePotion(p);p.pm=inp.magic;
   const ti=tAt(p.x,p.y),it=items.get(ti);
-  if(it){items.delete(ti);
+  if(it&&!(p.ai&&(it==='food'||it==='cider')&&p.hp>=450)){items.delete(ti);
    if(it==='food'||it==='cider'){feed(p,100);SFX.food()}
    else if(it==='treasure'){p.score+=100;SFX.treasure()}
    else if(it==='key'){p.keys=Math.min(9,p.keys+1);p.score+=20;SFX.key()}
    else if(it==='potion'){p.potions=Math.min(9,p.potions+1);p.score+=50;SFX.potion();once('potion','Use potions to destroy all monsters on screen')}}
-  if(tiles[ti]===3){startExit(p);return}}
+  if(tiles[ti]===3&&!p.ai){startExit(p);return}}
  if(lowest<150&&frame%55===0)SFX.beat();
  for(const g of gens)if(onScreen(g.x*T+8,g.y*T+8,16)&&--g.cd<=0){g.cd=Math.max(45,105+rnd(110)-level*6);if(mons.length<MAXM)spawn(g)}
  for(const m of mons){if(m.dead||!onScreen(m.x,m.y,90))continue;const d=MON[m.t];
@@ -761,6 +786,64 @@ $('voiceSel').addEventListener('change',e=>{voiceMode=e.target.value;store.set('
 $('vTest').addEventListener('click',()=>{unlockAudio();const t=['Elf needs food, badly!','Warrior, your life force is running out','Wizard shot the food!','Valkyrie is about to die!'][rnd(4)];delete spoke[t];speak(t,3)});
 $('musSel').value=musMode;$('musSel').addEventListener('change',e=>{musMode=e.target.value;store.set('crypt-music',musMode);unlockAudio();updateMusic()});
 fillVoiceList();
+/* ---------- computer companions ----------
+   Follow the nearest human-controlled hero along a flow field, fight what comes close, keep their distance from Death,
+   eat only when hungry and use a potion when swamped. */
+let flowAt=-1,flowF=null,flowT=-99;
+function flowTo(t){if(t!==flowAt||frame-flowT>20||!flowF){flowAt=t;flowT=frame;flowF=bfs(t,v=>v===0||v===3)}return flowF}
+function leaderOf(p){let b=null,bd=1e9;for(const q of players)if(q.alive&&!q.ai&&q!==p){const d=Math.abs(q.x-p.x)+Math.abs(q.y-p.y);if(d<bd){bd=d;b=q}}return b}
+function los(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(d/4);for(let k=1;k<n;k++){const x=a.x+(b.x-a.x)*k/n,y=a.y+(b.y-a.y)*k/n;if(solid(x,y))return false}return true}
+const sg=(v,dz=2)=>v>dz?1:v<-dz?-1:0;
+function aiInput(p){const h=p.h,melee=h.atk==='axe'||h.atk==='sword';let dx=0,dy=0,fire=false,magic=false;
+ if(!tiles||exiting)return{dx,dy,fire,magic};
+ const L=leaderOf(p),dl=L?Math.hypot(L.x-p.x,L.y-p.y):0;
+ let foe=null,fd=1e9,death=null,crowd=0;
+ for(const m of mons){if(m.dead||!onScreen(m.x,m.y))continue;crowd++;const d=Math.hypot(m.x-p.x,m.y-p.y);
+  if(MON[m.t].death){if(d<72&&(!death||d<Math.hypot(death.x-p.x,death.y-p.y)))death=m;continue}
+  if(!m.inv&&d<fd&&(d<40||los(p,m))){fd=d;foe=m}}
+ if(p.potions>0&&frame-p.aiPot>90&&((death&&Math.hypot(death.x-p.x,death.y-p.y)<26)||crowd>=14||(p.hp<150&&crowd>=6))){magic=true;p.aiPot=frame}
+ let food=null;if(p.hp<350){let bd=110;for(const [ti,t] of items)if(t==='food'||t==='cider'){const x=(ti%MW)*T+8,y=((ti/MW)|0)*T+8,d=Math.hypot(x-p.x,y-p.y);if(d<bd){bd=d;food={x,y}}}}
+ if(death){dx=Math.sign(p.x-death.x)||1;dy=Math.sign(p.y-death.y)}
+ else if(foe&&fd<(melee?92:140)&&dl<120){const ax=foe.x-p.x,ay=foe.y-p.y;
+  if(melee){dx=sg(ax);dy=sg(ay);if(fd<h.reach+3)fire=true}
+  else{const al=Math.abs(ax)<6||Math.abs(ay)<6||Math.abs(Math.abs(ax)-Math.abs(ay))<7;
+   if(fd<26){dx=-Math.sign(ax);dy=-Math.sign(ay)}
+   else if(al){dx=sg(ax,5);dy=sg(ay,5);fire=true}
+   else if(Math.abs(ax)<Math.abs(ay))dx=Math.sign(ax);else dy=Math.sign(ay)}}
+ else if(food){dx=sg(food.x-p.x);dy=sg(food.y-p.y)}
+ else if(L&&dl>34){const f=flowTo(tAt(L.x,L.y)),t=tAt(p.x,p.y);let best=-1,bv=t>=0&&f[t]>=0?f[t]:1e9;
+  if(t>=0)for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const n=t+ox+oy*MW;if(n<0||n>=MW*MH||f[n]<0||f[n]>=bv)continue;
+   if(ox&&oy&&(tiles[t+ox]===1||tiles[t+oy*MW]===1))continue;best=n;bv=f[n]}
+  if(best>=0){dx=sg((best%MW)*T+8-p.x);dy=sg(((best/MW)|0)*T+8-p.y)}else{dx=sg(L.x-p.x);dy=sg(L.y-p.y)}}
+ if(dx||dy){if(Math.abs(p.x-p.lx)+Math.abs(p.y-p.ly)<.3){if(++p.stuck>18&&!p.jit){p.jit=14+rnd(14);p.jx=rnd(3)-1;p.jy=rnd(3)-1;p.stuck=0}}else p.stuck=0}
+ p.lx=p.x;p.ly=p.y;if(p.jit>0&&!fire){p.jit--;dx=p.jx;dy=p.jy}
+ return{dx,dy,fire,magic}}
+function handOver(from,to){to.ai=false;to.src=from.src;to.pm=true;from.ai=true;from.src=from.i;if(touchSlot===from.i)touchSlot=to.i;refreshCards();hud()}
+function localHumans(){return players.filter(p=>p.joined&&p.alive&&!p.ai&&!NET.own[p.i])}
+function swapTo(t,padIdx){const q=players[t];if(!q||!q.ai||!q.alive||NET.own[t]||NET.role==='client')return;
+ const hs=localHumans();let from=null;
+ if(padIdx!==undefined)from=hs.find(p=>p.src===padIdx);
+ if(!from&&lastPT==='touch'&&touchSlot>=0)from=hs.find(p=>p.i===touchSlot);
+ if(!from)from=hs[0];if(!from)return;
+ handOver(from,q);say('Now playing '+q.h.name,1,false);tone(700,.07,'square',.04,1100)}
+function swapNext(padIdx){if(NET.role==='client')return;const hs=localHumans();const from=(padIdx!==undefined&&hs.find(p=>p.src===padIdx))||(touchSlot>=0&&hs.find(p=>p.i===touchSlot))||hs[0];if(!from)return;
+ for(let k=1;k<4;k++){const q=players[(from.i+k)%4];if(q.alive&&q.ai&&!NET.own[q.i]){swapTo(q.i,padIdx!==undefined?padIdx:undefined);return}}}
+$('bSwap').addEventListener('pointerdown',e=>{e.preventDefault();ensureTouch();swapNext()});
+/* quit */
+function askQuit(){if(NET.role==='client'){showMsg('<div><h2>Leave this game?</h2><div class="row"><button class="big" id="qy" type="button">Leave</button><button class="big alt" id="qn" type="button">Keep playing</button></div></div>');
+  $('qy').onclick=()=>netLeave();$('qn').onclick=()=>{$('msg').hidden=true};return}
+ if(state!=='play')return;if(!paused)togglePause();
+ showMsg('<div><h2>Quit this game?</h2><p>Your heroes return to the hero screen.</p><div class="row"><button class="big" id="qy" type="button">Quit</button><button class="big alt" id="qn" type="button">Keep playing</button></div></div>');
+ $('qy').onclick=()=>{paused=false;$('pz').textContent='Pause';toTitle()};$('qn').onclick=()=>{if(paused)togglePause();else $('msg').hidden=true}}
+$('quitBtn').onclick=askQuit;
+/* stop phone browsers zooming, selecting text or showing copy/paste menus */
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(typeof e.scale==='number'&&e.scale!==1))e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>{if(!(e.target.closest&&e.target.closest('input')))e.preventDefault()});
+document.addEventListener('selectstart',e=>{if(!(e.target.closest&&e.target.closest('input,select')))e.preventDefault()});
+for(const el of [$('screen'),$('deck')])el.addEventListener('touchstart',e=>{if(e.cancelable&&!(e.target.closest&&e.target.closest('button,.msg')))e.preventDefault()},{passive:false});
+
 /* ---------- online play ----------
    One player hosts and runs the game; everyone else sends their controls and draws what the host shares.
    Uses only presence (everyone admitted may set it): the host's presence is the live game state (~20/s),
@@ -776,7 +859,7 @@ function decTiles(str){tiles=new Uint8Array(MW*MH);for(let i=0,j=0;j<str.length;
  exitIdx=tiles.indexOf(3);gmap=new Uint8Array(MW*MH)}
 function buildSnap(){
  if(NET.mapVer!==tilesVer&&tiles){NET.mapVer=tilesVer;NET.mapStr=encTiles()}
- const P=players.map(p=>[p.joined?1:0,p.alive?1:0,Math.round(p.x),Math.round(p.y),dirOf(p.fx,p.fy),p.mv?1:0,Math.max(0,Math.ceil(p.hp)),p.score,p.keys,p.potions,p.flash>0?1:0,p.swing?Math.round(p.swing.t/p.swing.dur*20):-1]);
+ const P=players.map(p=>[p.joined?1:0,p.alive?1:0,Math.round(p.x),Math.round(p.y),dirOf(p.fx,p.fy),p.mv?1:0,Math.max(0,Math.ceil(p.hp)),p.score,p.keys,p.potions,p.flash>0?1:0,p.swing?Math.round(p.swing.t/p.swing.dur*20):-1,p.ai?1:0]);
  const M=[],S=[],G=[];let it='';
  if(state==='play'&&tiles){
   const vis=mons.filter(m=>!m.dead&&onScreen(m.x,m.y,20)).slice(0,60);
@@ -798,8 +881,8 @@ function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set
  for(let i=0;i<4;i++){const o=NET.own[i];if(!o)continue;const pr=peerPres(o);
   if(!here.has(o)||!pr||pr.w!==i){NET.own[i]='';const p=players[i];if(p.alive&&tiles)killQuiet(p);p.joined=false;p.alive=false;changed=true;if(here.has(o)===false)say(p.h.name+' has left',1,false)}}
  for(const p of ps){if(p.sameTab||p.kind!=='viewer')continue;const w=p.presence&&p.presence.w;if(!Number.isInteger(w)||w<0||w>3)continue;
-  if(NET.own.includes(p.peer))continue;if(NET.own[w]||players[w].joined)continue;
-  NET.own[w]=p.peer;changed=true;
+  if(NET.own.includes(p.peer))continue;if(NET.own[w]||(players[w].joined&&!players[w].ai))continue;
+  NET.own[w]=p.peer;changed=true;if(players[w].ai){players[w].ai=false;players[w].src=w;if(touchSlot===w)touchSlot=-1}
   if(state==='play')joinMid(w);else{players[w].joined=true;jingle(['C5','E5','G5','C6'],.06)}}
  if(changed){refreshCards();hud()}}
 function killQuiet(p){if(p.keys>0){const t=tAt(p.x,p.y);if(t>=0&&!items.has(t))items.set(t,'key')}p.keys=0;p.potions=0;p.alive=false;puff(p.x,p.y,p.h.col,10)}
@@ -808,7 +891,7 @@ function localIn(){let dx=0,dy=0,fire=false,magic=false;
  const pd=pads[0];if(pd){if(Math.abs(pd.dx)>.4)dx=Math.sign(pd.dx);if(Math.abs(pd.dy)>.4)dy=Math.sign(pd.dy);fire=fire||pd.fire;magic=magic||pd.magic}
  if(Math.abs(touch.dx)>.38)dx=Math.sign(touch.dx);if(Math.abs(touch.dy)>.38)dy=Math.sign(touch.dy);fire=fire||touch.fire;magic=magic||touch.magic;
  return[clamp(dx,-1,1),clamp(dy,-1,1),fire?1:0,magic?1:0].join(',')}
-function netWant(i){if(NET.role!=='client'||!NET.room)return;const o=NET.own[i];if(o&&o!==NET.me)return;if(o===NET.me&&state!=='title')return;if(!o&&players[i].joined)return;if(state==='play'&&NET.own.indexOf(NET.me)>=0&&o!==NET.me)return;
+function netWant(i){if(NET.role!=='client'||!NET.room)return;const o=NET.own[i];if(o&&o!==NET.me)return;if(o===NET.me&&state!=='title')return;if(!o&&players[i].joined&&!players[i].ai)return;if(state==='play'&&NET.own.indexOf(NET.me)>=0&&o!==NET.me)return;
  NET.want=NET.own[i]===NET.me?-1:i;NET.room.presence({w:NET.want}).catch(()=>{});tone(660,.08,'square',.04,1000)}
 function findMe(r){for(const p of r.peers())if(p.sameTab)return p.peer;return null}
 function clientFrame(){
@@ -832,7 +915,7 @@ function applySnap(s){
  if(typeof s.map==='string'&&s.map.length===MW*MH/3&&(s.map!==NET.mapStr||s.lv!==level)){level=s.lv|0;theme=THEMES[(Math.max(1,level)-1)%THEMES.length];NET.mapStr=s.map;decTiles(s.map);renderMap();parts=parts||[];items=items||new Map();gens=gens||[];mons=mons||[];shots=shots||[]}
  level=s.lv|0;NET.cx=+s.cx||0;NET.cy=+s.cy||0;if(prevState!=='play'){cam.x=NET.cx;cam.y=NET.cy}
  s.p.forEach((a,i)=>{if(!Array.isArray(a)||i>3)return;const p=players[i],wasAlive=p.alive;
-  p.joined=!!a[0];p.alive=!!a[1];p.tx=+a[2];p.ty=+a[3];if(!wasAlive){p.x=p.tx;p.y=p.ty}const d=(a[4]|0)*Math.PI/4;p.fx=Math.sin(d);p.fy=-Math.cos(d);
+  p.joined=!!a[0];p.alive=!!a[1];p.ai=!!a[12];p.tx=+a[2];p.ty=+a[3];if(!wasAlive){p.x=p.tx;p.y=p.ty}const d=(a[4]|0)*Math.PI/4;p.fx=Math.sin(d);p.fy=-Math.cos(d);
   p.mv=!!a[5];p.hp=+a[6];p.score=+a[7];p.keys=clamp(a[8]|0,0,9);p.potions=clamp(a[9]|0,0,9);p.flash=a[10]?2:0;p.swing=a[11]>=0?{t:+a[11],dur:20}:null;
   if(wasAlive&&!p.alive&&state==='play')puff(p.x,p.y,p.h.col,14)});
  if(state==='play'&&tiles){
@@ -949,7 +1032,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
  if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}
  render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
 refreshCards();requestAnimationFrame(loop);
-window.__crypt={NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
+window.__crypt={autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
  warpExit(){const p=players.find(p=>p.alive);if(p)startExit(p)},spawnAll(){const p=players.find(p=>p.alive);['ghost','grunt','demon','lobber','sorc','death'].forEach((t,i)=>mons.push(newMon(t,p.x-60+i*24,p.y-30,1+(i%3))))}};
 }
 </script>

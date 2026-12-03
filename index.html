@@ -252,7 +252,7 @@ body.playing #iosTip:not(.show){display:none}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Classic</b> (the usual) keeps a fixed angle, so the controls work exactly as in the flat view. <b>Follow</b> keeps the camera behind your hero: it swings round as you walk forward, holding attack keeps you facing your target while you back off, and a gamepad's right stick aims. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture. Turn a phone sideways for full screen.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) keeps the camera behind your hero: it swings round as you walk forward, holding attack keeps you facing your target while you back off, and a gamepad's right stick aims. <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> digs through six walls (just keep walking into the wall); <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -1353,9 +1353,13 @@ addEventListener('pointerdown',e=>{lastPT=e.pointerType;if(e.pointerType==='touc
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 /* browsers report a second button pressed while another is held only as a change in e.buttons, so read the held buttons on every event */
 let mouseOn=false;
-{let tid=null,tx=0;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!V3.on||state!=='play')return;tid=e.pointerId;tx=e.clientX;try{cv.setPointerCapture(tid)}catch(_){}});
- cv.addEventListener('pointermove',e=>{if(e.pointerId!==tid)return;V3.yaw=wrapA(V3.yaw+(e.clientX-tx)*.008);V3.yawT=V3.yaw;tx=e.clientX});
- for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(e.pointerId===tid)tid=null})}
+/* 3D view on touch screens: drag one finger across the picture to turn the camera, pinch two fingers to zoom */
+{const T=new Map();let pd0=0,z0=0;const pinch=()=>{const [a,b]=[...T.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!V3.on||state!=='play')return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(T.size===2){pd0=pinch();z0=V3.z}});
+ cv.addEventListener('pointermove',e=>{const q=T.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x;q.x=e.clientX;q.y=e.clientY;
+  if(T.size>=2){const d=pinch();if(pd0>10){V3.z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{V3.yaw=wrapA(V3.yaw+dx*.008);V3.yawT=V3.yaw}});
+ for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(!T.delete(e.pointerId))return;if(T.size<2&&pd0){pd0=0;store.set(zKey(),V3.z.toFixed(2))}})}
 cv.addEventListener('mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault()});
 function mouseSync(e){mouse.x=e.clientX;mouse.y=e.clientY;const b=e.buttons|0;if(!b)mouseOn=false;if(!mouseOn){mouse.move=mouse.fire=mouse.magic=mouse.dg=false;return}
  mouse.move=!!(b&1)&&!e.shiftKey;mouse.fire=!!(b&2)||(!!(b&1)&&e.shiftKey);mouse.magic=!!(b&4);mouse.dg=!!(b&24)}
@@ -2270,7 +2274,7 @@ const G3Q=[{res:.8,dpr:1,ds:1,le:2,far:.7,bud:2,pts:180},{res:1,dpr:1,ds:1,le:2,
 V3.q=matchMedia('(pointer:coarse)').matches?1:3;V3.fc=0;
 function g3quality(){const now=performance.now();if(V3.lt&&now-V3.lt<250){const dt=now-V3.lt;V3.ema=V3.ema?V3.ema*.94+dt*.06:dt;
   if(now-(V3.qT||0)>2500){V3.qT=now;if(V3.ema>26&&V3.q>0){V3.q--;V3.qUp=now+9000}else if(V3.ema<15.5&&V3.q<3&&now>(V3.qUp||0))V3.q++}}V3.lt=now;return G3Q[V3.q]}
-V3.cm=store.get('crypt-3dcam','classic')==='follow'?'follow':'classic';const zKey=()=>'crypt-3dz-'+V3.cm;V3.z=clamp(+store.get(zKey(),V3.cm==='follow'?'.2':'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
+V3.cm=store.get('crypt-3dcam2','follow')==='classic'?'classic':'follow';const zKey=()=>'crypt-3dz2-'+V3.cm;V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
 function g3cam(){const z=V3.z;return{pitch:(19+38*z)*Math.PI/180,fov:(56-10*z)*Math.PI/180,zoom:.46+.78*z,aheadF:.55-.4*z,far:240+140*z}}
 const glc=document.createElement('canvas');glc.width=VW*RS;glc.height=VH*RS;glc.id='gl3';glc.style.visibility='hidden';cv.parentNode.insertBefore(glc,cv);
 const dyc=document.createElement('canvas'),dyg=dyc.getContext('2d');
@@ -2646,7 +2650,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  g3bars();V3.dsh=dsh;drawOverlays(Math.round(cam.x),Math.round(cam.y));V3.dsh=0;return true}
 function set3D(on){if(on&&!g3init()){banner={t:'3D VIEW NEEDS WEBGL',n:120};on=false}V3.on=on;store.set('crypt-3d',on?'1':'0');document.body.classList.toggle('v3',on);
  const b=$('v3Btn');if(b){b.textContent=on?'2D view':'3D view';b.setAttribute('aria-pressed',on?'true':'false')}for(const id of ['zIn','zOut','camBtn'])$(id).hidden=!on||$('v3Btn').hidden}
-function setCam(m){V3.cm=m;store.set('crypt-3dcam',m);V3.z=clamp(+store.get(zKey(),m==='follow'?'.2':'.45')||.5,0,1);V3.yawT=V3.yaw=0;$('camBtn').textContent='Camera: '+(m==='follow'?'Follow':'Classic')}
+function setCam(m){V3.cm=m;store.set('crypt-3dcam2',m);V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yawT=V3.yaw=0;$('camBtn').textContent='Camera: '+(m==='follow'?'Follow':'Classic')}
 $('v3Btn').onclick=()=>{unlockAudio();set3D(!V3.on)};$('camBtn').onclick=()=>setCam(V3.cm==='follow'?'classic':'follow');$('camBtn').textContent='Camera: '+(V3.cm==='follow'?'Follow':'Classic');
 for(const [id,dz] of [['zIn',-1],['zOut',1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();V3.zb=dz});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{V3.zb=0;store.set(zKey(),V3.z.toFixed(2))})}
 addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!GAMEKEYS.has('KeyV')&&!(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))&&state==='play')set3D(!V3.on);

@@ -967,7 +967,7 @@ function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);const pl=p
 function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
  if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;
  let fire=down.has(k.fire),magic=down.has(k.magic);
- const pd=pads[i];if(pd){const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic}
+ for(let q=0;q<4;q++){const pd=pads[q];if(!pd||padTo[q]!==slot)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic}
  if(touchSlot===slot){const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}fire=fire||touch.fire;magic=magic||touch.magic;
   const o={dx,dy,fire,magic};mouseIn(slot,o);({dx,dy,fire,magic}=o)}
  return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic}}
@@ -999,7 +999,15 @@ cv.addEventListener('auxclick',e=>e.preventDefault());
    the game asks for each control in turn and remembers the answers for that controller model. */
 const PADCTL=[['up','Up'],['down','Down'],['left','Left'],['right','Right'],['fire','Attack'],['magic','Potion'],['swap','Swap hero'],['start','Pause / Start']];
 let padMaps={};try{padMaps=JSON.parse(store.get('crypt-pads','{}'))||{}}catch(e){padMaps={}}
-let padSetup=null;
+let padSetup=null;const padTo=[-1,-1,-1,-1];
+function padsNow(){let a=[];try{a=[...(navigator.getGamepads?navigator.getGamepads():[])]}catch(e){}return a.filter(g=>g&&g.connected!==false).slice(0,4)}
+/* which hero a controller drives: the hero it brought into the game (its own slot), otherwise a local human hero
+   that has no controller of its own (picked by tapping or clicking), so a pad always drives the hero you are playing */
+function padSlot(pi){if(!pads[pi])return -1;const human=p=>p.joined&&!p.ai&&!NET.own[p.i];
+ const own=players.find(p=>human(p)&&p.src===pi);if(own)return own.i;
+ const free=players.filter(p=>human(p)&&!pads[p.src]).sort((a,b)=>(b.i===touchSlot)-(a.i===touchSlot));
+ let k=0;for(let j=0;j<pi;j++)if(pads[j]&&!players.some(p=>human(p)&&p.src===j))k++;
+ return free[k]?free[k].i:-1}
 const HATV=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 function hatDir(v){if(!(Math.abs(v)<=1.05))return null;const k=Math.round((v+1)*3.5);return k>=0&&k<8?HATV[k]:null}
 function padBtn(g,k){const b=g.buttons[k];return!!(b&&(b.pressed||b.value>.5))}
@@ -1012,11 +1020,14 @@ function padRead(g){const map=padMaps[g.id],B=k=>padBtn(g,k);let dx=g.axes[0]||0
  // unknown layout until it is set up: left stick, a hat d-pad on axis 9 if there is one, and sensible guesses for buttons
  const h=g.axes.length>9?hatDir(g.axes[9]):null;if(h&&(h[0]||h[1])){dx=h[0];dy=h[1]}
  return{dx,dy,fire:B(0)||B(2)||B(5)||B(7),magic:B(1)||B(3),start:B(9),swap:B(4)||B(8)}}
-function pollPads(){const gp=navigator.getGamepads?navigator.getGamepads():[];
+function pollPads(){const gp=padsNow();
  if(padSetup){padSetupStep(gp);for(let i=0;i<4;i++){pads[i]=null;padPrev[i]={fire:1,start:1,swap:1}}return}
- for(let i=0;i<4;i++){const g=gp&&gp[i];if(!g){pads[i]=null;continue}
-  const s=padRead(g),pr=padPrev[i]||{};if(s.swap&&!pr.swap&&state==='play')swapNext(i);
-  pads[i]=s;padPrev[i]=s;if(s.fire&&!pr.fire)onFire(i);if(s.start&&!pr.start)onStart()}}
+ for(let i=0;i<4;i++){const g=gp[i];pads[i]=g?padRead(g):null}
+ for(let i=0;i<4;i++)padTo[i]=padSlot(i);
+ for(let i=0;i<4;i++){const s=pads[i];if(!s){padPrev[i]=null;continue}const pr=padPrev[i]||{},t=padTo[i];
+  if(s.swap&&!pr.swap&&state==='play')swapNext(i);
+  if(s.fire&&!pr.fire){if(t<0||t===i)onFire(i);else if(state==='play'&&!paused&&!players[t].alive&&NET.role!=='client')joinMid(t)}
+  if(s.start&&!pr.start)onStart();padPrev[i]=s}}
 function padSnap(g){return{a:[...g.axes],b:g.buttons.map(b=>!!(b.pressed||b.value>.5))}}
 function padSetupStep(gp){const S=padSetup,g=gp&&gp[S.idx];if(!g){padSetupEnd('Controller disconnected.');return}
  const now=padSnap(g),ch=(v,b)=>Math.abs(v-b)>.6||(Math.abs(b)>1.05&&Math.abs(v)<=1.05),moved=()=>now.b.some((v,k)=>v&&!S.base.b[k])||now.a.some((v,k)=>ch(v,S.base.a[k]));
@@ -1026,13 +1037,13 @@ function padSetupStep(gp){const S=padSetup,g=gp&&gp[S.idx];if(!g){padSetupEnd('C
  if(!bd)return;S.map[PADCTL[S.step][0]]=bd;tone(660+S.step*60,.06,'square',.05,900);S.step++;S.wait=true;
  if(S.step>=PADCTL.length){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps));padSetupEnd('Saved. This controller will work this way every time you plug it in.')}else padPrompt()}
 function padPrompt(){const S=padSetup;$('padMsg').innerHTML='';const b=document.createElement('b');b.textContent='Press '+PADCTL[S.step][1];$('padMsg').append(b,document.createTextNode(` on controller ${S.idx+1} (${S.step+1} of ${PADCTL.length}). For a direction you can use the d-pad or a stick.`))}
-function padSetupStart(i){const gp=navigator.getGamepads?navigator.getGamepads():[],g=gp&&gp[i];if(!g)return;unlockAudio();if(state==='play'&&!paused)togglePause();
- padSetup={idx:i,step:0,map:{},base:padSnap(g),wait:true};padPrompt();padList()}
-function padSetupEnd(msg){padSetup=null;$('padMsg').textContent=msg||'';padList()}
+function padSetupStart(i){const gp=padsNow(),g=gp&&gp[i];if(!g)return;unlockAudio();const wasPlaying=state==='play'&&!paused;if(wasPlaying)togglePause();
+ padSetup={idx:i,step:0,map:{},base:padSnap(g),wait:true,resume:wasPlaying};padPrompt();padList()}
+function padSetupEnd(msg){const S=padSetup;padSetup=null;if(S&&S.resume&&state==='play'&&paused)togglePause();$('padMsg').textContent=msg||'';padList()}
 function padName(g){return g.id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i,'').replace(/\s+/g,' ').trim()||'Controller'}
-function padList(){const ul=$('padList');if(!ul)return;ul.innerHTML='';const gp=navigator.getGamepads?navigator.getGamepads():[];let n=0;
+function padList(){const ul=$('padList');if(!ul)return;ul.innerHTML='';const gp=padsNow();let n=0;
  for(let i=0;i<4;i++){const g=gp&&gp[i];if(!g)continue;n++;const li=document.createElement('li'),lab=document.createElement('span');
-  lab.textContent=`${i+1}. ${padName(g)} · plays the ${HEROES[i].name} · `+(padMaps[g.id]?'your own setup':g.mapping==='standard'?'standard layout':'unknown layout, set it up for best results');
+  lab.textContent=`${i+1}. ${padName(g)} · `+(padTo[i]>=0?`controls the ${players[padTo[i]].h.name}`:`press Attack to join as the ${HEROES[i].name}`)+' · '+(padMaps[g.id]?'your own setup':g.mapping==='standard'?'standard layout':'unknown layout, set it up for best results');
   const sb=document.createElement('button');sb.type='button';sb.className='big alt';sb.textContent=padSetup&&padSetup.idx===i?'Setting up…':'Set up buttons';sb.disabled=!!padSetup;sb.onclick=()=>padSetupStart(i);li.append(lab,sb);
   if(padMaps[g.id]){const rb=document.createElement('button');rb.type='button';rb.className='big alt';rb.textContent='Reset';rb.onclick=()=>{delete padMaps[g.id];store.set('crypt-pads',JSON.stringify(padMaps));padList()};li.append(rb)}
   ul.append(li)}
@@ -1040,7 +1051,7 @@ function padList(){const ul=$('padList');if(!ul)return;ul.innerHTML='';const gp=
  $('padCancel').hidden=!padSetup;$('padSkip').hidden=!padSetup}
 addEventListener('gamepadconnected',padList);addEventListener('gamepaddisconnected',padList);
 $('padCancel').onclick=()=>padSetupEnd('Setup cancelled; the controller keeps its previous buttons.');
-$('padSkip').onclick=()=>{const S=padSetup;if(!S)return;S.step++;if(S.step>=PADCTL.length){const g=navigator.getGamepads()[S.idx];if(g){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps))}padSetupEnd('Saved.')}else padPrompt()};
+$('padSkip').onclick=()=>{const S=padSetup;if(!S)return;S.step++;if(S.step>=PADCTL.length){const g=padsNow()[S.idx];if(g){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps))}padSetupEnd('Saved.')}else padPrompt()};
 $('padSet').addEventListener('toggle',padList);setInterval(()=>{if($('padSet').open&&!padSetup)padList()},2000);
 const stick=$('stick'),knob=$('knob');let sid=null;
 function ensureTouch(){if(touchSlot<0||!players[touchSlot].joined){const p=players.find(p=>p.joined);touchSlot=p?p.i:0}}
@@ -1403,11 +1414,11 @@ function handOver(from,to){to.ai=false;to.src=from.src;to.pm=true;from.ai=true;f
 function localHumans(){return players.filter(p=>p.joined&&p.alive&&!p.ai&&!NET.own[p.i])}
 function swapTo(t,padIdx){const q=players[t];if(!q||!q.ai||!q.alive||NET.own[t]||NET.role==='client')return;
  const hs=localHumans();let from=null;
- if(padIdx!==undefined)from=hs.find(p=>p.src===padIdx);
+ if(padIdx!==undefined)from=hs.find(p=>p.src===padIdx)||hs.find(p=>p.i===padTo[padIdx]);
  if(!from&&lastPT==='touch'&&touchSlot>=0)from=hs.find(p=>p.i===touchSlot);
  if(!from)from=hs[0];if(!from)return;
  handOver(from,q);say('Now playing '+q.h.name,1,false);tone(700,.07,'square',.04,1100)}
-function swapNext(padIdx){if(NET.role==='client')return;const hs=localHumans();const from=(padIdx!==undefined&&hs.find(p=>p.src===padIdx))||(touchSlot>=0&&hs.find(p=>p.i===touchSlot))||hs[0];if(!from)return;
+function swapNext(padIdx){if(NET.role==='client')return;const hs=localHumans();const from=(padIdx!==undefined&&(hs.find(p=>p.src===padIdx)||hs.find(p=>p.i===padTo[padIdx])))||(touchSlot>=0&&hs.find(p=>p.i===touchSlot))||hs[0];if(!from)return;
  for(let k=1;k<4;k++){const q=players[(from.i+k)%4];if(q.alive&&q.ai&&!NET.own[q.i]){swapTo(q.i,padIdx!==undefined?padIdx:undefined);return}}}
 $('bSwap').addEventListener('pointerdown',e=>{e.preventDefault();ensureTouch();swapNext()});
 /* quit */
@@ -1470,7 +1481,7 @@ function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set
 function killQuiet(p){if(p.keys>0){const t=tAt(p.x,p.y);if(t>=0&&!items.has(t))items.set(t,'key')}p.keys=0;p.potions=0;p.alive=false;puff(p.x,p.y,p.h.col,10)}
 function localIn(){let dx=0,dy=0,fire=false,magic=false;
  for(const h of HEROES){const k=h.keys;if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;fire=fire||down.has(k.fire);magic=magic||down.has(k.magic)}
- const pd=pads[0];if(pd){const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic}
+ for(const pd of pads){if(!pd)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic}
  {const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}fire=fire||touch.fire;magic=magic||touch.magic;
  {const mi=NET.own.indexOf(NET.me);if(mi>=0){const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}}
  return[clamp(dx,-1,1).toFixed(2)*1,clamp(dy,-1,1).toFixed(2)*1,fire?1:0,magic?1:0].join(',')}
@@ -1645,7 +1656,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
  if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}
  render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
 refreshCards();refreshContinue();requestAnimationFrame(loop);
-window.__crypt={SFX,get cam(){return cam},get tiles(){return tiles},views(){calcViews();return VIEWS},descendT(){return descend?descend.t:0},cornerTest(){const P=players[0];for(let t=MW*2;t<MW*(MH-2);t++){const x=t%MW,y=(t/MW)|0;if(x<3||x>MW-4)continue;if(tiles[t]===0&&tiles[t+1]===0&&tiles[t+2]===0&&tiles[t-MW+1]===1&&tiles[t+MW+1]===0&&tiles[t-MW+2]===1&&tiles[t-MW]===0&&tiles[t-MW*2]===0){P.x=x*T+8;P.y=y*T+8-6;players.forEach(q=>{if(q!==P){q.x=P.x;q.y=P.y}});updateCam();const x0=P.x;for(let i=0;i<30;i++)move(P,1.2,0,true);return{from:[x0,y*T+2],to:[Math.round(P.x),Math.round(P.y)],passed:P.x>x0+20}}}return 'no spot'},pickKey(){for(const [t,k] of items)if(k==='xkey'){const P=players[0];P.x=(t%MW)*T+8;P.y=((t/MW)|0)*T+8;return true}return false},walkToGate(){const g=tiles.indexOf(6);if(g<0)return;const P=players[0];for(const o of [1,-1,MW,-MW]){const n=g+o;if(tiles[n]===0){P.x=(n%MW)*T+8;P.y=((n/MW)|0)*T+8;const dx=-Math.sign(o%MW===0?0:o),dy=-Math.sign(Math.abs(o)===MW?o:0);down.add(dx>0?'KeyD':dx<0?'KeyA':dy>0?'KeyS':'KeyW');setTimeout(()=>down.clear(),400);return}}},bossStats(){const b=mons.find(m=>m.t==='boss');const A2=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1&&v!==6);const all=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);const bt=b?tAt(b.x,b.y):-1;return{lvl:level,gates:tiles.filter(v=>v===6).length,boss:b?bossName(b):null,hp:b?b.maxhp:0,bossReach:bt>=0&&A2[bt]>=0,exitSealed:A2[exitIdx]<0,exitAfter:all[exitIdx]>=0}},openGatesNow(){openGates()},boss(){return mons.find(m=>m.t==='boss')},partyKey(){return partyXKey},bossImg,BOSSES,lavaTile(){return tiles.indexOf(4)},levelStats(){const c=t=>tiles.filter(v=>v===t).length;const reach=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);let keysOk=[...items].filter(([t,k])=>k==='key').every(([t])=>reach[t]>=0);return{lvl:level,lava:c(4),spikes:c(5),darts:traps.length,gens:gens.length,mons:mons.length,exitReach:reach[exitIdx]>=0,keysOk}},autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
+window.__crypt={SFX,shotsN(){return shots.length},isPaused(){return paused},get cam(){return cam},get tiles(){return tiles},views(){calcViews();return VIEWS},descendT(){return descend?descend.t:0},cornerTest(){const P=players[0];for(let t=MW*2;t<MW*(MH-2);t++){const x=t%MW,y=(t/MW)|0;if(x<3||x>MW-4)continue;if(tiles[t]===0&&tiles[t+1]===0&&tiles[t+2]===0&&tiles[t-MW+1]===1&&tiles[t+MW+1]===0&&tiles[t-MW+2]===1&&tiles[t-MW]===0&&tiles[t-MW*2]===0){P.x=x*T+8;P.y=y*T+8-6;players.forEach(q=>{if(q!==P){q.x=P.x;q.y=P.y}});updateCam();const x0=P.x;for(let i=0;i<30;i++)move(P,1.2,0,true);return{from:[x0,y*T+2],to:[Math.round(P.x),Math.round(P.y)],passed:P.x>x0+20}}}return 'no spot'},pickKey(){for(const [t,k] of items)if(k==='xkey'){const P=players[0];P.x=(t%MW)*T+8;P.y=((t/MW)|0)*T+8;return true}return false},walkToGate(){const g=tiles.indexOf(6);if(g<0)return;const P=players[0];for(const o of [1,-1,MW,-MW]){const n=g+o;if(tiles[n]===0){P.x=(n%MW)*T+8;P.y=((n/MW)|0)*T+8;const dx=-Math.sign(o%MW===0?0:o),dy=-Math.sign(Math.abs(o)===MW?o:0);down.add(dx>0?'KeyD':dx<0?'KeyA':dy>0?'KeyS':'KeyW');setTimeout(()=>down.clear(),400);return}}},bossStats(){const b=mons.find(m=>m.t==='boss');const A2=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1&&v!==6);const all=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);const bt=b?tAt(b.x,b.y):-1;return{lvl:level,gates:tiles.filter(v=>v===6).length,boss:b?bossName(b):null,hp:b?b.maxhp:0,bossReach:bt>=0&&A2[bt]>=0,exitSealed:A2[exitIdx]<0,exitAfter:all[exitIdx]>=0}},openGatesNow(){openGates()},boss(){return mons.find(m=>m.t==='boss')},partyKey(){return partyXKey},bossImg,BOSSES,lavaTile(){return tiles.indexOf(4)},levelStats(){const c=t=>tiles.filter(v=>v===t).length;const reach=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);let keysOk=[...items].filter(([t,k])=>k==='key').every(([t])=>reach[t]>=0);return{lvl:level,lava:c(4),spikes:c(5),darts:traps.length,gens:gens.length,mons:mons.length,exitReach:reach[exitIdx]>=0,keysOk}},autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
  warpExit(){const p=players.find(p=>p.alive);if(p)startExit(p)},spawnAll(){const p=players.find(p=>p.alive);['ghost','grunt','demon','lobber','sorc','death'].forEach((t,i)=>mons.push(newMon(t,p.x-60+i*24,p.y-30,1+(i%3))))}};
 }
 </script>

@@ -2305,7 +2305,9 @@ function m4mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r+
 const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
 /* camera-relative steering: "up" walks the way the camera looks */
 function rel3(slot,dx,dy,mv){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play'))return[dx,dy];
- if(mv){if(!dx&&!dy){V3.ry=V3.yaw;V3.rin=null;return[0,0]}const a=Math.atan2(dx,dy);if(V3.rin==null||Math.abs(wrapA(a-V3.rin))>.45)V3.ry=V3.yaw;V3.rin=a}else if(!dx&&!dy)return[0,0];
+ // while the stick is held, its frame of reference follows the camera only gradually (about 2 radians a second), so
+ // pushing sideways steers the hero round in a smooth curve instead of jumping; let go and it lines up with the camera again
+ if(mv){if(!dx&&!dy){V3.ry=V3.yaw;return[0,0]}if(V3.ry==null)V3.ry=V3.yaw;V3.ry=wrapA(V3.ry+clamp(wrapA(V3.yaw-V3.ry),-.035,.035))}else if(!dx&&!dy)return[0,0];
  const r=mv?V3.ry:V3.yaw,s=Math.sin(r),c=Math.cos(r);return[dx*c-dy*s,dx*s+dy*c]}
 
 /* ----- sprites for the 3D view: the same models traced from a low camera, eight angles, no baked shadow; built a few per frame ----- */

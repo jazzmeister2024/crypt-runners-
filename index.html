@@ -253,7 +253,7 @@ body.playing #iosTip:not(.show){display:none}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) keeps the camera right behind your hero. Steer like driving: left and right turn your hero (and the camera with them), up walks forward and down turns your hero round to walk the other way (the camera swings round behind). While you attack you stand still: push the stick any way to turn on the spot and attack that way, and the camera swings round with you. On a phone you can also slide your thumb off the Attack button to aim in any direction (or use a gamepad's right stick); the camera turns to follow. <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Follow</b> (the usual) keeps the camera right behind your hero. Steer like driving: left and right turn your hero (and the camera with them), up walks forward and down turns your hero smoothly round to walk the other way (the camera swings round behind). While you attack you stand still: push the stick any way to turn on the spot and attack that way, and the camera swings round with you. A gamepad's right stick can also aim. <b>Classic</b> keeps a fixed angle, so the controls work exactly as in the flat view. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> digs through six walls (just keep walking into the wall); <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -1452,7 +1452,7 @@ stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercanc
    (in the 3D view "up" is straight ahead). */
 for(const [id,key] of [['bFire','fire'],['bMagic','magic'],['bWep','wsw'],['bDodge','dg']]){const b=$(id);let held=false,ox=0,oy=0;
  const down=(x,y)=>{ensureTouch();if(held)return;held=true;ox=x;oy=y;touch[key]=true;b.classList.add('dn');if(key==='fire'){touch.ax=touch.ay=0;if(state==='play'&&!players[touchSlot].alive)joinMid(touchSlot)}};
- const move=(x,y)=>{if(!held||key!=='fire')return;const dx=x-ox,dy=y-oy,m=Math.hypot(dx,dy);if(m>14){touch.ax=dx/m;touch.ay=dy/m}else touch.ax=touch.ay=0};
+ const move=()=>{};
  const up=()=>{held=false;touch[key]=false;if(key==='fire')touch.ax=touch.ay=0;b.classList.remove('dn')};
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}down(e.clientX,e.clientY)});
  b.addEventListener('pointermove',e=>move(e.clientX,e.clientY));b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
@@ -2310,11 +2310,13 @@ const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;retur
    hero's heading. Aiming (the Attack-button stick or a gamepad's right stick) turns the hero, and with it the camera. */
 function tank3(slot,sx,sy,att){if(!(V3.on&&V3.cm==='follow'&&V3.fol&&V3.fol.i===slot&&state==='play')){if(!V3.on)V3.hd=null;return null}const p=V3.fol;
  if(V3.hdI!==slot||V3.hd==null){V3.hd=Math.atan2(p.fx,-p.fy);V3.hdI=slot}
- if(att){if(V3.tar==null)V3.tar=V3.hd;if(Math.hypot(sx,sy)>.3)V3.hd=wrapA(V3.tar+Math.atan2(sx,-sy));return{dx:0,dy:0,face:[Math.sin(V3.hd),-Math.cos(V3.hd)]}}V3.tar=null;
+ if(att){V3.bkT=null;if(V3.tar==null)V3.tar=V3.hd;if(Math.hypot(sx,sy)>.3)V3.hd=wrapA(V3.tar+Math.atan2(sx,-sy));return{dx:0,dy:0,face:[Math.sin(V3.hd),-Math.cos(V3.hd)]}}V3.tar=null;
  const turn=Math.abs(sx)>.15?sx:0,f=-sy;
- if(f<-.2){if(!V3.bk){V3.bk=1;V3.hd=wrapA(V3.hd+Math.PI)}}else V3.bk=0;
- if(turn)V3.hd=wrapA(V3.hd+turn*.05);
+ if(f<-.2){if(!V3.bk){V3.bk=1;V3.bkT=wrapA(V3.hd+Math.PI);V3.bkS=sx<-.15?-1:1}}else V3.bk=0;
+ let left=0;if(V3.bkT!=null){if(turn)V3.bkT=wrapA(V3.bkT+turn*.05);left=wrapA(V3.bkT-V3.hd);if(Math.abs(left)>3)left=V3.bkS*Math.abs(left);const st=Math.min(Math.abs(left),.09);V3.hd=wrapA(V3.hd+Math.sign(left)*st);left=Math.abs(left)-st;if(left<.01)V3.bkT=null}
+ else if(turn)V3.hd=wrapA(V3.hd+turn*.05);
  const hx=Math.sin(V3.hd),hy=-Math.cos(V3.hd);
+ if(left>1.1)return{dx:0,dy:0,face:[hx,hy]};
  if(Math.abs(f)>.2)return{dx:hx,dy:hy,face:[hx,hy]}
  return{dx:0,dy:0,face:turn?[hx,hy]:null}}
 function rel3(slot,dx,dy,mv,fire){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play'))return[dx,dy];

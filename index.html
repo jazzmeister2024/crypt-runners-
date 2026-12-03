@@ -1334,8 +1334,9 @@ function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
  let fire=down.has(k.fire),magic=down.has(k.magic),wsw=down.has(k.wsw),dg=down.has(k.dg);
  let aim=null;for(let q=0;q<4;q++){const pd=pads[q];if(!pd||padTo[q]!==slot)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;wsw=wsw||pd.wsw;dg=dg||pd.dg;
   if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=rel3(slot,pd.ax/a,pd.ay/a);fire=true}}}
- [dx,dy]=rel3(slot,dx,dy);
- if(touchSlot===slot){const m=Math.hypot(touch.dx,touch.dy);if(m>.18){[dx,dy]=rel3(slot,touch.dx/m,touch.dy/m)}fire=fire||touch.fire;magic=magic||touch.magic;
+ if(touchSlot===slot){const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}
+ [dx,dy]=rel3(slot,dx,dy,1);
+ if(touchSlot===slot){fire=fire||touch.fire;magic=magic||touch.magic;
   const o={dx,dy,fire,magic};mouseIn(slot,o);({dx,dy,fire,magic}=o);wsw=wsw||touch.wsw||frame<mouse.wswT;dg=dg||touch.dg||!!mouse.dg}
  const st=!!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play');if(st)V3.fire=fire;
  return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic,wsw,dg,st,aim}}
@@ -2041,7 +2042,7 @@ function localIn(){let dx=0,dy=0,fire=false,magic=false;
  for(const h of HEROES){const k=h.keys;if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;fire=fire||down.has(k.fire);magic=magic||down.has(k.magic)}
  let aim=null;for(const pd of pads){if(!pd)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;if(pd.ax!==undefined){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=[pd.ax/a,pd.ay/a];fire=true}}}
  {const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}fire=fire||touch.fire;magic=magic||touch.magic;
- {const mi=NET.own.indexOf(NET.me);if(mi>=0&&aim)aim=rel3(mi,aim[0],aim[1]);if(mi>=0){[dx,dy]=rel3(mi,dx,dy);const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}V3.fire=fire}
+ {const mi=NET.own.indexOf(NET.me);if(mi>=0&&aim)aim=rel3(mi,aim[0],aim[1]);if(mi>=0){[dx,dy]=rel3(mi,dx,dy,1);const o={dx,dy,fire,magic};mouseIn(mi,o);({dx,dy,fire,magic}=o)}V3.fire=fire}
  let wsw=frame<mouse.wswT||touch.wsw;for(const h of HEROES)wsw=wsw||down.has(h.keys.wsw);for(const pd of pads)if(pd&&pd.wsw)wsw=true;
  let dg=!!touch.dg||!!mouse.dg;for(const h of HEROES)dg=dg||down.has(h.keys.dg);for(const pd of pads)if(pd&&pd.dg)dg=true;
  const st=V3.on&&V3.fol&&V3.fol.i===NET.own.indexOf(NET.me);
@@ -2288,7 +2289,9 @@ function m4look(e,c){let fx=c[0]-e[0],fy=c[1]-e[1],fz=c[2]-e[2],l=Math.hypot(fx,
 function m4mul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let v=0;for(let k=0;k<4;k++)v+=a[k*4+r]*b[c*4+k];o[c*4+r]=v}return o}
 const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
 /* camera-relative steering: "up" walks the way the camera looks */
-function rel3(slot,dx,dy){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play')||(!dx&&!dy))return[dx,dy];const s=Math.sin(V3.yaw),c=Math.cos(V3.yaw);return[dx*c-dy*s,dx*s+dy*c]}
+function rel3(slot,dx,dy,mv){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play'))return[dx,dy];
+ if(mv){if(!dx&&!dy){V3.ry=V3.yaw;V3.rin=null;return[0,0]}const a=Math.atan2(dx,dy);if(V3.rin==null||Math.abs(wrapA(a-V3.rin))>.45)V3.ry=V3.yaw;V3.rin=a}else if(!dx&&!dy)return[0,0];
+ const r=mv?V3.ry:V3.yaw,s=Math.sin(r),c=Math.cos(r);return[dx*c-dy*s,dx*s+dy*c]}
 
 /* ----- sprites for the 3D view: the same models traced from a low camera, eight angles, no baked shadow; built a few per frame ----- */
 const IMG3={},ITEM3={},GEN3={},BOSS3G={},BOSS3={},S3={q:null,cam:(()=>{const a=24*Math.PI/180;return{F:[0,Math.cos(a),-Math.sin(a)],U:[0,Math.sin(a),Math.cos(a)]}})()};
@@ -2313,14 +2316,14 @@ function g3init(){if(V3.gl)return true;if(V3.failed)return false;
  try{const opt={antialias:false,alpha:false,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:true};let gl=glc.getContext('webgl2',opt),gl2=!!gl;if(!gl)gl=glc.getContext('webgl',opt);if(!gl)throw new Error('no WebGL');
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const prog=(vs,fs,at,un)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));at.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
-   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uPm','uH','uCut','uYaw'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uPm','uH','uCut','uYaw','uPass'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
   // aS: shade (0..1.3); +2 marks floor (gets the ground layer); +4 marks glowing (ignores darkness); negative marks a tunnel roof
   V3.W=prog(`attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;uniform vec4 uR;uniform vec4 uH[4];uniform vec2 uCut;uniform vec2 uYaw;uniform vec4 uRL;
-varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;
+varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;
 void main(){vec3 p=aP;float w=0.0,wr=0.0;vec2 fw=vec2(uYaw.x,-uYaw.y),rt=vec2(uYaw.y,uYaw.x);
  for(int i=0;i<4;i++){if(uH[i].z>0.0){vec2 d=aC-uH[i].xy;float lat=abs(dot(d,rt)),tow=-dot(d,fw),L=max(aP.y,uCut.x)*uCut.y+40.0;
   w=max(w,(1.0-smoothstep(68.0,88.0,lat))*smoothstep(-12.0,-2.0,tow)*(1.0-smoothstep(L-24.0,L,tow)));wr=max(wr,1.0-smoothstep(50.0,68.0,length(d)));}}
- float s=aS;if(s<0.0){if(max(w,wr)>0.5)p.y=-80.0;s=-s;}else if(p.y>uCut.x+0.5)p.y=mix(p.y,uCut.x,w);
+ float s=aS,fd=0.0;if(s<0.0){fd=max(w,wr);s=-s;}else if(s>5.5){fd=w;s-=6.0;}vW=fd;
  vF=s>3.5?2.0:(s>1.5?1.0:0.0);vS=s>3.5?s-4.0:(s>1.5?s-2.0:s);
  gl_Position=uM*vec4(p,1.0);vT=aT;vL=(aL-uR.xy)*uR.zw;vL2=(aL-uRL.xy)*uRL.zw;}`,
 `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -2328,15 +2331,15 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;
-void main(){vec4 c=texture2D(uTex,vT);if(c.a<0.04)discard;
+uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;uniform float uPass;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;
+void main(){bool fp=uPass>0.5&&uPass<1.5;if(fp?vW<=0.05:vW>0.05)discard;vec4 c=texture2D(uTex,vT);if(c.a<0.04)discard;
  if(uSil.a>0.0){if(c.a<0.5)discard;gl_FragColor=uSil;return;}
  vec2 q=clamp(vL,vec2(0.0),uE);
  if(vF>0.5&&vF<1.5){vec4 g=texture2D(uDy,q);c.rgb=mix(c.rgb*vS,g.rgb,g.a);}else c.rgb*=vS;
  if(vF>1.5){gl_FragColor=c;return;}
  vec2 q2=clamp(vL2,vec2(0.0),uEL);vec4 d=texture2D(uDk,q2);vec4 t=texture2D(uTn,q2);
  float e=smoothstep(0.0,0.03,min(min(vL2.x,uEL.x-vL2.x),min(vL2.y,uEL.y-vL2.y)));float da=mix(1.0,d.a,e);
- gl_FragColor=vec4(c.rgb*(1.0-da)+d.rgb*da+t.rgb*t.a*e,c.a);}`,['aP','aT','aL','aS','aC']);
+ gl_FragColor=vec4(c.rgb*(1.0-da)+d.rgb*da+t.rgb*t.a*e,fp?c.a*(1.0-0.75*vW):c.a);}`,['aP','aT','aL','aS','aC']);
   V3.Pt=prog(`attribute vec3 aP;attribute vec4 aCol;attribute float aZ;uniform mat4 uM;uniform float uF;uniform float uPm;varying vec4 vC;
 void main(){gl_Position=uM*vec4(aP,1.0);gl_PointSize=clamp(aZ*uF*0.4/gl_Position.w,1.0,uPm);vC=aCol;}`,
 `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -2392,10 +2395,10 @@ function g3build(){const gl=V3.gl,v=[],W=MW*T,H=MH*T,ex=.5/(RS*W),ey=.5/(RS*H),W
  const solidT=k=>k===1||k===2||k===6;
  const tr=(tx,ty,r0,r1)=>[tx*T/W+ex,(ty*T+r0*T)/H+ey,(tx+1)*T/W-ex,(ty*T+r1*T)/H-ey];
  let cx=0,cz=0;
- const Q=(P,t,l,sh)=>{const uv=[[t[0],t[1]],[t[2],t[1]],[t[2],t[3]],[t[0],t[3]]];for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],uv[i][0],uv[i][1],l?l[0]:p[0],l?l[1]:p[2],sh,cx,cz)}};
+ let fadeT=false;const Q=(P,t,l,sh)=>{if(fadeT&&sh>0)sh+=6;const uv=[[t[0],t[1]],[t[2],t[1]],[t[2],t[3]],[t[0],t[3]]];for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],uv[i][0],uv[i][1],l?l[0]:p[0],l?l[1]:p[2],sh,cx,cz)}};
  const floorSrc=(x,y)=>{for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=tiles[(x+a)+(y+b)*MW];if(k===0)return[x+a,y+b]}return[x,y]};
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const k=tiles[x+y*MW],h=hgt(x,y),X=x*T,Z=y*T;cx=X+8;cz=Z+8;
-  const [sx,sy]=(k===10||k===11)?floorSrc(x,y):[x,y],fb=k===1&&hgt(x,y+1)<G3.WH;
+  const [sx,sy]=(k===10||k===11)?floorSrc(x,y):[x,y],fb=k===1&&hgt(x,y+1)<G3.WH;fadeT=solidT(k);
   Q([[X,h,Z],[X+T,h,Z],[X+T,h,Z+T],[X,h,Z+T]],tr(sx,sy,0,fb?19/32:1),null,k===1?1-Math.min(.25,(h-G3.WH)/G3.BH*.05):solidT(k)?1:3);
   // all four sides now, as the camera can turn
   for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){let nh=hgt(x+dx,y+dy);const nx=x+dx,ny=y+dy,inb=nx>=0&&ny>=0&&nx<MW&&ny<MH;
@@ -2409,7 +2412,7 @@ function g3build(){const gl=V3.gl,v=[],W=MW*T,H=MH*T,ex=.5/(RS*W),ey=.5/(RS*H),W
    else if(k===2||k===6){// a full-height door (or the exit gate): the plank-and-iron art on every face
     const lo=Math.max(nh,0);side(lo,h,tr(x,y,0,1));if(nh<0)side(nh,0,tr(x,y,0,.3))}
    else side(nh,h,tr(nx,ny,0,.3))}
-  const rh=RF[x+y*MW];if(rh){const st=V3.rsrc[x+y*MW],wx=st%MW,wy=(st/MW)|0,tx=tr(wx,wy,0,1);
+  fadeT=false;const rh=RF[x+y*MW];if(rh){const st=V3.rsrc[x+y*MW],wx=st%MW,wy=(st/MW)|0,tx=tr(wx,wy,0,1);
    Q([[X,rh,Z],[X+T,rh,Z],[X+T,rh,Z+T],[X,rh,Z+T]],tx,[X+8,Z+8],-.92);
    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]])if(!RF[(x+dx)+(y+dy)*MW]&&!solidT(tiles[(x+dx)+(y+dy)*MW])){let P;
     if(dy>0)P=[[X,rh,Z+T],[X+T,rh,Z+T],[X+T,rh-9,Z+T],[X,rh-9,Z+T]];else if(dy<0)P=[[X+T,rh,Z],[X,rh,Z],[X,rh-9,Z],[X+T,rh-9,Z]];else if(dx>0)P=[[X+T,rh,Z],[X+T,rh,Z+T],[X+T,rh-9,Z+T],[X+T,rh-9,Z]];else P=[[X,rh,Z+T],[X,rh,Z],[X,rh-9,Z],[X,rh-9,Z+T]];
@@ -2473,22 +2476,23 @@ function g3models(inR){const L=[],add=(key,make,x,z,o)=>L.push(Object.assign({ke
   if(exiting){const kk=exiting.t/EXIT_T;op.sc*=Math.max(.05,1-kk*(e===exiting.p?1.2:1));op.spin=kk*9}
   add('c:'+k+hf,()=>charModel(o,hf<3?hf:0,hf<3?-1:hf-3),e.x,e.y,op)}
  return L}
-function g3drawModels(gl,M,L,lr,rt,fw){const P=V3.Ms;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.uM,false,M);
+function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){const P=V3.Ms;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.uM,false,M);
  const ld=[-.55,.72,.5],LD=[rt[0]*ld[0]-fw[0]*ld[2],ld[1],rt[1]*ld[0]-fw[1]*ld[2]],ll=Math.hypot(...LD);gl.uniform3f(P.U.uLD,LD[0]/ll,LD[1]/ll,LD[2]/ll);
  gl.uniform1i(P.U.uDk,1);gl.uniform1i(P.U.uTn,2);for(let i=3;i<5;i++)gl.disableVertexAttribArray(i);
  const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24)};
  const one=(o,pass)=>{const m=g3mesh(o.key,o.make);bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42*clamp(Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])/130,.2,1):0,o.sq,o.spin,0);
   gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);gl.drawArrays(gl.TRIANGLES,0,m.n)};
  gl.disable(gl.BLEND);gl.depthMask(true);
+ if(depthOnly){gl.colorMask(false,false,false,false);gl.uniform4f(P.U.uSolid,0,0,0,0);for(const o of L)if(o.a>=1)one(o,0);gl.colorMask(true,true,true,true);return}
  // outlines: the back faces, pushed out a little and drawn black, show round the edge of each model
  const outl=f=>{if(V3.noOutl)return;gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniform4f(P.U.uSolid,.03,.02,.05,1);for(const o of L)if(o.a>.5&&f(o))one(o,1);gl.disable(gl.CULL_FACE);gl.uniform4f(P.U.uSolid,0,0,0,0)};
  outl(o=>!o.hero);for(const o of L)if(o.a>=1&&!o.hero)one(o,0);
  // heroes: their see-through outline first (against the world only), then their own outline and body
  g3silhouettes(gl,L);gl.useProgram(P.p);outl(o=>o.hero);for(const o of L)if(o.a>=1&&o.hero)one(o,0);
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(const o of L)if(o.a<1)one(o,0);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);for(const o of L)if(o.a<1)one(o,0);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  V3.tris=L.reduce((a,o)=>a+(MESH[o.key]?MESH[o.key].n/3:0),0)}
 // heroes hidden behind walls show through as an outline in their colour
-function g3silhouettes(gl,L){if(V3.noSil)return;const P=V3.Ms;gl.useProgram(P.p);gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+function g3silhouettes(gl,L){if(V3.noSil)return;const P=V3.Ms;gl.useProgram(P.p);gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  for(const o of L){if(!o.hero)continue;const m=MESH[o.key];if(!m)continue;const c=col4(o.hero.h.col);gl.uniform4f(P.U.uSolid,c[0],c[1],c[2],.3);
   gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,40,24);
   gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,0,o.sq,o.spin,0);gl.drawArrays(gl.TRIANGLES,0,m.n)}
@@ -2498,6 +2502,23 @@ function g3bars(){for(const e of players){if(!e.alive||e.inExit||e.fall)continue
  const [x,y]=q,f=clamp(e.hp/800,0,1),crit=e.hp<250,dire=e.hp<120,pulse=crit?(.5+.5*Math.sin(frame*(dire?.55:.28))):1;
  ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(x-8,y-1,16,3);ctx.fillStyle=crit?(dire&&frame%8<4?'#ffffff':`rgba(255,${Math.round(60+80*pulse)},50,${.55+.45*pulse})`):e.h.col;ctx.fillRect(x-7.5,y-.5,15*f,2);
  if(e.hp>800){ctx.fillStyle='#ffe070';ctx.fillRect(x+7,y-1,1,3)}}}
+/* the models are drawn into a small off-screen picture at about the pixel size of the flat view's sprites, then laid over
+   the scene with hard pixel edges, so heroes and monsters keep their chunky pixel-art look up close */
+function g3fbo(gl,w,h){let F=V3.fb;if(F&&F.w===w&&F.h===h)return F;
+ if(!F){F=V3.fb={f:gl.createFramebuffer(),t:gl.createTexture(),d:gl.createRenderbuffer()}}
+ F.w=w;F.h=h;gl.bindTexture(gl.TEXTURE_2D,F.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,F.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,F.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,F.t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,F.d);
+ F.ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);return F}
+function g3composite(gl,tex){if(!V3.Cp){const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o},p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 aP;varying vec2 vU;void main(){vU=aP*0.5+0.5;gl_Position=vec4(aP,0.0,1.0);}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D uT;varying vec2 vU;void main(){vec4 c=texture2D(uT,vU);if(c.a<0.01)discard;gl_FragColor=c;}'));
+  gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+  V3.Cp={p,b,uT:gl.getUniformLocation(p,'uT')}}
+ const C=V3.Cp;gl.useProgram(C.p);for(let i=1;i<5;i++)gl.disableVertexAttribArray(i);gl.enableVertexAttribArray(0);gl.bindBuffer(gl.ARRAY_BUFFER,C.b);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(C.uT,0);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ gl.drawArrays(gl.TRIANGLES,0,6);gl.enable(gl.DEPTH_TEST);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
 /* the hero (or none) the 3D camera turns with: the one hero played on this screen */
 function g3follow(){if(NET.role==='client'){const mi=NET.own.indexOf(NET.me);if(NET.ov&&mi>=0){const f=watchOf(mi);return f&&f.i===mi&&f.alive?f:null}return null}
  const L=players.filter(p=>p.alive&&!p.ai&&!p.inExit&&!(ownView()&&NET.own[p.i]));return L.length===1?L[0]:null}
@@ -2515,7 +2536,10 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  // across the screen turn it by hand.
  const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1;for(const pd of pads)if(pd&&pd.dp){if(pd.dp[0])man-=1;if(pd.dp[1])man+=1}
  if(man){V3.yaw=wrapA(V3.yaw+man*.035);V3.yawT=V3.yaw}
- if(fol){const a=Math.atan2(fol.fx,-fol.fy);if(!atk&&!man&&fol.mv&&!fol.rope&&!fol.dodge&&Math.abs(wrapA(a-V3.yaw))<1.25)V3.yawT=a}else V3.yawT=0;
+ if(atk)V3.lastAtk=frame;
+ if(fol){const a=Math.atan2(fol.fx,-fol.fy),df=Math.abs(wrapA(a-V3.yaw)),calm=!atk&&frame-(V3.lastAtk??-999)>90&&frame-(fol.atkT??-999)>90;
+  if(fol.mv&&!fol.rope&&!fol.dodge&&!man){if(V3.wdir==null||Math.abs(wrapA(a-V3.wdir))>.5){V3.wdir=a;V3.walkT=0}V3.walkT++;
+   if(!atk&&(df<1.25||(calm&&V3.walkT>45)))V3.yawT=a}else{V3.walkT=0;V3.wdir=null}}else V3.yawT=0;
  V3.yaw=wrapA(V3.yaw+wrapA(V3.yawT-V3.yaw)*.03);
  const sy=Math.sin(V3.yaw),cy=Math.cos(V3.yaw),fw=[sy,-cy],rt=[cy,sy];
  const fxp=fol?fol.x:(cam.fx??cam.x+VW/2),fzp=fol?fol.y:(cam.fy??cam.y+VH/2);
@@ -2576,7 +2600,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  g3up(V3.tDyn,dyc);if(lightNow){g3up(V3.tDk,lmc);g3up(V3.tTn,tnc)}g3up(V3.tAtl,atc);if(!V3.signUp){g3up(V3.tSign,sgc);V3.signUp=1}
  gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
- const W=V3.W;gl.useProgram(W.p);gl.uniformMatrix4fv(W.U.uM,false,M);gl.uniform4f(W.U.uR,rx0,rz0,1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uE,RW/V3.cw,RH/V3.ch);gl.uniform4f(W.U.uRL,V3.lr[0],V3.lr[1],1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);gl.uniform4f(W.U.uSil,0,0,0,0);
+ const W=V3.W;gl.useProgram(W.p);gl.uniform1f(W.U.uPass,0);gl.uniformMatrix4fv(W.U.uM,false,M);gl.uniform4f(W.U.uR,rx0,rz0,1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uE,RW/V3.cw,RH/V3.ch);gl.uniform4f(W.U.uRL,V3.lr[0],V3.lr[1],1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);gl.uniform4f(W.U.uSil,0,0,0,0);
  gl.uniform1i(W.U.uTex,0);gl.uniform1i(W.U.uDk,1);gl.uniform1i(W.U.uTn,2);gl.uniform1i(W.U.uDy,3);gl.uniform2f(W.U.uYaw,sy,cy);
  {const hp=new Float32Array(16);let j=0;for(const e of players)if(e.alive&&!e.inExit&&j<4&&inR(e.x,e.y,0)){hp[j*4]=e.x;hp[j*4+1]=e.y;hp[j*4+2]=1;j++}gl.uniform4fv(W.U.uH,hp);gl.uniform2f(W.U.uCut,7,1/Math.tan(p))}
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,V3.tDk);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,V3.tTn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,V3.tDyn);gl.activeTexture(gl.TEXTURE0);
@@ -2585,7 +2609,15 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.drawArrays(gl.TRIANGLES,0,V3.nStat);
  gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,k),gl.STREAM_DRAW);attrs();
  gl.bindTexture(gl.TEXTURE_2D,V3.tSign);gl.drawArrays(gl.TRIANGLES,nB,36);
- g3drawModels(gl,M,ML,V3.lr,rt,fw);gl.useProgram(W.p);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs();
+ {// models: into the pixel buffer (with the world's depth so walls still hide them), then over the picture, then their depth
+  const Hv=2*D*tv,fh=Math.round(clamp(Hv*2.3,150,glc.height)),fwd=Math.round(fh*VW/VH),FB=V3.pix===false?null:g3fbo(gl,fwd,fh);
+  if(FB&&FB.ok){gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.viewport(0,0,FB.w,FB.h);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.useProgram(W.p);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.uniform1f(W.U.uPass,2);gl.colorMask(false,false,false,false);gl.disable(gl.BLEND);
+   gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.drawArrays(gl.TRIANGLES,0,V3.nStat);gl.colorMask(true,true,true,true);
+   g3drawModels(gl,M,ML,V3.lr,rt,fw);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
+   g3composite(gl,FB.t);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);g3drawModels(gl,M,ML,V3.lr,rt,fw,true)}
+  else g3drawModels(gl,M,ML,V3.lr,rt,fw);
+  gl.useProgram(W.p);gl.uniform1f(W.U.uPass,0);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs();gl.activeTexture(gl.TEXTURE0)}
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  gl.bindTexture(gl.TEXTURE_2D,V3.tAtl);if(AL.length)gl.drawArrays(gl.TRIANGLES,0,AL.length*6);
  // sparks, blood, embers, lightning and ropes
@@ -2605,6 +2637,9 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   gl.useProgram(W.p);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs();gl.depthMask(true)}
  // heroes hidden behind walls show through as an outline in their colour
 
+ {// walls standing between the camera and a hero, drawn last and see-through
+  gl.useProgram(W.p);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.uniform1f(W.U.uPass,1);gl.uniform4f(W.U.uSil,0,0,0,0);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.drawArrays(gl.TRIANGLES,0,V3.nStat);gl.depthMask(true);gl.uniform1f(W.U.uPass,0)}
  ctx.clearRect(0,0,VW,VH);glc.style.visibility='visible';
  const vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.38,VW/2,VH/2,Math.max(VW,VH)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
  g3bars();V3.dsh=dsh;drawOverlays(Math.round(cam.x),Math.round(cam.y));V3.dsh=0;return true}

@@ -84,6 +84,8 @@ h1 span{color:var(--ink)}
 .hcrow{display:grid;grid-template-columns:48px 1fr auto auto;gap:8px;align-items:center;margin:4px 0;width:100%}.hcrow .hcti{width:44px}.hcrow button{padding:4px 10px;border-radius:6px;background:var(--stone);border:2px solid var(--edge)}
 #hcList{width:100%}
 table.padtab{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:15px}table.padtab td{padding:2px 6px;border-top:1px solid #2b2038}table.padtab td:nth-child(2){opacity:.8}table.padtab button{min-height:30px;padding:2px 10px;font-size:13px}
+body.split #mini{display:none!important}
+#camBtn{display:none!important}
 #mini{display:none;position:static;width:100%;height:auto;aspect-ratio:4/3;background:#000;border:6px solid #2b2038;border-radius:10px;box-sizing:border-box}
 @media(min-width:1000px) and (min-aspect-ratio:5/4){
  body.playing .arena{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;align-items:start}
@@ -268,7 +270,7 @@ body.playing #iosTip:not(.show){display:none}
   <p class="lede">Choose one to four heroes and descend. Tap a hero once to play them yourself, twice to have the computer play them as your companion, and a third time to remove them. Health drains every second, so eat what you find, smash the monster generators, and grab keys for the locked doors. Each hero has their own keys on one keyboard, or plug in up to four gamepads. On a computer you can also use the mouse: hold the left button to walk toward the pointer, the right button (or Shift and click) to attack toward it, and the middle button for a potion.</p>
   <div class="cards" id="cards"></div>
    <div class="cupick" id="cuPick"></div>
-  <div class="go"><button id="startBtn" class="big" type="button">Enter the crypt</button><button id="contBtn" class="big alt" type="button" hidden>Continue</button><button id="cpuBtn" class="big alt" type="button">Add computer helpers</button><button id="hcBtn" class="big alt" type="button">Hero Creator</button><button id="armBtn" class="big alt" type="button">Armoury</button><button id="diffBtn" class="big alt" type="button" title="Easy, Normal or Hard. Online, the host's setting is used.">Difficulty: Normal</button><span class="sub" id="startSub">or press Enter · gamepad Start</span></div>
+  <div class="go"><button id="startBtn" class="big" type="button">Enter the crypt</button><button id="contBtn" class="big alt" type="button" hidden>Continue</button><button id="cpuBtn" class="big alt" type="button">Add computer helpers</button><button id="hcBtn" class="big alt" type="button">Hero Creator</button><button id="armBtn" class="big alt" type="button">Armoury</button><button id="diffBtn" class="big alt" type="button" title="Easy, Normal or Hard. Online, the host's setting is used.">Difficulty: Normal</button><button id="splitBtn" class="big alt" type="button" title="Two or more heroes played on this device each get their own part of the screen.">Split screen: Auto</button><span class="sub" id="startSub">or press Enter · gamepad Start</span></div>
   <section class="online" id="online">
    <h2>Play online</h2>
    <p class="ostat" id="onStat">Connecting…</p>
@@ -295,7 +297,7 @@ body.playing #iosTip:not(.show){display:none}
  </details>
  <details class="help" id="padSet">
   <summary>Game controllers</summary>
-  <p class="note">Xbox, PlayStation and most Bluetooth controllers work as soon as you press a button: stick or d-pad to move, A to attack, B to use a potion, LB to swap heroes, Start to pause. Controller 1 plays the Warrior, 2 the Valkyrie, 3 the Wizard and 4 the Elf. Other USB pads (for example the Speedlink Strike FX) use their own button numbers: choose Set up all and press each control when asked, or press Change next to any one control. Every control can be set, including aiming with the second stick, zoom and turning the 3D camera. The setup is saved on this device for that controller model.</p>
+  <p class="note">Xbox, PlayStation and most Bluetooth controllers work as soon as you press a button: stick or d-pad to move, A to attack, B to use a potion, LB to swap heroes, Start to pause. Controller 1 plays the Warrior, 2 the Valkyrie, 3 the Wizard and 4 the Elf. Other USB pads (for example the Speedlink Strike FX) use their own button numbers: choose Set up all and press each control when asked, or press Change next to any one control. Every control can be set, including zoom and turning the 3D camera. The setup is saved on this device for that controller model.</p>
   <ul class="games" id="padList"></ul>
   <p class="ostat" id="padMsg"></p>
   <div class="orow"><button id="padSkip" class="big alt" type="button" hidden>Skip this one</button><button id="padCancel" class="big alt" type="button" hidden>Cancel setup</button></div>
@@ -329,7 +331,7 @@ body.playing #iosTip:not(.show){display:none}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. The <b>Camera</b> button picks how it behaves. <b>Classic</b> (the usual) keeps a fixed angle, so the controls work exactly as in the flat view: up on the stick is up the screen and north on the map. <b>Adventure</b> works like most 3D games: the left stick walks relative to the camera, the right stick (or dragging a finger across the picture, or Z and X) turns the camera, the camera drifts gently behind you as you walk, and the map beside the 3D view turns with it. In both, aim with the second stick: a gamepad's right stick in Classic, or on a phone slide your thumb off the Attack button. Your hero stands still and attacks that way; tap Attack to strike straight ahead. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. It works like most 3D adventure games: the left stick walks relative to the camera, the right stick (or dragging a finger across the picture, or Z and X) turns the camera, the camera drifts gently behind you as you walk, and the map beside the 3D view turns with it. Hold Attack and your hero stands their ground and strikes the way the left stick points. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> goes in your weapons: select it with the weapon key, then walk into a wall to dig through (six walls, then it breaks; it also works as a heavy weapon for as long as you carry it). Found weapons are never switched to by themselves; select them the same way. Treasure, hoards and guardians give <b>gold</b> to spend in the <b>Armoury</b> on upgrades for every game; <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -834,6 +836,9 @@ let state='title',paused=false,level=0,frame=0,flashT=0,banner=null,gameOverPend
 let tiles,roomOf,gmap,items,gens,mons,shots,parts=[],theme,startRoom,exitIdx,deathWarned=false;
 const told={};
 const cam={x:0,y:0};
+let SPLIT=store.get('crypt-split','auto'),SV=null;const SVS={};
+const VS={on:false,x:0,y:0,s:1,gx:0,gy:0,gw:0,gh:0,i:0,slot:-1,kb:false,cl:0,ct:0,cw:1,ch:1};
+const V3K=['yaw','yawT','fx','fz','px','py','hd','hdI','manT','lastAtk','eye','cp','fol','ry','back','ar','fire','proj','F','dsh','lr','bk','bkS','bkT','tar'];
 /* twins: a second player who picks a hero that is taken plays the same hero in other colours, like Gauntlet II */
 function hueShift(hex,deg){const n=parseInt(hex.slice(1),16);let r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;
  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(d<.06)return hex;
@@ -1644,7 +1649,7 @@ function tryMove(e,nx,ny,isP){
  if(fly?boxHitF(nx,ny,e.r||5):boxHit(nx,ny,e.r||5))return false;
  if(!isP&&!fly){const t=tAt(nx,ny);if(t>=0){const v=tiles[t];if((v===4||v===8||v===13)&&tiles[tAt(e.x,e.y)]!==v)return false}}
  if(isP){
-  if(!e.ai&&!(ownView()&&NET.own[e.i])&&ACT.length>1&&ACT.includes(e)){const o0=outBy(e.x,cam.x+6,cam.x+VW-6)+outBy(e.y,cam.y+6,cam.y+VH-6),o1=outBy(nx,cam.x+6,cam.x+VW-6)+outBy(ny,cam.y+6,cam.y+VH-6);if(o1>0&&o1>=o0)return false}}
+  if(!SV&&!e.ai&&!(ownView()&&NET.own[e.i])&&ACT.length>1&&ACT.includes(e)){const o0=outBy(e.x,cam.x+6,cam.x+VW-6)+outBy(e.y,cam.y+6,cam.y+VH-6),o1=outBy(nx,cam.x+6,cam.x+VW-6)+outBy(ny,cam.y+6,cam.y+VH-6);if(o1>0&&o1>=o0)return false}}
  else if(crowd(mons,e,nx,ny)||crowd(players,e,nx,ny))return false;
  e.x=nx;e.y=ny;return true}
 function move(e,dx,dy,isP){if(tryMove(e,e.x+dx,e.y+dy,isP))return true;if((dx&&tryMove(e,e.x+dx,e.y,isP))||(dy&&tryMove(e,e.x,e.y+dy,isP)))return true;
@@ -1674,9 +1679,9 @@ const OVW=528,OVH=480;
 const ownView=()=>!!NET.ov&&NET.role!=='off'&&state==='play';
 function watchOf(i){const p=players[i];if(p.alive&&!p.inExit)return p;return players.find(q=>q.alive&&!q.inExit&&!q.ai)||players.find(q=>q.alive&&!q.inExit)||players.find(q=>q.alive)}
 function remoteBox(i){const f=watchOf(i);if(!f)return null;return[clamp(f.x-OVW/2,0,MW*T-OVW),clamp(f.y-OVH/2,0,MH*T-OVH),OVW,OVH]}
-function calcViews(){VIEWS=[[cam.x,cam.y,VW,VH]];if(NET.role==='host'&&NET.ov&&state==='play')for(let i=0;i<4;i++)if(NET.own[i]){const b=remoteBox(i);if(b)VIEWS.push(b)}}
+function calcViews(){VIEWS=SV?SV.map(v=>[v.cam.x,v.cam.y,v.W,v.H]):[[cam.x,cam.y,VW,VH]];if(NET.role==='host'&&NET.ov&&state==='play')for(let i=0;i<4;i++)if(NET.own[i]){const b=remoteBox(i);if(b)VIEWS.push(b)}}
 const active=(x,y,pad=0)=>{for(const v of VIEWS)if(x>v[0]-pad&&x<v[0]+v[2]+pad&&y>v[1]-pad&&y<v[1]+v[3]+pad)return true;return false};
-function viewOf(p){if(NET.role==='host'&&NET.ov&&NET.own[p.i]){const b=remoteBox(p.i);if(b)return b}return[cam.x,cam.y,VW,VH]}
+function viewOf(p){if(SV){const v=SV.find(v=>v.p===p);if(v)return[v.cam.x,v.cam.y,v.W,v.H]}if(NET.role==='host'&&NET.ov&&NET.own[p.i]){const b=remoteBox(p.i);if(b)return b}return[cam.x,cam.y,VW,VH]}
 const inView=(v,x,y)=>x>v[0]&&x<v[0]+v[2]&&y>v[1]&&y<v[1]+v[3];
 
 /* ---------- combat ---------- */
@@ -1799,7 +1804,7 @@ const GAMEKEYS=new Set(HEROES.flatMap(h=>Object.values(h.keys)));
 const touch={dx:0,dy:0,fire:false,magic:false,wsw:false,dg:false};
 /* mouse: hold left to walk toward the pointer, hold right to attack toward it, middle button (or wheel click) for a potion */
 const mouse={x:0,y:0,move:false,fire:false,magic:false,wswT:0};
-function mouseVec(slot){const p=players[slot];if(!p||!p.alive)return null;const r=cv.getBoundingClientRect();if(!r.width)return null;
+function mouseVec(slot){const p=players[slot];if(!p||!p.alive)return null;let r=cv.getBoundingClientRect();if(!r.width)return null;if(VS.on)r={left:r.left+r.width*VS.cl,top:r.top+r.height*VS.ct,width:r.width*VS.cw,height:r.height*VS.ch};
  if(V3.on&&V3.eye&&V3.cp){// 3D view: find where the pointer meets the floor and head that way
   const C=V3.cp,nx=((mouse.x-r.left)/r.width)*2-1,ny=1-((mouse.y-r.top)/r.height)*2,tv=Math.tan(C.fov/2),th=tv*VW/VH,pc=C.pitch,e=V3.eye,sy=Math.sin(V3.yaw),cy=Math.cos(V3.yaw);
   const lx=nx*th,ly=-Math.sin(pc)+Math.cos(pc)*ny*tv,lz=-Math.cos(pc)-Math.sin(pc)*ny*tv,d=[lx*cy-lz*sy,ly,lx*sy+lz*cy];let gx,gz;
@@ -1809,15 +1814,13 @@ function mouseVec(slot){const p=players[slot];if(!p||!p.alive)return null;const 
  return d<5*r.width/VW?null:[dx/d,dy/d]}
 function mouseIn(slot,o){if(!(mouse.move||mouse.fire||mouse.magic))return;const v=mouseVec(slot);if(v){o.dx=v[0];o.dy=v[1]}o.fire=o.fire||mouse.fire;o.magic=o.magic||mouse.magic}
 const pads=[],padPrev=[];
-function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);const pl=players[i];if(pl.ai)return aiInput(pl);return rawIn(pl.src,i)}
+function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);const pl=players[i];if(pl.ai)return aiInput(pl);if(SV){const v=SV.find(v=>v.p===pl);if(v)return withView(v,()=>rawIn(pl.src,i))}return rawIn(pl.src,i)}
 function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
  if(down.has(k.left))dx--;if(down.has(k.right))dx++;if(down.has(k.up))dy--;if(down.has(k.down))dy++;
  let fire=down.has(k.fire),magic=down.has(k.magic),wsw=down.has(k.wsw),dg=down.has(k.dg);
- let aim=null;for(let q=0;q<4;q++){const pd=pads[q];if(!pd||padTo[q]!==slot)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;wsw=wsw||pd.wsw;dg=dg||pd.dg;
-  if(pd.ax!==undefined&&!camStick3(slot)){const a=Math.hypot(pd.ax,pd.ay);if(a>.45){aim=rel3(slot,pd.ax/a,pd.ay/a);fire=true}}}
+ let aim=null;for(let q=0;q<4;q++){const pd=pads[q];if(!pd||padTo[q]!==slot)continue;const m=Math.hypot(pd.dx,pd.dy);if(m>.28){dx=pd.dx/m;dy=pd.dy/m}fire=fire||pd.fire;magic=magic||pd.magic;wsw=wsw||pd.wsw;dg=dg||pd.dg;}
  if(touchSlot===slot){const m=Math.hypot(touch.dx,touch.dy);if(m>.18){dx=touch.dx/m;dy=touch.dy/m}}
  let face=null;{const tk=tank3(slot,dx,dy,fire||(touchSlot===slot&&touch.fire)||!!(mouse&&mouse.fire&&touchSlot===slot));if(tk){dx=tk.dx;dy=tk.dy;face=tk.face}else [dx,dy]=rel3(slot,dx,dy,1,fire||(touchSlot===slot&&touch.fire))}
- if(touchSlot===slot&&(touch.ax||touch.ay)){aim=rel3(slot,touch.ax,touch.ay);fire=true}
  if(aim&&V3.cm==='drive'&&V3.fol&&V3.fol.i===slot)V3.hd=Math.atan2(aim[0],-aim[1]);
  if(touchSlot===slot){fire=fire||touch.fire;magic=magic||touch.magic;
   const o={dx,dy,fire,magic};mouseIn(slot,o);({dx,dy,fire,magic}=o);wsw=wsw||touch.wsw||frame<mouse.wswT;dg=dg||touch.dg||!!mouse.dg}
@@ -1841,7 +1844,7 @@ let mouseOn=false;
  cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!V3.on||state!=='play')return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(T.size===2){pd0=pinch();z0=V3.z}});
  cv.addEventListener('pointermove',e=>{const q=T.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x;q.x=e.clientX;q.y=e.clientY;
-  if(T.size>=2){const d=pinch();if(pd0>10){V3.z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{V3.yaw=wrapA(V3.yaw+dx*.008);V3.yawT=V3.yaw;V3.manT=frame;if(V3.hd!=null)V3.hd=wrapA(V3.hd+dx*.008)}});
+  if(T.size>=2){const d=pinch();if(pd0>10){V3.z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{const S=(SV&&(SV.find(v=>v.p.i===touchSlot)||{}).st||{}).v3||V3;S.yaw=wrapA(S.yaw+dx*.008);S.yawT=S.yaw;S.manT=frame;if(S.hd!=null)S.hd=wrapA(S.hd+dx*.008)}});
  for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(!T.delete(e.pointerId))return;if(T.size<2&&pd0){pd0=0;store.set(zKey(),V3.z.toFixed(2))}})}
 cv.addEventListener('mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault()});
 function mouseSync(e){mouse.x=e.clientX;mouse.y=e.clientY;const b=e.buttons|0;if(!b)mouseOn=false;if(!mouseOn){mouse.move=mouse.fire=mouse.magic=mouse.dg=false;return}
@@ -1859,7 +1862,7 @@ cv.addEventListener('auxclick',e=>e.preventDefault());
    report their own button numbers and often a single "hat" axis for the d-pad, so each controller can be set up:
    the game asks for each control in turn and remembers the answers for that controller model. */
 const DODGE_T=18,dodgeSafe=p=>p.dodge&&p.dodge.t<15;
-const PADCTL=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['aimU','Aim up'],['aimD','Aim down'],['aimL','Aim left'],['aimR','Aim right'],
+const PADCTL=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['aimL','Turn camera left, stick (3D)'],['aimR','Turn camera right, stick (3D)'],
  ['fire','Attack'],['magic','Potion'],['wsw','Switch weapon'],['dg','Dodge'],['view','2D / 3D view'],['swap','Swap hero'],['start','Pause / Start'],
  ['zin','Zoom in (3D)'],['zout','Zoom out (3D)'],['camL','Turn camera left (3D)'],['camR','Turn camera right (3D)']];
 /* what a standard-layout pad (Xbox, PlayStation…) does before it is customised; a binding can be a list of inputs */
@@ -1962,12 +1965,10 @@ const stT=e=>{for(const t of e.changedTouches)if(t.identifier===stid)return t;re
 stick.addEventListener('touchstart',e=>{e.preventDefault();if(stid!=null)return;const t=e.changedTouches[0];stid=t.identifier;startStick(t)},{passive:false});
 stick.addEventListener('touchmove',e=>{e.preventDefault();const t=stT(e);if(t)moveStick(t)},{passive:false});
 const stEnd=e=>{if(stT(e)){stid=null;stopStick()}};stick.addEventListener('touchend',stEnd);stick.addEventListener('touchcancel',stEnd);
-/* touch buttons. Each listens to pointer and to touch events, so they respond on every phone. Attack is also an aim stick:
-   tap or hold to attack the way you face, or slide your thumb off it in any direction to aim and attack that way
-   (in the 3D view "up" is straight ahead). */
+/* touch buttons. Each listens to pointer and to touch events, so they respond on every phone. tap or hold Attack to attack the way you face. */
 for(const [id,key] of [['bFire','fire'],['bMagic','magic'],['bWep','wsw'],['bDodge','dg']]){const b=$(id);let held=false,ox=0,oy=0;
  const down=(x,y)=>{ensureTouch();if(held)return;held=true;ox=x;oy=y;touch[key]=true;b.classList.add('dn');if(key==='fire'){touch.ax=touch.ay=0;if(state==='play'&&!players[touchSlot].alive)joinMid(touchSlot)}};
- const move=(x,y)=>{if(!held||key!=='fire')return;const dx=x-ox,dy=y-oy,m=Math.hypot(dx,dy);if(m>14){touch.ax=dx/m;touch.ay=dy/m;b.style.transform=`translate(${dx/m*10}px,${dy/m*10}px)`}else{touch.ax=touch.ay=0;b.style.transform=''}};
+ const move=(x,y)=>{return;const dx=x-ox,dy=y-oy,m=Math.hypot(dx,dy);if(m>14){touch.ax=dx/m;touch.ay=dy/m;b.style.transform=`translate(${dx/m*10}px,${dy/m*10}px)`}else{touch.ax=touch.ay=0;b.style.transform=''}};
  const up=()=>{held=false;touch[key]=false;if(key==='fire'){touch.ax=touch.ay=0;b.style.transform=''}b.classList.remove('dn')};
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}down(e.clientX,e.clientY)});
  b.addEventListener('pointermove',e=>move(e.clientX,e.clientY));b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
@@ -2289,7 +2290,7 @@ function drawWeapon(p,x,y){const h=p.swing&&p.swing.pick?{atk:'axe',reach:20,col
  ctx.globalAlpha=.4*(1-k);ctx.strokeStyle=h.atk==='axe'?'#ffffff':h.col;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,h.reach-4,a,a0);ctx.stroke();
  ctx.globalAlpha=.25*(1-k);ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,h.reach-7,a,a0);ctx.stroke();ctx.globalAlpha=1}
 const mini=$('mini'),mng=mini.getContext('2d');let miniT=0,miniOn=false;const moc=document.createElement('canvas');moc.width=mini.width;moc.height=mini.height;const mog=moc.getContext('2d');
-function render(){V3.dsh=0;V3.d3=false;V3.spr=false;
+function render(){V3.dsh=0;V3.d3=false;V3.spr=false;updateSplit();if(SV){renderSplit();return}
  if(V3.on&&state!=='title'&&tiles&&render3D()){V3.dsh=0;V3.d3=false;V3.spr=false;if(--miniT<=0){miniT=30;miniOn=getComputedStyle(mini).display!=='none'&&V3.q>=2}
   if(miniOn){const turn=V3.cm==='follow'&&V3.fol,o=ctx,pj=V3.proj;ctx=turn?mog:mng;V3.proj=null;try{render2D()}finally{ctx=o;V3.proj=pj}
    // in the adventure camera the flat map turns with the 3D camera, so "up" on the map is straight ahead in 3D
@@ -2297,7 +2298,7 @@ function render(){V3.dsh=0;V3.d3=false;V3.spr=false;
     mng.setTransform(1,0,0,1,0,0);mng.fillStyle='#000';mng.fillRect(0,0,W,H);mng.save();mng.beginPath();mng.arc(W/2,H/2,H/2-4,0,Math.PI*2);mng.clip();
     mng.translate(W/2,H/2);mng.rotate(-V3.yaw);mng.drawImage(moc,-hx,-hy);mng.restore()}}return}
  V3.proj=null;V3.lt=0;if(glc.style.visibility!=='hidden')glc.style.visibility='hidden';render2D()}
-function render2D(){ctx.setTransform(RS,0,0,RS,0,0);ctx.imageSmoothingEnabled=false;
+function render2D(){ctx.setTransform(RS*VS.s,0,0,RS*VS.s,VS.x*RS,VS.y*RS);if(dkc.width!==VW*RS||dkc.height!==VH*RS){dkc.width=VW*RS;dkc.height=VH*RS}ctx.imageSmoothingEnabled=false;
  ctx.fillStyle='#000';ctx.fillRect(0,0,VW,VH);if(state==='title'||!tiles)return;
  const cx=Math.round(cam.x),cy=Math.round(cam.y);ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);
  const ex=(exitIdx%MW)*T-cx,ey=((exitIdx/MW)|0)*T-cy;if(ex>-20&&ey>-20&&ex<VW&&ey<VH){ctx.strokeStyle=`rgba(255,210,59,${.45+.45*Math.sin(frame/8)})`;ctx.strokeRect(ex+.5,ey+.5,15,15)}
@@ -2350,7 +2351,7 @@ function drawEnt(e,x,y,cx,cy){const isP=!!e.h,fr=e.mv?1+((frame>>3)&1):0,dr=(dir
    const mim=SI(e.t+e.lvl)[dr][e.t==='death'?0:fr];DI(mim,x,y,bob);if(e.flash>0&&frame%2){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;DI(mim,x,y,bob);ctx.globalCompositeOperation='source-over'}ctx.globalAlpha=1}}
 function drawOverlays(cx,cy){drawBossBar();
  if(flashT>0){ctx.fillStyle=`rgba(255,255,255,${flashT/16})`;ctx.fillRect(0,0,VW,VH)}
- if(banner){ctx.font='8px "Press Start 2P",monospace';ctx.textAlign='center';let t=banner.t;while(ctx.measureText(t).width>VW-16&&t.length>4)t=t.slice(0,-1);
+ if(banner&&!VS.on){ctx.font='8px "Press Start 2P",monospace';ctx.textAlign='center';let t=banner.t;while(ctx.measureText(t).width>VW-16&&t.length>4)t=t.slice(0,-1);
   const w=ctx.measureText(t).width+12;const by=VH>VW?44:6;ctx.fillStyle='#000c';ctx.fillRect((VW-w)/2,by,w,16);ctx.fillStyle='#000';ctx.fillText(t,VW/2+1,by+12);ctx.fillStyle='#ffd23b';ctx.fillText(t,VW/2,by+11)}
  drawParty(cx,cy)}
 /* own view extras: the descent countdown, a beacon on the exit, and arrows at the screen edge toward teammates out of sight */
@@ -2837,7 +2838,7 @@ const G3Q=[{res:.8,dpr:1,ds:1,le:2,far:.7,bud:2,pts:180},{res:1,dpr:1,ds:1,le:2,
 V3.q=matchMedia('(pointer:coarse)').matches?1:3;V3.fc=0;
 function g3quality(){const now=performance.now();if(V3.lt&&now-V3.lt<250){const dt=now-V3.lt;V3.ema=V3.ema?V3.ema*.94+dt*.06:dt;
   if(now-(V3.qT||0)>2500){V3.qT=now;if(V3.ema>26&&V3.q>0){V3.q--;V3.qUp=now+9000}else if(V3.ema<15.5&&V3.q<3&&now>(V3.qUp||0))V3.q++}}V3.lt=now;return G3Q[V3.q]}
-V3.cm=({follow:'follow',drive:'follow'})[store.get('crypt-3dcam2','classic')]||'classic';const zKey=()=>'crypt-3dz2-'+V3.cm;V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
+V3.cm='follow';const zKey=()=>'crypt-3dz2-'+V3.cm;V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
 function g3cam(){const z=V3.z,tall=clamp(1-VW/VH,0,.5);return{pitch:(19+38*z+tall*24)*Math.PI/180,fov:2*Math.atan(Math.tan((56-10*z)*Math.PI/360)*(1-tall*.7)),zoom:.46+.78*z,aheadF:.55-.4*z,far:240+140*z}}
 const glc=document.createElement('canvas');glc.width=VW*RS;glc.height=VH*RS;glc.id='gl3';glc.style.visibility='hidden';cv.parentNode.insertBefore(glc,cv);
 const dyc=document.createElement('canvas'),dyg=dyc.getContext('2d');
@@ -3115,17 +3116,65 @@ function g3follow(){if(NET.role==='client'){const mi=NET.own.indexOf(NET.me);if(
  const L=players.filter(p=>p.alive&&!p.ai&&!p.inExit&&!(ownView()&&NET.own[p.i]));return L.length===1?L[0]:null}
 function g3size(Q){const w=Math.round(clamp((cv.clientWidth||VW*RS)*Math.min(devicePixelRatio||1,Q.dpr)*Q.res,400,1920)),h=Math.round(w*VH/VW);if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h}}
 let g3zoomT=0;
-function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS,0,0,RS,0,0);ctx.imageSmoothingEnabled=false;const Q=g3quality();g3size(Q);V3.fc++;
+function g3vp(gl){if(VS.on){gl.viewport(VS.gx,VS.gy,VS.gw,VS.gh);gl.enable(gl.SCISSOR_TEST);gl.scissor(VS.gx,VS.gy,VS.gw,VS.gh)}else{gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,glc.width,glc.height)}}
+/* ---------- split screen: two or more heroes played on this device each get their own part of the screen ----------
+   Each view follows its own hero with its own camera (and, in 3D, its own turn and zoom state); three heroes leave the
+   fourth corner for a map of the level. Online games keep one view per device. */
+function splitHumans(){if(SPLIT==='off'||NET.role!=='off'||state!=='play'||!tiles||!players)return null;const L=players.filter(p=>p.joined&&!p.ai);return L.length>=2?L:null}
+function splitTarget(p){if(p.alive&&!p.inExit)return p;if(p.inExit||!p.joined)return players.find(q=>q.alive&&!q.inExit&&!q.ai)||players.find(q=>q.alive&&!q.inExit)||p;return p}
+function updateSplit(){const L=splitHumans();document.body.classList.toggle('split',!!L);if(!L){SV=null;return}
+ const n=L.length,W0=VW,H0=VH;let cells;
+ if(n===2)cells=W0>=H0*.9?[[0,0,W0/2,H0],[W0/2,0,W0/2,H0]]:[[0,0,W0,H0/2],[0,H0/2,W0,H0/2]];
+ else{const w=W0/2,h=H0/2;cells=[[0,0,w,h],[w,0,w,h],[0,h,w,h],[w,h,w,h]]}
+ const s=n===2?.85:.72;let kbUsed=false;
+ SV=L.map((p,i)=>{const c=cells[i],st=SVS[p.i]||(SVS[p.i]={v3:null,cam:{x:0,y:0}}),W=Math.round(c[2]/s),H=Math.round(c[3]/s),t=splitTarget(p);
+  Object.assign(st.cam,{x:clamp(t.x-W/2,0,Math.max(0,MW*T-W)),y:clamp(t.y-H/2,0,Math.max(0,MH*T-H)),fx:t.x,fy:t.y});
+  const pad=[0,1,2,3].some(q=>pads[q]&&padTo[q]===p.i),kb=!pad&&!kbUsed;if(kb)kbUsed=true;
+  return{p,t,i,lx:c[0],ly:c[1],lw:c[2],lh:c[3],s:c[2]/W,W,H,cam:st.cam,st,kb}});
+ SV.over=n===3?cells[3]:null}
+function withView(v,fn){const sv={VW,VH,x:cam.x,y:cam.y,fx:cam.fx,fy:cam.fy},sk={};for(const k of V3K)sk[k]=V3[k];
+ if(!v.st.v3){const o={};for(const k of V3K)o[k]=V3[k];Object.assign(o,{fx:undefined,fz:undefined,px:undefined,py:undefined,hd:null,hdI:undefined,lr:null,ry:null,ar:null,bk:0,bkT:null,tar:null,fire:false,proj:null});v.st.v3=o}
+ for(const k of V3K)V3[k]=v.st.v3[k];V3.fol=v.t===v.p&&v.p.alive&&!v.p.inExit?v.p:null;
+ const gw=glc.width/sv.VW,gh=glc.height/sv.VH;
+ Object.assign(VS,{on:true,x:v.lx,y:v.ly,s:v.s,i:v.i,slot:v.p.i,kb:v.kb,gx:Math.round(v.lx*gw),gy:Math.round(glc.height-(v.ly+v.lh)*gh),gw:Math.round(v.lw*gw),gh:Math.round(v.lh*gh),cl:v.lx/sv.VW,ct:v.ly/sv.VH,cw:v.lw/sv.VW,ch:v.lh/sv.VH});
+ VW=v.W;VH=v.H;Object.assign(cam,v.cam);
+ try{return fn()}finally{for(const k of V3K)v.st.v3[k]=V3[k];for(const k of V3K)V3[k]=sk[k];VW=sv.VW;VH=sv.VH;cam.x=sv.x;cam.y=sv.y;cam.fx=sv.fx;cam.fy=sv.fy;Object.assign(VS,{on:false,x:0,y:0,s:1})}}
+function renderSplit(){let g3=false;
+ if(V3.on&&g3init()){g3=true;g3size(g3quality());const gl=V3.gl;gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+ for(const v of SV)withView(v,()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(v.lx*RS,v.ly*RS,v.lw*RS,v.lh*RS);ctx.clip();
+  try{let ok=false;if(g3){V3.lr=null;V3.dsh=0;V3.d3=false;V3.spr=false;ok=render3D()}if(!ok){V3.proj=null;render2D()}
+   // whose view this is: a strip in the hero's colour and their name
+   ctx.setTransform(RS,0,0,RS,v.lx*RS,v.ly*RS);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=v.p.h.col;ctx.fillRect(0,0,v.lw,1.5);
+   ctx.font='6px "Press Start 2P",monospace';ctx.textAlign='left';const nm=('P'+(v.p.i+1)+' '+pname(v.p)).toUpperCase().slice(0,18),tw=ctx.measureText(nm).width;
+   ctx.fillStyle='#000a';ctx.fillRect(2,3,tw+6,10);ctx.fillStyle=v.p.h.col;ctx.fillText(nm,5,11);
+   if(!v.p.alive&&v.p.joined&&!v.p.inExit){ctx.textAlign='center';ctx.font='8px "Press Start 2P",monospace';const m=v.p.rsp>0?'RETURNING IN '+Math.ceil(v.p.rsp/60):'PRESS FIRE TO REJOIN';ctx.fillStyle='#000c';ctx.fillRect(v.lw/2-ctx.measureText(m).width/2-6,v.lh/2-10,ctx.measureText(m).width+12,16);ctx.fillStyle='#ffd23b';ctx.fillText(m,v.lw/2,v.lh/2+2)}}
+  finally{ctx.restore()}});
+ if(g3){V3.gl.disable(V3.gl.SCISSOR_TEST);glc.style.visibility='visible'}else if(glc.style.visibility!=='hidden')glc.style.visibility='hidden';
+ V3.dsh=0;V3.d3=false;V3.spr=false;
+ ctx.setTransform(RS,0,0,RS,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ if(SV.over){const [ox,oy,ow,oh]=SV.over;ctx.fillStyle='#07050c';ctx.fillRect(ox,oy,ow,oh);const sc=Math.min((ow-8)/(MW*T),(oh-8)/(MH*T)),mw=MW*T*sc,mh=MH*T*sc,mx=ox+(ow-mw)/2,my=oy+(oh-mh)/2;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(mc,0,0,mc.width,mc.height,mx,my,mw,mh);ctx.imageSmoothingEnabled=false;
+  if(dark){ctx.fillStyle='rgba(3,2,8,.8)';for(let t=0;t<MW*MH;t++)if(dark[t])ctx.fillRect(mx+(t%MW)*T*sc,my+((t/MW)|0)*T*sc,T*sc+.3,T*sc+.3)}
+  if(frame%40<28){ctx.fillStyle='#ffd23b';ctx.fillRect(mx+((exitIdx%MW)*T+4)*sc,my+(((exitIdx/MW)|0)*T+4)*sc,Math.max(2,8*sc),Math.max(2,8*sc))}
+  for(const p of players)if(p.alive&&!p.inExit){ctx.fillStyle='#000';ctx.fillRect(mx+p.x*sc-2,my+p.y*sc-2,4,4);ctx.fillStyle=p.h.col;ctx.fillRect(mx+p.x*sc-1.5,my+p.y*sc-1.5,3,3)}
+  ctx.font='6px "Press Start 2P",monospace';ctx.textAlign='left';ctx.fillStyle='#ffd23b';ctx.fillText('LEVEL '+level,ox+4,oy+10)}
+ // the dividing lines
+ ctx.fillStyle='#000';const xs=new Set(),ys=new Set();for(const v of SV){if(v.lx>0)xs.add(v.lx);if(v.ly>0)ys.add(v.ly)}if(SV.over){if(SV.over[0]>0)xs.add(SV.over[0]);if(SV.over[1]>0)ys.add(SV.over[1])}
+ for(const x of xs){ctx.fillStyle='#000';ctx.fillRect(x-1,0,2,VH);ctx.fillStyle='#5a4a70';ctx.fillRect(x-.25,0,.5,VH)}for(const y of ys){ctx.fillStyle='#000';ctx.fillRect(0,y-1,VW,2);ctx.fillStyle='#5a4a70';ctx.fillRect(0,y-.25,VW,.5)}
+ if(banner){ctx.font='8px "Press Start 2P",monospace';ctx.textAlign='center';let t=banner.t;while(ctx.measureText(t).width>VW-16&&t.length>4)t=t.slice(0,-1);
+  const w=ctx.measureText(t).width+12,by=SV.length===2&&VW<VH*.9?VH/2-8:(SV.length>2?VH/2-8:22);ctx.fillStyle='#000c';ctx.fillRect((VW-w)/2,by,w,16);ctx.fillStyle='#000';ctx.fillText(t,VW/2+1,by+12);ctx.fillStyle='#ffd23b';ctx.fillText(t,VW/2,by+11)}}
+function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS*VS.s,0,0,RS*VS.s,VS.x*RS,VS.y*RS);ctx.imageSmoothingEnabled=false;const Q=g3quality();if(!VS.on)g3size(Q);V3.fc++;
  // zoom: - and = keys, the screen buttons, a gamepad's right stick
- {let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd){if(pd.zin)zv-=1;if(pd.zout)zv+=1}
+ if(!VS.on||VS.i===0){let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd){if(pd.zin)zv-=1;if(pd.zout)zv+=1}
   if(zv){V3.z=clamp(V3.z+zv*.012,0,1);if(++g3zoomT%20===0)store.set(zKey(),V3.z.toFixed(2))}}
  const C=g3cam();V3.cp=C;
  // turn with the followed hero while they walk (not when they walk back toward the camera)
- const fol=g3follow();V3.fol=fol;
+ const fol=VS.on?V3.fol:g3follow();V3.fol=fol;
  // the camera drifts round behind the hero only while they walk roughly forward; walking sideways or backwards strafes
  // and backs off without turning it, and it holds still while attacking. Z and X, a gamepad's right stick, or dragging
  // across the screen turn it by hand.
- const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1;for(const pd of pads)if(pd){if(pd.camL)man-=1;if(pd.camR)man+=1;if(V3.cm==='follow'&&Math.abs(pd.ax||0)>.25)man+=pd.ax*1.3}
+ const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(!VS.on||VS.kb){if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1}for(let q=0;q<4;q++){const pd=pads[q];if(!pd||(VS.on&&padTo[q]!==VS.slot))continue;if(pd.camL)man-=1;if(pd.camR)man+=1;if(V3.cm==='follow'&&Math.abs(pd.ax||0)>.25)man+=pd.ax*1.3}
  if(man){V3.yaw=wrapA(V3.yaw+man*.035);V3.yawT=V3.yaw;V3.manT=frame}
  let rate=.05;
  if(atk)V3.lastAtk=frame;
@@ -3153,7 +3202,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  const rx0=Math.floor(tx+x0-44),rz0=Math.floor(tz+z0-44),RW=Math.ceil(x1-x0+88),RH=Math.ceil(z1-z0+88);
  if(RW>V3.cw||RH>V3.ch||V3.ds!==Q.ds){V3.cw=Math.max(V3.cw,RW+32);V3.ch=Math.max(V3.ch,RH+32);V3.ds=Q.ds;dyc.width=V3.cw*Q.ds;dyc.height=V3.ch*Q.ds;if(lmc.width!==V3.cw||lmc.height!==V3.ch){lmc.width=tnc.width=V3.cw;lmc.height=tnc.height=V3.ch;V3.lr=null}}
  if(V3.dirty||V3.tv!==tiles){V3.dirty=false;V3.tv=tiles;g3up(V3.tMap,mc,V3.gl2);g3build()}
- const M=m4mul(m4persp(C.fov,asp,6,1600),m4look(eye,[tx,0,tz]));V3.F=(glc.height/2)/tv;
+ const M=m4mul(m4persp(C.fov,asp,6,1600),m4look(eye,[tx,0,tz]));V3.F=((VS.on?VS.gh:glc.height)/2)/tv;
  V3.proj=(x,y,h=0)=>{const w=M[3]*x+M[7]*h+M[11]*y+M[15];return[((M[0]*x+M[4]*h+M[8]*y+M[12])/w*.5+.5)*VW,(.5-(M[1]*x+M[5]*h+M[9]*y+M[13])/w*.5)*VH]};
  const inR=(x,y,pad=0)=>x>rx0-pad&&x<rx0+RW+pad&&y>rz0-pad&&y<rz0+RH+pad,o=ctx;
  V3.spr=false;V3.d3=true;
@@ -3197,7 +3246,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   quad([P(-hw,hh,-hd),P(-hw,hh,hd),P(-hw,-hh,hd),P(-hw,-hh,-hd)],ED,[ex,ez],G-.5);quad([P(hw,hh,hd),P(hw,hh,-hd),P(hw,-hh,-hd),P(hw,-hh,hd)],ED,[ex,ez],G-.5)}
  // upload this frame's layers
  g3up(V3.tDyn,dyc);if(lightNow){g3up(V3.tDk,lmc);g3up(V3.tTn,tnc)}g3up(V3.tAtl,atc);if(!V3.signUp){g3up(V3.tSign,sgc);V3.signUp=1}
- gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ g3vp(gl);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
  const W=V3.W;gl.useProgram(W.p);gl.uniform1f(W.U.uPass,0);gl.uniformMatrix4fv(W.U.uM,false,M);gl.uniform4f(W.U.uR,rx0,rz0,1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uE,RW/V3.cw,RH/V3.ch);gl.uniform4f(W.U.uRL,V3.lr[0],V3.lr[1],1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);gl.uniform4f(W.U.uSil,0,0,0,0);
  gl.uniform1i(W.U.uTex,0);gl.uniform1i(W.U.uDk,1);gl.uniform1i(W.U.uTn,2);gl.uniform1i(W.U.uDy,3);gl.uniform2f(W.U.uYaw,sy,cy);
@@ -3211,11 +3260,11 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,k),gl.STREAM_DRAW);attrs();
  gl.bindTexture(gl.TEXTURE_2D,V3.tSign);gl.drawArrays(gl.TRIANGLES,nB,36);
  {// models: into the pixel buffer (with the world's depth so walls still hide them), then over the picture, then their depth
-  const Hv=2*D*tv,fh=Math.round(clamp(Hv*2.3,150,glc.height)),fwd=Math.round(fh*VW/VH),FB=V3.pix===false?null:g3fbo(gl,fwd,fh);
-  if(FB&&FB.ok){gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.viewport(0,0,FB.w,FB.h);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const Hv=2*D*tv,fh=Math.round(clamp(Hv*2.3,150,VS.on?VS.gh:glc.height)),fwd=Math.round(fh*VW/VH),FB=V3.pix===false?null:g3fbo(gl,fwd,fh);
+  if(FB&&FB.ok){gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,FB.w,FB.h);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.useProgram(W.p);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.uniform1f(W.U.uPass,2);gl.colorMask(false,false,false,false);gl.disable(gl.BLEND);
    gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.drawArrays(gl.TRIANGLES,0,V3.nStat);gl.colorMask(true,true,true,true);
-   g3drawModels(gl,M,ML,V3.lr,rt,fw);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
+   g3drawModels(gl,M,ML,V3.lr,rt,fw);gl.bindFramebuffer(gl.FRAMEBUFFER,null);g3vp(gl);
    g3composite(gl,FB.t);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);g3drawModels(gl,M,ML,V3.lr,rt,fw,true)}
   else g3drawModels(gl,M,ML,V3.lr,rt,fw);
   gl.useProgram(W.p);gl.uniform1f(W.U.uPass,0);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);attrs();gl.activeTexture(gl.TEXTURE0)}
@@ -3248,7 +3297,7 @@ function set3D(on){if(on&&!g3init()){banner={t:'3D VIEW NEEDS WEBGL',n:120};on=f
  const b=$('v3Btn');if(b){b.textContent=on?'2D view':'3D view';b.setAttribute('aria-pressed',on?'true':'false')}for(const id of ['zIn','zOut','camBtn'])$(id).hidden=!on||$('v3Btn').hidden}
 function setCam(m){V3.cm=m;store.set('crypt-3dcam2',m);V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yawT=V3.yaw=0;$('camBtn').textContent=camLabel()}
 function camLabel(){return 'Camera: '+({follow:'Adventure',drive:'Adventure',classic:'Classic'})[V3.cm]}
-$('v3Btn').onclick=()=>{unlockAudio();set3D(!V3.on)};$('camBtn').onclick=()=>setCam(V3.cm==='classic'?'follow':'classic');$('camBtn').textContent=camLabel();
+$('v3Btn').onclick=()=>{unlockAudio();set3D(!V3.on)};$('camBtn').textContent=camLabel();
 for(const [id,dz] of [['zIn',-1],['zOut',1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();V3.zb=dz});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{V3.zb=0;store.set(zKey(),V3.z.toFixed(2))})}
 addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!GAMEKEYS.has('KeyV')&&!(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))&&state==='play')set3D(!V3.on);
  if((e.code==='Minus'||e.code==='Equal'||e.code==='NumpadAdd'||e.code==='NumpadSubtract')&&state==='play'&&V3.on)e.preventDefault()});
@@ -3259,6 +3308,7 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
  while(acc>=1000/60){if(NET.role==='client')clientFrame();else if(state==='play'&&!paused)step();acc-=1000/60}
  if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}
  render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
+{const b=$('splitBtn'),show=()=>{b.textContent='Split screen: '+(SPLIT==='off'?'Off':'Auto')};show();b.onclick=()=>{SPLIT=SPLIT==='off'?'auto':'off';store.set('crypt-split',SPLIT);show()}}
 {const b=$('diffBtn'),show=()=>{b.textContent='Difficulty: '+DF().n};show();b.onclick=()=>{DIFF={easy:'normal',normal:'hard',hard:'easy'}[DIFF];store.set('crypt-diff',DIFF);show()}}
 {const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),tip=$('iosTip');
  if(ios&&!navigator.standalone&&store.get('crypt-iostip','')!=='1'){tip.hidden=false;}$('iosTipX').onclick=()=>{tip.hidden=true;tip.classList.remove('show');store.set('crypt-iostip','1')}}

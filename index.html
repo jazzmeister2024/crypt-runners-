@@ -48,6 +48,7 @@ h1 span{color:var(--ink)}
 
 #hb canvas{position:static;inset:auto;transform:none;display:block;max-height:none}
 #hb{position:fixed;inset:0;z-index:49;background:#0b0710;overflow:auto;-webkit-overflow-scrolling:touch}#hb[hidden]{display:none}
+.hbacc{background:var(--stone);border:2px solid var(--edge);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:17px}.hbaf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.hbaf input{font:inherit;background:#0b0710;color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:3px 8px;min-width:12em}.hbacc button{padding:4px 10px;border-radius:6px;background:#2b2038;border:2px solid var(--edge)}
 #hb h3{font:400 11px "Press Start 2P",monospace;color:var(--dim);margin:16px 0 6px}
 .hbprof{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:18px}.hbprof select,.hbprof input{font:inherit;background:var(--stone);color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:3px 8px}.hbprof input{width:11em}.hbprof button{padding:4px 10px;border-radius:6px;background:var(--stone);border:2px solid var(--edge)}
 .hbslots{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:18px;margin:8px 0}.hbslots button{min-width:56px;min-height:38px;border-radius:6px;background:var(--stone);border:2px solid var(--edge);color:var(--c);font:400 12px "Press Start 2P",monospace}.hbslots button.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}.hbslots button:disabled{opacity:.4}
@@ -335,7 +336,12 @@ body.playing #iosTip:not(.show){display:none}
 </main>
 <div id="hb" hidden role="dialog" aria-label="Choose a hero"><div class="hcw">
  <div class="hchd"><h2>Choose a hero</h2><button id="hbX" class="big alt" type="button">Close</button></div>
- <div class="hbprof"><label>Profile <select id="hbProf"></select></label><input id="hbPN" maxlength="12" placeholder="New profile name" autocomplete="off"><button id="hbPAdd" type="button">Add profile</button></div>
+ <div class="hbacc" id="hbAcc" hidden>
+  <div id="hbAccOut"><b>Account:</b> sign in to keep your heroes online and use them on any device.
+   <div class="hbaf"><input id="hbEm" type="email" placeholder="Email" autocomplete="username"><input id="hbPw" type="password" placeholder="Password (6 or more)" autocomplete="current-password"><button id="hbIn" type="button">Sign in</button><button id="hbUp" type="button">Create account</button></div></div>
+  <div id="hbAccIn" hidden><b>Signed in</b> as <span id="hbWho"></span>. Your heroes are saved to your account. <button id="hbOutB" type="button">Sign out</button></div>
+ </div>
+ <div class="hbprof" id="hbProfRow"><label>Profile on this device <select id="hbProf"></select></label><input id="hbPN" maxlength="12" placeholder="New profile name" autocomplete="off"><button id="hbPAdd" type="button">Add profile</button></div>
  <p class="ostat" id="hbMsg"></p>
  <div class="hbslots" id="hbSlots"></div>
  <h3>Your heroes</h3><div class="hcg" id="hbMine"></div>
@@ -3053,9 +3059,40 @@ if(!PROFS.length){PROFS=['Player'];const old=store.get('crypt-heroes','');if(old
 let PROF=store.get('crypt-prof','');if(!PROFS.includes(PROF))PROF=PROFS[0];
 const loadProf=()=>{try{return JSON.parse(store.get('crypt-heroes:'+PROF,'[]')).filter(t=>cuDec(t))}catch(e){return[]}};
 let CUSAVE=loadProf();
-function setProf(n){PROF=n;store.set('crypt-prof',n);store.set('crypt-profs',JSON.stringify(PROFS));CUSAVE=loadProf()}
+/* ---------- accounts: heroes saved online (Supabase) ----------
+   Sign in with an email address and a password; heroes then follow you to any device. Uses Supabase's Auth and REST APIs
+   directly (no library). Each account's heroes are one row in the hero_saves table, which only that account can read or
+   change (row-level security). Fill in CLOUD from the Supabase project (Project Settings → API) to switch accounts on. */
+const CLOUD={url:'',key:''};try{const t=JSON.parse(store.get('crypt-cloud-test','null'));if(t&&!CLOUD.url)Object.assign(CLOUD,t)}catch(e){}
+const cloudOn=()=>!!(CLOUD.url&&CLOUD.key);
+let ACC=null;try{ACC=JSON.parse(store.get('crypt-acc','null'))}catch(e){ACC=null}
+const accSave=()=>store.set('crypt-acc',JSON.stringify(ACC));
+function jwtBody(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){return{}}}
+function accFrom(j){const b=jwtBody(j.access_token||'');return{at:j.access_token,rt:j.refresh_token,exp:Math.floor(Date.now()/1000)+(+j.expires_in||3600),uid:(j.user&&j.user.id)||b.sub,email:(j.user&&j.user.email)||b.email||''}}
+async function cloudReq(path,opt={},auth=true){
+ if(auth&&ACC&&ACC.exp<Date.now()/1000+60)await accRefresh();
+ const h={apikey:CLOUD.key,'Content-Type':'application/json',...(opt.headers||{})};if(auth&&ACC)h.Authorization='Bearer '+ACC.at;
+ return fetch(CLOUD.url.replace(/\/$/,'')+path,{...opt,headers:h})}
+async function accRefresh(){if(!ACC)return;try{const r=await fetch(CLOUD.url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:ACC.rt})});
+ if(r.ok){const j=await r.json();ACC=Object.assign(ACC,accFrom(j));accSave()}else if(r.status===400||r.status===401){accOut('Please sign in again.')}}catch(e){}}
+const authErr=j=>(j&&(j.msg||j.error_description||j.message||j.error))||'Something went wrong. Try again.';
+async function accIn(email,pw,create){if(!cloudOn())return 'Accounts are not switched on yet.';
+ try{const r=await cloudReq(create?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password:pw})},false),j=await r.json().catch(()=>({}));
+  if(!r.ok)return authErr(j);if(!j.access_token)return 'Account made. Check your email to confirm it, then sign in.';
+  ACC=accFrom(j);accSave();await accLoad(true);return ''}catch(e){return 'Could not reach the account server. Check your internet connection.'}}
+function accOut(msg){if(ACC&&cloudOn())cloudReq('/auth/v1/logout',{method:'POST'}).catch(()=>{});ACC=null;accSave();setProf(PROFS.includes(PROF)?PROF:PROFS[0]);if(!$('hb').hidden)hbDraw();if(msg)$('hbMsg').textContent=msg}
+// signed in: the account's heroes (cached on the device); the first time, heroes from this device's profile are added to it
+async function accLoad(merge){if(!ACC)return;const local=CUSAVE.slice();PROF='@'+ACC.uid;CUSAVE=loadProf();
+ try{const r=await cloudReq('/rest/v1/hero_saves?select=heroes&user_id=eq.'+encodeURIComponent(ACC.uid));if(r.ok){const a=await r.json();const h=a[0]&&Array.isArray(a[0].heroes)?a[0].heroes.filter(t=>cuDec(t)):[];CUSAVE=h}}catch(e){}
+ accLoad.n=0;if(merge){let n=0;for(const t of local)if(!CUSAVE.includes(t)&&CUSAVE.length<48){CUSAVE.push(t);n++}if(n)accPush();accLoad.n=n}
+ store.set('crypt-heroes:'+PROF,JSON.stringify(CUSAVE));if(!$('hb').hidden)hbDraw();if(!$('hc').hidden)hcList()}
+let accT=0;function accPush(){if(!ACC||!cloudOn())return;clearTimeout(accT);accT=setTimeout(async()=>{
+ try{const r=await cloudReq('/rest/v1/hero_saves',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:ACC.uid,heroes:CUSAVE,updated_at:new Date().toISOString()})});
+  if(!r.ok&&!$('hb').hidden)$('hbMsg').textContent='Could not save to your account just now; your heroes are kept on this device and will be sent next time.'}catch(e){}},600)}
+
+function setProf(n){if(ACC){$('hbMsg').textContent='Sign out to use the profiles on this device.';return}PROF=n;store.set('crypt-prof',n);store.set('crypt-profs',JSON.stringify(PROFS));CUSAVE=loadProf()}
 let CUSLOT=['','','',''];try{const a=JSON.parse(store.get('crypt-cuslot','[]'));if(Array.isArray(a))CUSLOT=[0,1,2,3].map(i=>typeof a[i]==='string'&&cuDec(a[i])?a[i]:'')}catch(e){}
-const saveCu=()=>{store.set('crypt-heroes:'+PROF,JSON.stringify(CUSAVE));store.set('crypt-profs',JSON.stringify(PROFS));store.set('crypt-prof',PROF);store.set('crypt-cuslot',JSON.stringify(CUSLOT))};
+const saveCu=()=>{store.set('crypt-heroes:'+PROF,JSON.stringify(CUSAVE));if(ACC&&PROF[0]==='@')accPush();store.set('crypt-profs',JSON.stringify(PROFS));store.set('crypt-prof',PROF);store.set('crypt-cuslot',JSON.stringify(CUSLOT))};
 function cuKey(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return 'cu_'+(h>>>0).toString(36)}
 function cuCol(s){const c=s.c.cl,n=parseInt(c.slice(1),16),l=((n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11)/255;return l<.3?shade(c,1.7):c}
 function cuHero(t,slot){const s=cuDec(t);if(!s)return null;const k=cuKey(t),W=WPN[s.wp],base=HEROES[W.base],st=s.st;
@@ -3117,8 +3154,8 @@ function hcDraw(){const cv=$('hcCv'),g=cv.getContext('2d'),s=HC.s;if(!s)return;c
  const G=traceModel(charModel(o,sw>=0?0:fr,sw),2.3,HC.ang/(Math.PI/4),52,62,54),c=gridCanvas(G,1,[26,54,12,3.6]);
  g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);const sc=Math.floor(Math.min(cv.width/c.width,cv.height/c.height)*2)/2;g.drawImage(c,(cv.width-c.width*sc)/2,(cv.height-c.height*sc)/2,c.width*sc,c.height*sc);
  const W=WPN[s.wp];$('hcSum').textContent=`${CUOPT.sp.find(x=>x[0]===s.sp)[1]} · ${W.n} · Armour ${s.st[0]} · Attack ${s.st[1]} · Magic ${s.st[2]} · Speed ${s.st[3]}`}
-function hcList(){const el=$('hcList');el.innerHTML='';if(!CUSAVE.length){el.innerHTML=`<p class="hcnote">Heroes you save go into ${PROF}'s profile and appear here.</p>`;return}
- const h=document.createElement('h3');h.textContent=PROF+"'s heroes";el.append(h);
+function hcList(){const el=$('hcList');el.innerHTML='';if(!CUSAVE.length){el.innerHTML=`<p class="hcnote">Heroes you save go into ${ACC?'your account':PROF+"'s profile"} and appear here.</p>`;return}
+ const h=document.createElement('h3');h.textContent=ACC?'Your account\'s heroes':PROF+"'s heroes";el.append(h);
  CUSAVE.forEach((t,j)=>{const s=cuDec(t),row=document.createElement('div');row.className='hcrow';const cv=hcThumb(s,true);cv.className='hcti';const n=document.createElement('span');n.textContent=s.name;
   const e=document.createElement('button');e.type='button';e.textContent='Edit';e.onclick=()=>{HC.s=cuDec(t);HC.edit=j;$('hcName').value=HC.s.name;hcPane();hcDraw();hcMsg('Editing '+s.name+'. Save to keep the changes.')};
   const d=document.createElement('button');d.type='button';d.textContent='Delete';d.onclick=()=>{if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Sure?';return}CUSAVE.splice(j,1);for(let i=0;i<4;i++)if(CUSLOT[i]===t){CUSLOT[i]='';if(NET.role!=='client'&&!NET.own[i])useCustom(i,'')}saveCu();if(HC.edit===j)HC.edit=-1;hcList();cuPickList()};
@@ -3127,7 +3164,7 @@ function hcMsg(t){$('hcMsg').textContent=t}
 function hcSave(){const s=HC.s;s.name=cleanNick($('hcName').value)||'Hero';$('hcName').value=s.name;const t=cuEnc(cuValid(s));
  if(HC.edit>=0&&CUSAVE[HC.edit]){const old=CUSAVE[HC.edit];CUSAVE[HC.edit]=t;for(let i=0;i<4;i++)if(CUSLOT[i]===old){CUSLOT[i]=t;if(NET.role!=='client'&&!NET.own[i])useCustom(i,t)}}
  else{if(CUSAVE.length>=24){hcMsg('You can keep up to 24 heroes. Delete one first.');return}CUSAVE.push(t);HC.edit=CUSAVE.length-1}
- saveCu();hcList();cuPickList();cuSendNet();hcMsg(`Saved ${s.name} to ${PROF}'s heroes. Tap + Add hero (or Change hero) to play them.`);tone(880,.08,'square',.05,1200)}
+ saveCu();hcList();cuPickList();cuSendNet();hcMsg(`Saved ${s.name} to ${ACC?'your account':PROF+"'s heroes"}. Tap + Add hero (or Change hero) to play them.`);tone(880,.08,'square',.05,1200)}
 function hcRandom(){const s=cuDefault(),pick=a=>a[rnd(a.length)];for(const f of CUF)s[f]=pick(CUOPT[f])[0];if(!WPN[s.wp].one)s.sh='none';
  const S=CUSP[s.sp];s.c.sk=S.sk;if(S.fc)s.fc=S.fc;if(S.hr)s.hr=S.hr;for(const k of CUC)if(k!=='sk')s.c[k]=pick(CUPAL[k]);
  let st=[1,1,1,1];for(let n=4;n<CUBUDGET;){const k=rnd(4);if(st[k]<5){st[k]++;n++}}s.st=st;s.name=HC.s.name;HC.s=s;hcPane();hcDraw()}
@@ -3151,13 +3188,13 @@ function hbClose(){$('hb').hidden=true}
 function hbProfUI(){const sel=$('hbProf');sel.innerHTML='';for(const n of PROFS){const o=document.createElement('option');o.value=n;o.textContent=n;sel.append(o)}sel.value=PROF}
 function hbTile(g,spec,label,sub,on,pick){const b=document.createElement('button');b.type='button';b.className='hct hbt'+(on?' on':'');const cv=spec?hcThumb(spec,false):document.createElement('canvas');cv.className='hcti';
  const n=document.createElement('span');n.textContent=label;const w=document.createElement('small');w.textContent=sub;b.append(cv,n,w);b.onclick=pick;g.append(b);return b}
-function hbDraw(){hbProfUI();const cl=NET.role==='client';
+function hbDraw(){hbProfUI();$('hbAcc').hidden=!cloudOn();$('hbAccOut').hidden=!!ACC;$('hbAccIn').hidden=!ACC;$('hbProfRow').hidden=!!ACC;if(ACC)$('hbWho').textContent=ACC.email;const cl=NET.role==='client';
  const sl=$('hbSlots');sl.innerHTML='';const lab=document.createElement('span');lab.textContent='Who plays it?';sl.append(lab);
  for(let i=0;i<4;i++){const b=document.createElement('button');b.type='button';b.textContent='P'+(i+1);b.style.setProperty('--c',HEROES[i].col);b.className=i===HB.slot?'on':'';
   const busy=NET.own[i]&&!cl?' (online)':'';b.title=players[i].h.name+busy;b.disabled=cl||!!NET.own[i];b.onclick=()=>{HB.slot=i;hbDraw()};sl.append(b)}
  const cur=CUSLOT[HB.slot]||'';
  const mine=$('hbMine');mine.innerHTML='';
- if(!CUSAVE.length){const p=document.createElement('p');p.className='hcnote';p.textContent=`No heroes in ${PROF}'s profile yet. Make one with Create a new hero.`;mine.append(p)}
+ if(!CUSAVE.length){const p=document.createElement('p');p.className='hcnote';p.textContent=ACC?'No heroes in your account yet. Make one with Create a new hero.':`No heroes in ${PROF}'s profile yet. Make one with Create a new hero.`;mine.append(p)}
  for(const t of CUSAVE){const s=cuDec(t);hbTile(mine,s,s.name,WPN[s.wp].n,cur===t,()=>hbUse(t))}
  const pre=$('hbPre');pre.innerHTML='';CUPRE.forEach((x,k)=>{const s=cuPreset(k),t=cuEnc(s);hbTile(pre,s,x[0],WPN[s.wp].n,cur===t,()=>hbUse(t))});
  const std=$('hbStd');std.innerHTML='';const h=HEROES[HB.slot];const b=hbTile(std,null,h.name,'standard',!cur,()=>hbUse(''));const im=IMG[h.id][4][0],c=b.querySelector('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0)}
@@ -3166,11 +3203,14 @@ function hbUse(t){const i=HB.slot;CUSLOT[i]=t;saveCu();
  useCustom(i,t);const p=players[i];
  if(!p.joined&&!NET.own[i]){if(state==='play')joinMid(i);else{p.joined=true;p.ai=false;p.src=i;if(lastPT==='touch')touchSlot=i}}
  refreshCards();cuPickList();if(state==='play')hud();hbClose();jingle(['C5','E5','G5','C6'],.06)}
-$('hbX').onclick=hbClose;$('hbNew').onclick=()=>{hbClose();hcOpen(null)};
+$('hbX').onclick=hbClose;
+{const go=async create=>{const em=$('hbEm').value.trim(),pw=$('hbPw').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('hbMsg').textContent='Type your email address.';return}if(pw.length<6){$('hbMsg').textContent='Passwords need at least 6 characters.';return}
+  $('hbMsg').textContent=create?'Making your account…':'Signing in…';const e=await accIn(em,pw,create);$('hbMsg').textContent=e||(create?'Account made and signed in. ':'Signed in. ')+(accLoad.n?accLoad.n+(accLoad.n>1?' heroes from this device were':' hero from this device was')+' added to your account.':'');if(!e){$('hbPw').value='';hbDraw()}};
+ $('hbIn').onclick=()=>go(false);$('hbUp').onclick=()=>go(true);$('hbOutB').onclick=()=>accOut('Signed out. Your heroes stay in your account.')}$('hbNew').onclick=()=>{hbClose();hcOpen(null)};
 $('hbProf').onchange=()=>{setProf($('hbProf').value);hbDraw();$('hbMsg').textContent='Now using '+PROF+"'s heroes."};
 $('hbPAdd').onclick=()=>{const n=cleanNick($('hbPN').value);if(!n){$('hbMsg').textContent='Type a name for the new profile first.';return}if(!PROFS.includes(n)){if(PROFS.length>=12){$('hbMsg').textContent='This device can keep up to 12 profiles.';return}PROFS.push(n)}setProf(n);$('hbPN').value='';hbDraw();$('hbMsg').textContent='Profile '+n+' ready. Heroes you save now go into it.'};
 {const add=document.createElement('button');add.type='button';add.className='card addc';add.innerHTML='<span class="plus">+</span><span class="nm">Add hero</span><span class="wp">Ready-made heroes or your own</span>';add.onclick=()=>{add.blur();hbOpen(-1)};cardsEl.append(add)}
-cuPickList();applyCustoms();
+cuPickList();applyCustoms();if(ACC&&cloudOn())accLoad(false);
 }
 </script>
 </body></html>

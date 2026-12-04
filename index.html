@@ -3063,7 +3063,7 @@ let CUSAVE=loadProf();
    Sign in with an email address and a password; heroes then follow you to any device. Uses Supabase's Auth and REST APIs
    directly (no library). Each account's heroes are one row in the hero_saves table, which only that account can read or
    change (row-level security). Fill in CLOUD from the Supabase project (Project Settings → API) to switch accounts on. */
-const CLOUD={url:'',key:''};try{const t=JSON.parse(store.get('crypt-cloud-test','null'));if(t&&!CLOUD.url)Object.assign(CLOUD,t)}catch(e){}
+const CLOUD={url:'https://xoejtopkdpeqanganxvf.supabase.co',key:'sb_publishable_KwZUeY8XBx7TTnCl4IFjiw_awddidYA'};try{const t=JSON.parse(store.get('crypt-cloud-test','null'));if(t&&!CLOUD.url)Object.assign(CLOUD,t)}catch(e){}
 const cloudOn=()=>!!(CLOUD.url&&CLOUD.key);
 let ACC=null;try{ACC=JSON.parse(store.get('crypt-acc','null'))}catch(e){ACC=null}
 const accSave=()=>store.set('crypt-acc',JSON.stringify(ACC));

@@ -45,6 +45,17 @@ h1 span{color:var(--ink)}
 .cupick{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin:10px 0 0}
 .cupick label{display:flex;align-items:center;gap:6px;font-size:16px}.cupick label span{font:400 10px "Press Start 2P",monospace;color:var(--c)}
 .cupick select{font:inherit;background:var(--stone);color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:3px 6px;max-width:44vw}
+
+#hb canvas{position:static;inset:auto;transform:none;display:block;max-height:none}
+#hb{position:fixed;inset:0;z-index:49;background:#0b0710;overflow:auto;-webkit-overflow-scrolling:touch}#hb[hidden]{display:none}
+#hb h3{font:400 11px "Press Start 2P",monospace;color:var(--dim);margin:16px 0 6px}
+.hbprof{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:18px}.hbprof select,.hbprof input{font:inherit;background:var(--stone);color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:3px 8px}.hbprof input{width:11em}.hbprof button{padding:4px 10px;border-radius:6px;background:var(--stone);border:2px solid var(--edge)}
+.hbslots{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:18px;margin:8px 0}.hbslots button{min-width:56px;min-height:38px;border-radius:6px;background:var(--stone);border:2px solid var(--edge);color:var(--c);font:400 12px "Press Start 2P",monospace}.hbslots button.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}.hbslots button:disabled{opacity:.4}
+.hbt small{font-size:13px;color:var(--dim)}.hbt .hcti{width:80px}
+.cuch{font-size:15px;padding:4px 10px;border-radius:6px;background:var(--stone);border:2px solid var(--edge);color:var(--c)}
+#cards{grid-template-columns:repeat(4,minmax(0,1fr)) 84px}
+.card.addc{border-style:dashed;align-content:center;--c:var(--gold)}.card.addc .plus{font:400 34px "Press Start 2P",monospace;color:var(--gold)}.card.addc .nm{font-size:10px}.card.addc .wp{font-size:14px;color:var(--dim)}
+@media (max-width:760px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card.addc{grid-column:1/-1;grid-template-columns:auto 1fr;justify-items:start;text-align:left}.card.addc .wp{grid-column:2}}
 #hc canvas{position:static;inset:auto;transform:none;display:block;max-height:none}
 #hc{position:fixed;inset:0;z-index:50;background:#0b0710;overflow:auto;-webkit-overflow-scrolling:touch}
 #hc[hidden]{display:none}
@@ -322,6 +333,16 @@ body.playing #iosTip:not(.show){display:none}
   </ul>
  </details>
 </main>
+<div id="hb" hidden role="dialog" aria-label="Choose a hero"><div class="hcw">
+ <div class="hchd"><h2>Choose a hero</h2><button id="hbX" class="big alt" type="button">Close</button></div>
+ <div class="hbprof"><label>Profile <select id="hbProf"></select></label><input id="hbPN" maxlength="12" placeholder="New profile name" autocomplete="off"><button id="hbPAdd" type="button">Add profile</button></div>
+ <p class="ostat" id="hbMsg"></p>
+ <div class="hbslots" id="hbSlots"></div>
+ <h3>Your heroes</h3><div class="hcg" id="hbMine"></div>
+ <div class="hcr"><button id="hbNew" class="big" type="button">Create a new hero</button></div>
+ <h3>Ready-made heroes</h3><div class="hcg" id="hbPre"></div>
+ <h3>Standard hero</h3><div class="hcg" id="hbStd"></div>
+</div></div>
 <div id="hc" hidden role="dialog" aria-label="Hero Creator"><div class="hcw">
  <div class="hchd"><h2>Hero Creator</h2><button id="hcX" class="big alt" type="button">Close</button></div>
  <div class="hcbody">
@@ -515,7 +536,7 @@ const CUOPT={
  hr:[['none','Bald'],['short','Short'],['long','Long'],['pony','Ponytail'],['mohawk','Mohawk'],['bun','Bun'],['wild','Wild']],
  fc:[['none','None'],['beard','Beard'],['longbeard','Long beard'],['moustache','Moustache'],['tusks','Tusks'],['fangs','Fangs']],
  ht:[['none','None'],['hood','Hood'],['helm','Helm'],['horned','Horned helm'],['wizard','Wizard hat'],['witch','Witch hat'],['crown','Crown'],['bandana','Bandana']],
- cl:[['tunic','Tunic'],['vest','Vest'],['robe','Robe'],['dress','Dress'],['rags','Rags']],
+ cl:[['tunic','Tunic'],['vest','Vest'],['robe','Robe'],['dress','Dress'],['rags','Rags'],['none','Underwear']],
  am:[['none','None'],['leather','Leather'],['chain','Chain mail'],['plate','Plate'],['bone','Bone']],
  cp:[['none','None'],['cape','Cape']],
  sh:[['none','None'],['round','Round shield'],['kite','Kite shield']],
@@ -538,10 +559,20 @@ const CUPAL={sk:['#f6d0b0','#f2b27a','#d8955e','#a86a3e','#7a4a2a','#4a2e1e','#8
 CUPAL.tr=CUPAL.cl;CUPAL.cp=CUPAL.cl;CUPAL.bt=['#3a1e0c','#6a4a2a','#8a5a2a','#1a1a22','#4a4a58','#2a4a2a','#5a1a2a','#c8a060'];
 const CUCN={sk:'Skin',hr:'Hair and beard',cl:'Clothes',tr:'Trousers and trim',mt:'Metal and magic',bt:'Boots and belt',cp:'Cape and hood'};
 const CUSTATS=['Armour','Attack','Magic','Speed'],CUBUDGET=13;
-function cuDefault(){return{name:'Hero',g:'m',sp:'human',hd:'round',bd:'average',ar:'average',lg:'average',ft:'boots',hr:'short',fc:'none',ht:'none',cl:'tunic',am:'leather',cp:'none',sh:'none',wp:'sword',
+// a new hero starts in underwear and bare feet, ready to be dressed
+function cuDressed(){return Object.assign(cuDefault(),{ft:'boots',cl:'tunic',am:'leather'})}
+function cuDefault(){return{name:'Hero',g:'m',sp:'human',hd:'round',bd:'average',ar:'average',lg:'average',ft:'bare',hr:'short',fc:'none',ht:'none',cl:'none',am:'none',cp:'none',sh:'none',wp:'sword',
  c:{sk:'#f2b27a',hr:'#4a2e14',cl:'#3a9bff',tr:'#2a4ab0',mt:'#c9cfe0',bt:'#6a4a2a',cp:'#5a1a2a'},st:[3,3,3,4]}}
 // ready-made starting points for familiar kinds of hero
-const CUPRE=[['Knight',{sp:'human',ht:'helm',hr:'short',cl:'tunic',am:'plate',sh:'kite',wp:'sword',cp:'cape',c:{cl:'#3a9bff',tr:'#4a4a58',mt:'#c9cfe0',cp:'#2a4ab0'},st:[5,3,1,4]}],
+const CUPRE=[['Goblin thief',{sp:'goblin',ht:'bandana',hr:'none',cl:'vest',am:'leather',wp:'dagger',bd:'slim',c:{cl:'#4a4a58',cp:'#e83a3a',tr:'#8a5a2a'},st:[2,3,2,5]}],
+ ['Zombie',{sp:'zombie',hr:'wild',cl:'rags',am:'none',ft:'bare',wp:'mace',c:{cl:'#4a4a58',hr:'#4a2e14',tr:'#5a3a1a'},st:[3,4,1,3]}],
+ ['Demon lord',{sp:'demon',ht:'crown',hr:'none',cl:'robe',am:'plate',cp:'cape',wp:'hammer',bd:'broad',ar:'strong',c:{cl:'#1a1a22',cp:'#5a1a2a',mt:'#3a3a46'},st:[4,5,2,2]}],
+ ['Elf druid',{sp:'elf',g:'f',ht:'hood',hr:'long',cl:'robe',am:'none',cp:'cape',wp:'staff',c:{cl:'#2a8a4a',cp:'#5a3a1a',hr:'#f0e090',mt:'#3fdc6e'},st:[2,2,5,4]}],
+ ['Battle priestess',{g:'f',sp:'human',ht:'helm',hr:'long',cl:'tunic',am:'chain',sh:'round',wp:'mace',c:{cl:'#f4f4f4',tr:'#ffd23b',mt:'#e0b030',hr:'#d8a040'},st:[4,3,3,3]}],
+ ['Lich',{sp:'undead',ht:'crown',hr:'none',fc:'none',cl:'robe',am:'bone',cp:'cape',wp:'staff',lg:'long',c:{cl:'#4a4a58',cp:'#1a1a22',mt:'#c070ff'},st:[2,3,5,3]}],
+ ['Amazon',{g:'f',sp:'human',hr:'pony',cl:'vest',am:'leather',wp:'spear',sh:'round',lg:'long',ar:'strong',c:{cl:'#c8a060',sk:'#a86a3e',hr:'#1a1208',tr:'#8a5a2a'},st:[3,3,2,5]}],
+ ['Pirate',{sp:'human',ht:'bandana',hr:'long',fc:'moustache',cl:'vest',am:'none',wp:'sword',ft:'boots',c:{cl:'#f4f4f4',cp:'#e83a3a',tr:'#1a1a22',hr:'#1a1208'},st:[2,4,2,5]}],
+ ['Knight',{sp:'human',ht:'helm',hr:'short',cl:'tunic',am:'plate',sh:'kite',wp:'sword',cp:'cape',c:{cl:'#3a9bff',tr:'#4a4a58',mt:'#c9cfe0',cp:'#2a4ab0'},st:[5,3,1,4]}],
  ['Barbarian',{sp:'human',ht:'horned',hr:'wild',fc:'beard',bd:'heavy',ar:'strong',cl:'vest',am:'leather',wp:'axe',cp:'none',sh:'none',c:{cl:'#8a5a2a',tr:'#5a1a2a',hr:'#c83020'},st:[3,5,1,4]}],
  ['Ranger',{sp:'elf',ht:'hood',hr:'long',cl:'tunic',am:'leather',wp:'bow',cp:'cape',sh:'none',bd:'slim',c:{cl:'#2a8a4a',tr:'#5a3a1a',cp:'#2a8a4a'},st:[2,3,3,5]}],
  ['Rogue',{sp:'human',ht:'bandana',hr:'pony',cl:'vest',am:'leather',wp:'dagger',cp:'none',sh:'none',bd:'slim',c:{cl:'#1a1a22',tr:'#4a4a58',cp:'#e83a3a'},st:[2,3,3,5]}],
@@ -553,6 +584,7 @@ const CUPRE=[['Knight',{sp:'human',ht:'helm',hr:'short',cl:'tunic',am:'plate',sh
  ['Orc brute',{sp:'orc',ht:'none',hr:'mohawk',fc:'tusks',cl:'rags',am:'bone',wp:'mace',bd:'heavy',ar:'strong',c:{cl:'#5a3a1a',hr:'#1a1208'},st:[3,5,1,4]}],
  ['Vampire',{sp:'vampire',ht:'none',hr:'short',fc:'fangs',cl:'tunic',am:'none',wp:'sword',cp:'cape',c:{cl:'#1a1a22',cp:'#5a1a2a',hr:'#1a1208',tr:'#5a1a2a'},st:[2,3,4,4]}],
  ['Skeleton',{sp:'skeleton',ht:'helm',hr:'none',fc:'none',cl:'rags',am:'none',wp:'sword',sh:'round',c:{cl:'#4a4a58',mt:'#8a8e9e'},st:[3,4,2,4]}]];
+function cuPreset(k){const [n,o]=CUPRE[k];const s=cuValid(cuApply(cuDressed(),o));s.name=n.length>12?n.split(' ')[0]:n;return s}
 function cuApply(s,o){const n=JSON.parse(JSON.stringify(s));for(const k in o){if(k==='c')Object.assign(n.c,o.c);else if(k==='st')n.st=o.st.slice();else n[k]=o[k]}return n}
 const CUHEX=/^#[0-9a-f]{6}$/;
 function cuValid(s){const d=cuDefault();if(!s||typeof s!=='object')return d;const o={name:cleanNick(s.name)||'Hero'};
@@ -565,7 +597,7 @@ function cuDec(t){if(typeof t!=='string'||t.length>200)return null;const a=t.spl
 function cuModel(o,fr,sw){const s=o.cu,S=CUSP[s.sp]||CUSP.human,c=s.c,{M,E,B,C}=mkModel(),st=fr===1?1:fr===2?-1:0,W=WPN[s.wp];
  const fem=s.g==='f',bone=!!S.bone,w=({slim:.9,average:1,broad:1.12,heavy:1.24}[s.bd]||1)*(S.wide||1)*(fem?.94:1),aw=({thin:.78,average:1,strong:1.28}[s.ar]||1)*(bone?.6:1),
   lf=({short:.8,average:1,long:1.16}[s.lg]||1)*(S.legK||1),legTop=5.9*lf,dz=legTop-5.9,skin=c.sk,cloth=c.cl,trim=c.tr,metal=c.mt,boots=c.bt,hair=c.hr;
- const legC=bone?skin:trim,skirt=s.cl==='robe'||s.cl==='dress';
+ const nude=s.cl==='none',legC=bone||nude?skin:trim,skirt=s.cl==='robe'||s.cl==='dress',tc=nude?skin:cloth;
  const foot=(k,ly)=>{const x=k*2.1*w;
   if(s.ft==='bare'){E(x,ly+.9,.7,1.3,2.2,.7,skin);for(const t of [-1,0,1])E(x+t*.55,ly+2.9,.6,.35,.35,.35,shade(skin,.9))}
   else if(s.ft==='armoured'){E(x,ly+.6,1.2,1.9*w,2.5,1.3,metal);E(x,ly+1,3.1,1.35*w,.7,1.6,shade(metal,1.1))}
@@ -574,15 +606,16 @@ function cuModel(o,fr,sw){const s=o.cu,S=CUSP[s.sp]||CUSP.human,c=s.c,{M,E,B,C}=
  // legs, or a long robe or dress over them
  if(skirt){const h=legTop+1.4,dr=s.cl==='dress';E(0,0,h/2+.4,(dr?4.9:4.4)*w,dr?4.1:3.6,h/2+.5,cloth);E(0,0,1,(dr?5.3:4.8)*w,dr?4.4:4,1,shade(cloth,.82));
   if(dr)E(0,0,legTop-.2,4.3*w,3.3,.5,trim);for(const k of [-1,1])foot(k,1.4+k*st*1.2)}
- else for(const k of [-1,1]){const ly=k*st*1.9,x=k*2.1*w,lw=bone?.55:1;E(x,ly,legTop*.56,1.5*w*lw,1.5*lw,legTop*.44,legC);E(x,ly+.4,legTop-.3,1.55*w,1.55,.5,shade(legC,.8));foot(k,ly)}
+ else for(const k of [-1,1]){const ly=k*st*1.9,x=k*2.1*w,lw=bone?.55:1;E(x,ly,legTop*.56,1.5*w*lw,1.5*lw,legTop*.44,legC);E(x,ly+.4,legTop-.3,1.55*w,1.55,.5,nude?trim:shade(legC,.8));if(nude)E(x,ly+.2,legTop-1.2,1.6*w,1.6,.9,trim);foot(k,ly)}
  // everything above the waist is built at the standard height and lifted by the extra leg length afterwards
- const i0=M.length,hz=14.6,armC=bone&&s.am==='none'&&s.cl==='rags'?skin:s.am==='plate'?metal:s.am==='chain'?'#9aa0ac':s.cl==='vest'?skin:cloth;
- E(0,0,8.9,(fem?3.7:4)*w,2.8,3.6,cloth);E(0,1.6,9.1,2.6*w,1.4,1.8,shade(cloth,1.08));
- if(fem){E(0,0,7,3.9*w,2.9,1.4,cloth);for(const k of [-1,1])E(k*1.4,2.1,10.2,1.35,1.1,1.2,cloth)}
+ const i0=M.length,hz=14.6,armC=bone&&s.am==='none'&&s.cl==='rags'?skin:s.am==='plate'?metal:s.am==='chain'?'#9aa0ac':s.cl==='vest'||nude?skin:cloth;
+ E(0,0,8.9,(fem?3.7:4)*w,2.8,3.6,tc);E(0,1.6,9.1,2.6*w,1.4,1.8,shade(tc,1.08));
+ if(fem){E(0,0,7,3.9*w,2.9,1.4,tc);for(const k of [-1,1])E(k*1.4,2.1,10.2,1.35,1.1,1.2,tc);if(nude)E(0,.4,10.1,3.8*w,2.75,1.1,trim)}
+ if(nude){E(0,0,6.2,4.05*w,2.85,1.1,trim);if(!fem&&!bone)E(0,2.4,9.4,2.2*w,.6,.25,shade(skin,.85))}
  if(s.cl==='vest')E(0,2.75,8.9,.6,.3,3.2,trim);
  if(s.cl==='rags')for(let k=0;k<6;k++)E(-3.4*w+k*1.36*w,1.4,5.5-(k%2)*.4,.75,.6,.9,shade(cloth,.78));
  if(s.cl==='robe'){E(0,2.8,8.6,.7,.3,3.4,trim);E(0,0,12.1,3.4*w,2.6,.6,trim)}
- E(0,0,6.7,4.1*w,2.9,.8,boots);E(0,2.9,6.7,.7,.25,.6,metal);
+ if(!nude){E(0,0,6.7,4.1*w,2.9,.8,boots);E(0,2.9,6.7,.7,.25,.6,metal)}
  if(s.am==='leather'){E(0,.2,9.6,4.15*w,2.95,2.6,shade(boots,1.1));C([-3.2*w,2.2,11.6],[3,2.6,7.4],.35,shade(boots,.7))}
  if(s.am==='chain'){E(0,0,8.8,4.2*w,3,3.8,'#9aa0ac');for(const z of [7.4,8.8,10.2])E(0,2.6,z,3.2*w,.6,.25,'#c0c6d2')}
  if(s.am==='plate'){E(0,.3,9.4,4.3*w,3.1,3.1,metal);E(0,2.6,9.4,2.6*w,.8,2.4,shade(metal,1.2));for(const k of [-1,1])E(k*4.6*w,0,11.3,2.1,2.1,1.5,metal)}
@@ -1586,7 +1619,7 @@ function rawIn(i,slot){const k=HEROES[i].keys;let dx=0,dy=0;
  return{dx:clamp(dx,-1,1),dy:clamp(dy,-1,1),fire,magic,wsw,dg,st,aim,face}}
 function onFire(i){unlockAudio();if(NET.role==='client'||(NET.role==='host'&&NET.own[i]))return;if(state==='play'&&players.some(q=>q.alive&&!q.ai&&q.src===i&&q.i!==i))return;if(state==='play'&&players[i].ai)return;if(state==='title')toggleJoin(i);else if(state==='play'&&!paused){const p=players[i];if(!p.alive)joinMid(i)}}
 function onStart(){unlockAudio();if(NET.role==='client')return;if(state==='title'||state==='over')startGame();else if(state==='play')togglePause()}
-addEventListener('keydown',e=>{if(GAMEKEYS.has(e.code)||e.code==='Enter'||(e.code==='Tab'&&state==='play'))e.preventDefault();if(e.repeat)return;down.add(e.code);
+addEventListener('keydown',e=>{if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;if(GAMEKEYS.has(e.code)||e.code==='Enter'||(e.code==='Tab'&&state==='play'))e.preventDefault();if(e.repeat)return;down.add(e.code);
  HEROES.forEach((h,i)=>{if(e.code===h.keys.fire)onFire(i)});
  if(e.code==='Enter'&&state!=='play')onStart();
  if(e.code==='Tab'&&state==='play'){e.preventDefault();swapNext()}
@@ -1748,7 +1781,7 @@ HEROES.forEach((h,i)=>{
  d.innerHTML='<span class="nm"></span><span class="lab"><i>Score</i><i>Health</i></span><span class="hp"></span><span class="sc"></span><span class="inv"></span>';
  d.addEventListener('click',()=>{d.blur();if(NET.role==='client'){netWant(i);return}if(NET.own[i])return;if(state==='play'&&players[i].ai&&players[i].alive){swapTo(i);return}if(state==='play'&&!players[i].alive){const me=!players[i].joined&&myHero();if(me){changeHero(me,i);return}if(lastPT==='touch')touchSlot=i;joinMid(i)}});hudEl.append(d)});
 function refreshCards(){const cl=NET.role==='client',mineS=cl?NET.own.indexOf(NET.me):-1,anyFree=[0,1,2,3].some(j=>!NET.own[j]&&!(players[j].joined&&!players[j].ai));
- [...cardsEl.children].forEach((c,i)=>{const p=players[i],o=NET.own[i],mine=cl&&(NET.want>=0?NET.want===i:(mineS>=0&&players[mineS].cls===i)),busy=players.some(q=>q.cls===i&&((q.joined&&!q.ai)||!!NET.own[q.i]));
+ [...cardsEl.children].slice(0,4).forEach((c,i)=>{const p=players[i],o=NET.own[i],mine=cl&&(NET.want>=0?NET.want===i:(mineS>=0&&players[mineS].cls===i)),busy=players.some(q=>q.cls===i&&((q.joined&&!q.ai)||!!NET.own[q.i]));
  c.classList.toggle('on',p.joined||mine);c.classList.toggle('taken',cl&&!mine&&busy&&!anyFree);
  c.querySelector('.chip').textContent=cl?(mine?(mineS===i?'You':'You · new colours'):(busy?(anyFree&&mineS<0?'Taken · tap to play in new colours':'Taken'):(p.ai?'Computer · tap to take over':'Tap to play'))):
   (o?'Online player'+(p.cls!==i?' · '+HEROES[p.cls].name+' in new colours':''):(p.joined?(p.ai?'Computer':(touchSlot===i?'You · touch':'You')):`Press ${HEROES[i].fk} or tap`));
@@ -3014,9 +3047,15 @@ window.__crypt={SFX,hurt,get banner(){return banner},g3h(){const o={};for(const 
    Saved heroes live on this device (crypt-heroes). Each player slot can play one of them in place of its standard hero
    (crypt-cuslot); the slot keeps its own keys and controller. Online, a joiner sends their hero in its compact text form and
    the host passes everyone's heroes on to all players. */
-let CUSAVE=[];try{CUSAVE=JSON.parse(store.get('crypt-heroes','[]')).filter(t=>cuDec(t))}catch(e){CUSAVE=[]}
+/* profiles: several people can share this device, each with their own saved heroes (crypt-heroes:<profile>) */
+let PROFS=[];try{PROFS=JSON.parse(store.get('crypt-profs','[]')).filter(n=>typeof n==='string'&&cleanNick(n))}catch(e){PROFS=[]}
+if(!PROFS.length){PROFS=['Player'];const old=store.get('crypt-heroes','');if(old)store.set('crypt-heroes:Player',old)}
+let PROF=store.get('crypt-prof','');if(!PROFS.includes(PROF))PROF=PROFS[0];
+const loadProf=()=>{try{return JSON.parse(store.get('crypt-heroes:'+PROF,'[]')).filter(t=>cuDec(t))}catch(e){return[]}};
+let CUSAVE=loadProf();
+function setProf(n){PROF=n;store.set('crypt-prof',n);store.set('crypt-profs',JSON.stringify(PROFS));CUSAVE=loadProf()}
 let CUSLOT=['','','',''];try{const a=JSON.parse(store.get('crypt-cuslot','[]'));if(Array.isArray(a))CUSLOT=[0,1,2,3].map(i=>typeof a[i]==='string'&&cuDec(a[i])?a[i]:'')}catch(e){}
-const saveCu=()=>{store.set('crypt-heroes',JSON.stringify(CUSAVE));store.set('crypt-cuslot',JSON.stringify(CUSLOT))};
+const saveCu=()=>{store.set('crypt-heroes:'+PROF,JSON.stringify(CUSAVE));store.set('crypt-profs',JSON.stringify(PROFS));store.set('crypt-prof',PROF);store.set('crypt-cuslot',JSON.stringify(CUSLOT))};
 function cuKey(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return 'cu_'+(h>>>0).toString(36)}
 function cuCol(s){const c=s.c.cl,n=parseInt(c.slice(1),16),l=((n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11)/255;return l<.3?shade(c,1.7):c}
 function cuHero(t,slot){const s=cuDec(t);if(!s)return null;const k=cuKey(t),W=WPN[s.wp],base=HEROES[W.base],st=s.st;
@@ -3034,15 +3073,9 @@ function paintCard(i){const c=cardsEl.children[i];if(!c)return;const h=players[i
  c.querySelector('.nm').textContent=h.name;c.querySelector('.wp').textContent=h.wp;
  c.querySelector('.stats').innerHTML=['Armor','Attack','Magic','Speed'].map((l,k)=>`<div><span>${l}</span>${pip(h.st[k])}</div>`).join('');
  const d=hudEl.children[i];if(d)d.style.setProperty('--c',h.col)}
-// the picker under the hero cards: which hero each slot plays
+// under the cards: a "Change hero" button per player; the + card and these open the hero browser
 function cuPickList(){const el=$('cuPick');if(!el)return;el.innerHTML='';
- for(let i=0;i<4;i++){const lab=document.createElement('label');lab.style.setProperty('--c',HEROES[i].col);const sp=document.createElement('span');sp.textContent='P'+(i+1);
-  const sel=document.createElement('select');sel.setAttribute('aria-label','Hero for player '+(i+1));
-  const o0=document.createElement('option');o0.value='';o0.textContent=HEROES[i].name+' (standard)';sel.append(o0);
-  for(const t of CUSAVE){const s=cuDec(t),o=document.createElement('option');o.value=t;o.textContent=s.name+' · '+WPN[s.wp].n;sel.append(o)}
-  sel.value=CUSAVE.includes(CUSLOT[i])?CUSLOT[i]:'';
-  sel.onchange=()=>{CUSLOT[i]=sel.value;saveCu();if(NET.role==='client'){cuSendNet();return}if(state==='play'&&players[i].alive&&!NET.own[i]){useCustom(i,sel.value);hud()}else if(!NET.own[i])useCustom(i,sel.value)};
-  lab.append(sp,sel);el.append(lab)}}
+ for(let i=0;i<4;i++){const b=document.createElement('button');b.type='button';b.className='cuch';b.style.setProperty('--c',players[i].h.col);b.textContent='P'+(i+1)+' · change hero';b.onclick=()=>hbOpen(i);el.append(b)}}
 function cuMySlot(){const m=NET.own.indexOf(NET.me);return NET.want>=0?NET.want:m}
 function cuSendNet(){if(NET.role!=='client'||!NET.room)return;const k=cuMySlot();NET.room.presence({cu:k>=0?CUSLOT[k]||'':''}).catch(()=>{})}
 
@@ -3058,12 +3091,12 @@ function hcOpen(t,idx){HC.s=t?cuDec(t):cuDefault();HC.edit=idx??-1;$('hc').hidde
 function hcClose(){$('hc').hidden=true}
 function hcTabs(){const el=$('hcTabs');el.innerHTML='';for(const k of Object.keys(HCTABS)){const b=document.createElement('button');b.type='button';b.textContent=k;b.className=k===HC.tab?'on':'';b.onclick=()=>{HC.tab=k;hcTabs();hcPane()};el.append(b)}}
 function hcSet(f,v){HC.s[f]=v;if(f==='sp'){const S=CUSP[v];HC.s.c.sk=S.sk;if(S.fc)HC.s.fc=S.fc;else if(HC.s.fc==='tusks'||HC.s.fc==='fangs')HC.s.fc='none';if(S.hr)HC.s.hr=S.hr}
- if(f==='wp'&&!WPN[v].one)HC.s.sh='none';hcPane();hcDraw()}
+ if(f==='wp'&&!WPN[v].one)HC.s.sh='none';if(f==='sh'&&v!=='none'&&!WPN[HC.s.wp].one){HC.s.wp='sword';hcMsg('Shields need a one-handed weapon, so your hero now carries a sword. Change it on the Weapon tab.')}hcPane();hcDraw()}
 function hcPane(){const el=$('hcPane'),s=HC.s;el.innerHTML='';const tab=HC.tab;
  const grid=(title,items)=>{const h=document.createElement('h3');h.textContent=title;const g=document.createElement('div');g.className='hcg';el.append(h,g);return g};
  const tile=(g,label,on,make,click)=>{const b=document.createElement('button');b.type='button';b.className='hct'+(on?' on':'');const cv=make();cv.className='hcti';const sp=document.createElement('span');sp.textContent=label;b.append(cv,sp);b.onclick=click;g.append(b)};
  if(tab==='Presets'){const g=grid('Start from a kind of hero, then change anything');
-  for(const [n,o] of CUPRE)tile(g,n,false,()=>hcThumb(cuApply(cuDefault(),o),false),()=>{const nm=HC.s.name;HC.s=cuValid(cuApply(cuDefault(),o));HC.s.name=nm==='Hero'?n:nm;$('hcName').value=HC.s.name;hcPane();hcDraw()});return}
+  for(const [n,o] of CUPRE)tile(g,n,false,()=>hcThumb(cuApply(cuDressed(),o),false),()=>{const nm=HC.s.name;HC.s=cuValid(cuApply(cuDressed(),o));HC.s.name=nm==='Hero'?n:nm;$('hcName').value=HC.s.name;hcPane();hcDraw()});return}
  if(tab==='Colours'){for(const k of CUC){const h=document.createElement('h3');h.textContent=CUCN[k];const g=document.createElement('div');g.className='hcsw';
    for(const col of CUPAL[k]){const b=document.createElement('button');b.type='button';b.style.background=col;b.className=s.c[k]===col?'on':'';b.setAttribute('aria-label',CUCN[k]+' '+col);b.onclick=()=>{s.c[k]=col;hcPane();hcDraw()};g.append(b)}
    const inp=document.createElement('input');inp.type='color';inp.value=s.c[k];inp.title='Any colour';inp.oninput=()=>{s.c[k]=inp.value.toLowerCase();hcDraw()};inp.onchange=()=>hcPane();g.append(inp);el.append(h,g)}return}
@@ -3075,17 +3108,17 @@ function hcPane(){const el=$('hcPane'),s=HC.s;el.innerHTML='';const tab=HC.tab;
    const pl=document.createElement('button');pl.type='button';pl.textContent='+';pl.disabled=s.st[k]>=5||left<=0;pl.onclick=()=>{s.st[k]++;hcPane();hcDraw()};row.append(l,m,pp,pl);el.append(row)});
   const d=document.createElement('p');d.className='hcnote';const st=s.st;
   d.textContent=`${W.n}: damage ${(W.dmg*[.7,.85,1,1.15,1.3][st[1]-1]).toFixed(1)}, ${W.reach?'reach '+W.reach:'ranged'}, ${Math.round(600/W.rate)/10} attacks a second. Armour blocks ${Math.round([.05,.15,.3,.45,.55][st[0]-1]*100)}% of damage. Speed ${[1.05,1.15,1.25,1.4,1.6][st[3]-1]}. Magic powers up potions.`;el.append(d);return}
- for(const f of HCTABS[tab]){const g=grid(HCN[f]);let opts=CUOPT[f];if(f==='sh'&&!WPN[s.wp].one)opts=opts.slice(0,1);
-  for(const [v,n] of opts)tile(g,n,s[f]===v,()=>{const t=Object.assign({},s,{[f]:v,c:Object.assign({},s.c)});if(f==='sp'){const S=CUSP[v];t.c.sk=S.sk;if(S.fc)t.fc=S.fc;else if(t.fc==='tusks'||t.fc==='fangs')t.fc='none';if(S.hr)t.hr=S.hr}return hcThumb(t,HEADF.has(f))},()=>hcSet(f,v));
-  if(f==='sh'&&!WPN[s.wp].one){const p=document.createElement('p');p.className='hcnote';p.textContent='Shields go with one-handed weapons: sword, mace, spear or daggers.';el.append(p)}
+ for(const f of HCTABS[tab]){const g=grid(HCN[f]);let opts=CUOPT[f];
+  for(const [v,n] of opts)tile(g,n,s[f]===v,()=>{const t=Object.assign({},s,{[f]:v,c:Object.assign({},s.c)});if(f==='sh'&&v!=='none'&&!WPN[t.wp].one)t.wp='sword';if(f==='sp'){const S=CUSP[v];t.c.sk=S.sk;if(S.fc)t.fc=S.fc;else if(t.fc==='tusks'||t.fc==='fangs')t.fc='none';if(S.hr)t.hr=S.hr}return hcThumb(t,HEADF.has(f))},()=>hcSet(f,v));
+  if(f==='sh'){const p=document.createElement('p');p.className='hcnote';p.textContent='Shields go with one-handed weapons: sword, mace, spear or daggers.';el.append(p)}
   if(f==='wp'){const p=document.createElement('p');p.className='hcnote';p.textContent='Axe, war hammer and mace swing slow and hard; sword, spear and daggers are quicker; bow, staff and wand fight from a distance.';el.append(p)}}}
 function hcDraw(){const cv=$('hcCv'),g=cv.getContext('2d'),s=HC.s;if(!s)return;const o=cuLook(s),fam=WPN[s.wp].fam;
  const fr=HC.anim===1?1+((HC.t>>2)&1):0,sw=HC.anim===2?(HC.t>>2)%3:-1;
  const G=traceModel(charModel(o,sw>=0?0:fr,sw),2.3,HC.ang/(Math.PI/4),52,62,54),c=gridCanvas(G,1,[26,54,12,3.6]);
  g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);const sc=Math.floor(Math.min(cv.width/c.width,cv.height/c.height)*2)/2;g.drawImage(c,(cv.width-c.width*sc)/2,(cv.height-c.height*sc)/2,c.width*sc,c.height*sc);
  const W=WPN[s.wp];$('hcSum').textContent=`${CUOPT.sp.find(x=>x[0]===s.sp)[1]} · ${W.n} · Armour ${s.st[0]} · Attack ${s.st[1]} · Magic ${s.st[2]} · Speed ${s.st[3]}`}
-function hcList(){const el=$('hcList');el.innerHTML='';if(!CUSAVE.length){el.innerHTML='<p class="hcnote">Your saved heroes appear here. Pick one under the hero cards to play it.</p>';return}
- const h=document.createElement('h3');h.textContent='Your heroes';el.append(h);
+function hcList(){const el=$('hcList');el.innerHTML='';if(!CUSAVE.length){el.innerHTML=`<p class="hcnote">Heroes you save go into ${PROF}'s profile and appear here.</p>`;return}
+ const h=document.createElement('h3');h.textContent=PROF+"'s heroes";el.append(h);
  CUSAVE.forEach((t,j)=>{const s=cuDec(t),row=document.createElement('div');row.className='hcrow';const cv=hcThumb(s,true);cv.className='hcti';const n=document.createElement('span');n.textContent=s.name;
   const e=document.createElement('button');e.type='button';e.textContent='Edit';e.onclick=()=>{HC.s=cuDec(t);HC.edit=j;$('hcName').value=HC.s.name;hcPane();hcDraw();hcMsg('Editing '+s.name+'. Save to keep the changes.')};
   const d=document.createElement('button');d.type='button';d.textContent='Delete';d.onclick=()=>{if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Sure?';return}CUSAVE.splice(j,1);for(let i=0;i<4;i++)if(CUSLOT[i]===t){CUSLOT[i]='';if(NET.role!=='client'&&!NET.own[i])useCustom(i,'')}saveCu();if(HC.edit===j)HC.edit=-1;hcList();cuPickList()};
@@ -3094,7 +3127,7 @@ function hcMsg(t){$('hcMsg').textContent=t}
 function hcSave(){const s=HC.s;s.name=cleanNick($('hcName').value)||'Hero';$('hcName').value=s.name;const t=cuEnc(cuValid(s));
  if(HC.edit>=0&&CUSAVE[HC.edit]){const old=CUSAVE[HC.edit];CUSAVE[HC.edit]=t;for(let i=0;i<4;i++)if(CUSLOT[i]===old){CUSLOT[i]=t;if(NET.role!=='client'&&!NET.own[i])useCustom(i,t)}}
  else{if(CUSAVE.length>=24){hcMsg('You can keep up to 24 heroes. Delete one first.');return}CUSAVE.push(t);HC.edit=CUSAVE.length-1}
- saveCu();hcList();cuPickList();cuSendNet();hcMsg(`Saved ${s.name}. Choose them under the hero cards (P1 to P4) to play.`);tone(880,.08,'square',.05,1200)}
+ saveCu();hcList();cuPickList();cuSendNet();hcMsg(`Saved ${s.name} to ${PROF}'s heroes. Tap + Add hero (or Change hero) to play them.`);tone(880,.08,'square',.05,1200)}
 function hcRandom(){const s=cuDefault(),pick=a=>a[rnd(a.length)];for(const f of CUF)s[f]=pick(CUOPT[f])[0];if(!WPN[s.wp].one)s.sh='none';
  const S=CUSP[s.sp];s.c.sk=S.sk;if(S.fc)s.fc=S.fc;if(S.hr)s.hr=S.hr;for(const k of CUC)if(k!=='sk')s.c[k]=pick(CUPAL[k]);
  let st=[1,1,1,1];for(let n=4;n<CUBUDGET;){const k=rnd(4);if(st[k]<5){st[k]++;n++}}s.st=st;s.name=HC.s.name;HC.s=s;hcPane();hcDraw()}
@@ -3108,6 +3141,35 @@ function hcRandom(){const s=cuDefault(),pick=a=>a[rnd(a.length)];for(const f of 
  $('hcName').oninput=()=>{HC.s.name=cleanNick($('hcName').value)||'Hero'};
  $('hcBtn').onclick=()=>{unlockAudio();hcOpen(null)};
  setInterval(()=>{if($('hc').hidden||!HC.s)return;HC.t++;if(HC.spin&&!HC.drag)HC.ang+=.06;if(HC.anim||HC.spin)hcDraw()},90)}
+/* ---------- the hero browser: choose who each player plays ----------
+   Your own heroes (this profile only), ready-made heroes, and the slot's standard hero. Pick who plays at the top. */
+const HB={slot:0,sel:null};
+function hbOpen(slot){unlockAudio();if(NET.role==='client'){const m=cuMySlot();if(m<0){$('onStat').textContent='Tap a hero card first to choose your place, then pick your hero.';return}slot=m}
+ if(slot==null||slot<0){slot=players.findIndex((p,i)=>!p.joined&&!NET.own[i]);if(slot<0)slot=touchSlot>=0?touchSlot:0}
+ HB.slot=slot;$('hb').hidden=false;$('hbMsg').textContent='';hbDraw();if(state==='play'&&!paused&&NET.role!=='client')togglePause()}
+function hbClose(){$('hb').hidden=true}
+function hbProfUI(){const sel=$('hbProf');sel.innerHTML='';for(const n of PROFS){const o=document.createElement('option');o.value=n;o.textContent=n;sel.append(o)}sel.value=PROF}
+function hbTile(g,spec,label,sub,on,pick){const b=document.createElement('button');b.type='button';b.className='hct hbt'+(on?' on':'');const cv=spec?hcThumb(spec,false):document.createElement('canvas');cv.className='hcti';
+ const n=document.createElement('span');n.textContent=label;const w=document.createElement('small');w.textContent=sub;b.append(cv,n,w);b.onclick=pick;g.append(b);return b}
+function hbDraw(){hbProfUI();const cl=NET.role==='client';
+ const sl=$('hbSlots');sl.innerHTML='';const lab=document.createElement('span');lab.textContent='Who plays it?';sl.append(lab);
+ for(let i=0;i<4;i++){const b=document.createElement('button');b.type='button';b.textContent='P'+(i+1);b.style.setProperty('--c',HEROES[i].col);b.className=i===HB.slot?'on':'';
+  const busy=NET.own[i]&&!cl?' (online)':'';b.title=players[i].h.name+busy;b.disabled=cl||!!NET.own[i];b.onclick=()=>{HB.slot=i;hbDraw()};sl.append(b)}
+ const cur=CUSLOT[HB.slot]||'';
+ const mine=$('hbMine');mine.innerHTML='';
+ if(!CUSAVE.length){const p=document.createElement('p');p.className='hcnote';p.textContent=`No heroes in ${PROF}'s profile yet. Make one with Create a new hero.`;mine.append(p)}
+ for(const t of CUSAVE){const s=cuDec(t);hbTile(mine,s,s.name,WPN[s.wp].n,cur===t,()=>hbUse(t))}
+ const pre=$('hbPre');pre.innerHTML='';CUPRE.forEach((x,k)=>{const s=cuPreset(k),t=cuEnc(s);hbTile(pre,s,x[0],WPN[s.wp].n,cur===t,()=>hbUse(t))});
+ const std=$('hbStd');std.innerHTML='';const h=HEROES[HB.slot];const b=hbTile(std,null,h.name,'standard',!cur,()=>hbUse(''));const im=IMG[h.id][4][0],c=b.querySelector('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0)}
+function hbUse(t){const i=HB.slot;CUSLOT[i]=t;saveCu();
+ if(NET.role==='client'){cuSendNet();hbClose();return}
+ useCustom(i,t);const p=players[i];
+ if(!p.joined&&!NET.own[i]){if(state==='play')joinMid(i);else{p.joined=true;p.ai=false;p.src=i;if(lastPT==='touch')touchSlot=i}}
+ refreshCards();cuPickList();if(state==='play')hud();hbClose();jingle(['C5','E5','G5','C6'],.06)}
+$('hbX').onclick=hbClose;$('hbNew').onclick=()=>{hbClose();hcOpen(null)};
+$('hbProf').onchange=()=>{setProf($('hbProf').value);hbDraw();$('hbMsg').textContent='Now using '+PROF+"'s heroes."};
+$('hbPAdd').onclick=()=>{const n=cleanNick($('hbPN').value);if(!n){$('hbMsg').textContent='Type a name for the new profile first.';return}if(!PROFS.includes(n)){if(PROFS.length>=12){$('hbMsg').textContent='This device can keep up to 12 profiles.';return}PROFS.push(n)}setProf(n);$('hbPN').value='';hbDraw();$('hbMsg').textContent='Profile '+n+' ready. Heroes you save now go into it.'};
+{const add=document.createElement('button');add.type='button';add.className='card addc';add.innerHTML='<span class="plus">+</span><span class="nm">Add hero</span><span class="wp">Ready-made heroes or your own</span>';add.onclick=()=>{add.blur();hbOpen(-1)};cardsEl.append(add)}
 cuPickList();applyCustoms();
 }
 </script>

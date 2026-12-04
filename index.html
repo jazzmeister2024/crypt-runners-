@@ -369,6 +369,7 @@ body.playing #iosTip:not(.show){display:none}
   </div>
   <div class="hcl hcs">
    <label class="hcnm">Name <input id="hcName" maxlength="12" autocomplete="off"></label>
+   <div class="hcr"><button id="hcRec" type="button">● Record name</button><button id="hcPlay" type="button">▶ Hear name</button></div>
    <div class="hcr"><button id="hcSave" class="big" type="button">Save hero</button><button id="hcRand" class="big alt" type="button">Random</button><button id="hcNew" class="big alt" type="button">New</button></div>
    <p class="ostat" id="hcMsg"></p>
    <div id="hcList"></div>
@@ -794,7 +795,7 @@ const WKEYS=Object.keys(WEAPONS);
 let NAMES={};try{NAMES=JSON.parse(store.get('crypt-names','{}'))||{}}catch(e){NAMES={}}
 const cleanNick=n=>typeof n==='string'?n.replace(/[^\p{L}\p{N} '\-]/gu,'').trim().slice(0,12):'';
 const saveNames=()=>store.set('crypt-names',JSON.stringify(NAMES));
-const pname=p=>(p&&p.nick)||(p&&p.h&&p.h.name)||'Hero';
+const pname=p=>(p&&p.h&&p.h.cu&&p.h.name)||(p&&p.nick)||(p&&p.h&&p.h.name)||'Hero';
 const NICKS={};
 const HEROES=[
  {id:'warrior',name:'Warrior',col:'#ff4a4a',spd:1.1,atk:'axe',dmg:4,reach:23,rate:20,armor:.3,magic:2,st:[3,5,2,2],wp:'Double axe · hand to hand',keys:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',fire:'Space',magic:'KeyQ',wsw:'KeyE',dg:'KeyC'},kl:'WASD · Space attack · Q potion · E weapon · C dodge',fk:'Space'},
@@ -921,7 +922,10 @@ function voxChain(){if(vChain)return vChain;
 const VN={Warrior:'warrior',Valkyrie:'valkyrie',Wizard:'wizard',Elf:'elf'};
 const NAMEBUF={};
 function decName(b64){if(!ac)return null;try{const b=atob(b64),n=b.length,Rr=3,out=ac.createBuffer(1,n*Rr,24000),d=out.getChannelData(0);let prev=0;for(let i=0;i<n;i++){const v=(b.charCodeAt(i)-128)/128;for(let j=0;j<Rr;j++)d[i*Rr+j]=prev+(v-prev)*(j+1)/Rr;prev=v}return out}catch(e){return null}}
-function loadNameBufs(){for(const k in NAMES){const r=NAMES[k];if(r&&r.nick&&r.rec&&!NAMEBUF[r.nick]){const b=decName(r.rec);if(b)NAMEBUF[r.nick]=b}}}
+let HEROREC={};try{HEROREC=JSON.parse(store.get('crypt-herorec','{}'))||{}}catch(e){HEROREC={}}
+const CUFALL={};
+function loadNameBufs(){for(const k in NAMES){const r=NAMES[k];if(r&&r.nick&&r.rec&&!NAMEBUF[r.nick]){const b=decName(r.rec);if(b)NAMEBUF[r.nick]=b}}
+ for(const n in HEROREC)if(!NAMEBUF[n]&&typeof HEROREC[n]==='string'){const b=decName(HEROREC[n]);if(b)NAMEBUF[n]=b}}
 const VFIX={'The guardian is slain!':'slain','The exit key is yours!':'exitkey','The guardian holds the exit key':'holdskey','Welcome back, adventurers':'welcomeback',"Don't shoot the food!":'dontshoot','Beware! Death approaches':'beware','Use potions to destroy all monsters on screen':'potions','Keys open doors':'keys',
  'Destroy generators to stop the monsters':'generators','Onward, heroes!':'onward','Deeper into the crypt':'deeper','Well fought, adventurers':'wellfought','Game over':'gameover'};
 const VPAT=[[/^(.+), your life force is running out$/,'lifeforce'],[/^(.+) needs food, badly!$/,'needsfood'],[/^(.+) is about to die!$/,'abouttodie'],[/^(.+) shot the food!$/,'shotfood'],[/^(.+) has died$/,'hasdied']];
@@ -1002,8 +1006,15 @@ function deviceVoice(t,prio){if(!('speechSynthesis' in window))return;
  try{if(prio<2&&speechSynthesis.pending)return;if(prio>=3)speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.82;u.pitch=.5;speechSynthesis.speak(u)}catch(e){}}
 function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;
- if(voiceMode==='__arcade'){const q=toSeq(t);if(q&&playSeq(q,prio))return}
+ if(voiceMode==='__arcade'){const q=toSeq(t);if(q&&playSeq(q,prio))return;if(hybridSay(t,prio))return}
  deviceVoice(t,prio)}
+function sayName(n,prio,then){if(!('speechSynthesis' in window)){then&&then();return false}try{if(prio>=3)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(n);if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.9;u.pitch=.45;
+ let done=false;const go=()=>{if(done)return;done=true;then&&then()};u.onend=go;u.onerror=go;setTimeout(go,700+n.length*140);speechSynthesis.speak(u);return true}catch(e){then&&then();return false}}
+function hybridSay(t,prio){let m;if(!ok())return false;
+ for(const [re,id] of VPAT)if((m=re.exec(t))){const n=m[1];if(!('speechSynthesis' in window)){const c=CUFALL[n]&&VN[CUFALL[n]];return c?playSeq([c,id],prio):false}
+  return sayName(n,prio,()=>playSeq([id],Math.max(2,prio)))}
+ if((m=/^Welcome, (.+)$/.exec(t))&&'speechSynthesis' in window){if(!playSeq(['welcome'],prio))return false;setTimeout(()=>sayName(m[1],1),Math.max(0,(vEnd-ac.currentTime)*1000));return true}
+ return false}
 
 /* ---------- music: FM-style synth in the spirit of an 80s arcade sound chip ---------- */
 const NOTE=m=>440*Math.pow(2,(m-69)/12);
@@ -3211,7 +3222,7 @@ function cuHero(t,slot){const s=cuDec(t);if(!s)return null;const k=cuKey(t),W=WP
   keys:sl.keys,kl:sl.kl,fk:sl.fk,v:0,vk:'v_'+cuVoice(s)+Math.max(0,CUOPT.pi.findIndex(x=>x[0]===s.pi))})}
 function useCustom(i,t){const p=players[i];t=t||'';const h=t?cuHero(t,i):null;
  if(!h){if(p.cuStr){p.cuStr='';p.h=heroLook(p.cls,p.cls===i?0:((i-p.cls+4)%4))}paintCard(i);return}
- p.cuStr=t;p.h=h;NICKS[h.name]=HEROES[h.base].name;paintCard(i)}
+ p.cuStr=t;p.h=h;CUFALL[h.name]=HEROES[h.base].name;paintCard(i)}
 function applyCustoms(){if(NET.role==='client')return;for(let i=0;i<4;i++)if(!NET.own[i])useCustom(i,CUSLOT[i])}
 function paintCard(i){const c=cardsEl.children[i];if(!c)return;const h=players[i].h,pip=n=>'<span class="pips">'+[1,2,3,4,5].map(k=>`<i class="${k<=n?'f':''}"></i>`).join('')+'</span>';
  c.style.setProperty('--c',h.col);const im=IMG[h.img||h.id];if(im)c.querySelector('img').src=im[4][0].toDataURL();
@@ -3232,7 +3243,7 @@ const HEADF=new Set(['hd','hr','fc','ht']);
 function hcThumb(s,head){const o=cuLook(s),K=head?2.7:1.5,gw=head?22:26,gh=head?22:32,lf=({short:.8,average:1,long:1.16}[s.lg]||1)*((CUSP[s.sp]||{}).legK||1),
   hzs=(14.6+5.9*lf-5.9)*K*.62*((CUSP[s.sp]||{}).sc||1),gy=head?Math.round(8+hzs):29;
  const G=traceModel(charModel(o,0,-1),K,head?4:3.5,gw,gh,gy);return gridCanvas(G,1,head?null:[gw/2,gy,6,2])}
-function hcOpen(t,idx){HC.s=t?cuDec(t):cuDefault();HC.edit=idx??-1;$('hc').hidden=false;$('hcName').value=HC.s.name;hcTabs();hcPane();hcDraw();hcList();if(state==='play'&&!paused&&NET.role!=='client')togglePause()}
+function hcOpen(t,idx){HC.s=t?cuDec(t):cuDefault();HC.edit=idx??-1;$('hc').hidden=false;$('hcName').value=HC.s.name;hcRecUpd();hcTabs();hcPane();hcDraw();hcList();if(state==='play'&&!paused&&NET.role!=='client')togglePause()}
 function hcClose(){$('hc').hidden=true}
 function hcTabs(){const el=$('hcTabs');el.innerHTML='';for(const k of Object.keys(HCTABS)){const b=document.createElement('button');b.type='button';b.textContent=k;b.className=k===HC.tab?'on':'';b.onclick=()=>{HC.tab=k;hcTabs();hcPane()};el.append(b)}}
 function hcSet(f,v){HC.s[f]=v;if(f==='sp'){const S=CUSP[v];HC.s.c.sk=S.sk;if(S.fc)HC.s.fc=S.fc;else if(HC.s.fc==='tusks'||HC.s.fc==='fangs')HC.s.fc='none';if(S.hr)HC.s.hr=S.hr}
@@ -3272,6 +3283,7 @@ function hcList(){const el=$('hcList');el.innerHTML='';if(!CUSAVE.length){el.inn
   const e=document.createElement('button');e.type='button';e.textContent='Edit';e.onclick=()=>{HC.s=cuDec(t);HC.edit=j;$('hcName').value=HC.s.name;hcPane();hcDraw();hcMsg('Editing '+s.name+'. Save to keep the changes.')};
   const d=document.createElement('button');d.type='button';d.textContent='Delete';d.onclick=()=>{if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Sure?';return}CUSAVE.splice(j,1);for(let i=0;i<4;i++)if(CUSLOT[i]===t){CUSLOT[i]='';if(NET.role!=='client'&&!NET.own[i])useCustom(i,'')}saveCu();if(HC.edit===j)HC.edit=-1;hcList();cuPickList()};
   row.append(cv,n,e,d);el.append(row)})}
+function hcRecUpd(){const n=cleanNick($('hcName').value);$('hcRec').textContent=HEROREC[n]?'● Re-record name':'● Record name'}
 function hcMsg(t){$('hcMsg').textContent=t}
 function hcSave(){const s=HC.s;s.name=cleanNick($('hcName').value)||'Hero';$('hcName').value=s.name;const t=cuEnc(cuValid(s));
  if(HC.edit>=0&&CUSAVE[HC.edit]){const old=CUSAVE[HC.edit];CUSAVE[HC.edit]=t;for(let i=0;i<4;i++)if(CUSLOT[i]===old){CUSLOT[i]=t;if(NET.role!=='client'&&!NET.own[i])useCustom(i,t)}}
@@ -3287,7 +3299,12 @@ function hcRandom(){const s=cuDefault(),pick=a=>a[rnd(a.length)];for(const f of 
  $('hcAnim').onclick=()=>{HC.anim=(HC.anim+1)%3;$('hcAnim').textContent=['Standing','Walking','Attacking'][HC.anim]};
  $('hcSpin').onclick=()=>{HC.spin=!HC.spin;$('hcSpin').classList.toggle('on',HC.spin)};
  $('hcX').onclick=hcClose;$('hcSave').onclick=hcSave;$('hcRand').onclick=hcRandom;$('hcNew').onclick=()=>{HC.s=cuDefault();HC.edit=-1;$('hcName').value='Hero';hcPane();hcDraw();hcMsg('')};
- $('hcName').oninput=()=>{HC.s.name=cleanNick($('hcName').value)||'Hero'};
+ $('hcName').oninput=()=>{HC.s.name=cleanNick($('hcName').value)||'Hero';hcRecUpd()};
+ $('hcRec').onclick=async()=>{unlockAudio();const n=cleanNick($('hcName').value);if(!n||n==='Hero'){hcMsg('Type your hero\'s name first, then record it.');$('hcName').focus();return}
+  try{const b=await recordName(t=>{$('hcRec').textContent=t;$('hcRec').classList.add('on')});$('hcRec').classList.remove('on');if(!b){hcMsg("Didn't hear anything. Try again a little closer to the microphone.");hcRecUpd();return}
+   HEROREC[n]=b;try{store.set('crypt-herorec',JSON.stringify(HEROREC))}catch(e){}delete NAMEBUF[n];loadNameBufs();hcRecUpd();hcMsg('Recorded. The narrator will use it for '+n+'.');$('hcPlay').onclick()}
+  catch(e){$('hcRec').classList.remove('on');hcRecUpd();hcMsg('The microphone is not available here. Without a recording, your device says the name.')}};
+ $('hcPlay').onclick=()=>{unlockAudio();const n=cleanNick($('hcName').value)||'Hero';loadNameBufs();const t=n+' needs food, badly!';delete spoke[t];speak(t,3)};
  $('hcBtn').onclick=()=>{unlockAudio();hcOpen(null)};
  setInterval(()=>{if($('hc').hidden||!HC.s)return;HC.t++;if(HC.spin&&!HC.drag)HC.ang+=.06;if(HC.anim||HC.spin)hcDraw()},90)}
 /* ---------- the hero browser: choose who each player plays ----------

@@ -1771,7 +1771,7 @@ const WKIND={axe:'slash',hammer:'blunt',mace:'blunt',sword:'slash',spear:'pierce
 const SKIND={arrow:'pierce',xb:'pierce',pellet:'pierce',dart:'pierce',shard:'pierce',spell:'magic',bolt:'magic',ball:'blunt',rock:'blunt',bone:'blunt',fire:'fire',flame:'fire',venom:'pierce',web:'blunt'};
 const meleeKind=p=>p.swing&&p.swing.pick?'pierce':WKIND[p.h.wk||({warrior:'axe',valkyrie:'sword'})[p.h.id]]||'slash';
 function resOf(m,k){if(!k)return 1;const r=m.t==='boss'?BRES[(BOSSES[m.bt]||{}).k]:MON[m.t].res;return(r&&r[k])||1}
-let DN=[];
+let DN=[];const SEENI=new Set();
 function dmgNum(x,y,v,c,big){DN.push({x:x+(R()-.5)*6,y,v,c,big,t0:performance.now()});if(DN.length>40)DN.shift();netEv('d',Math.round(x),Math.round(y),v,c,big?1:0)}
 /* an enemy about to strike: a flashing red "!" over its head and a tightening ring at its feet */
 const telOf=m=>m.t==='boss'&&m.atk&&m.atk.wind?(m.atk.t<m.atk.wind?m.atk.t/m.atk.wind:0):(m.tel||0);
@@ -3097,18 +3097,24 @@ void main(){if(uSolid.a>0.0){gl_FragColor=uSolid;return;}vec3 c=sh(vC.rgb,uSh);
 function hazList(){if(V3.hzV!==tilesVer||V3.hzT!==tiles){V3.hzV=tilesVer;V3.hzT=tiles;V3.spk=[];V3.vnt=[];for(let t=0;t<MW*MH;t++){if(tiles[t]===5)V3.spk.push(t);else if(tiles[t]===13)V3.vnt.push(t)}}}
 function spikeModel(){const {M,E}=mkModel();for(const [a,b] of [[-3.5,-3.5],[2.5,-3.5],[-3.5,2.5],[2.5,2.5],[-.5,-.5]]){for(let k=0;k<6;k++){const u=k/6,r=1.25*(1-u)+.15;E(a,b,.4+k*1.05,r,r,.7,k>3?'#f4f6fa':k>1?'#c9cfe0':'#8a90a0')}}return M}
 function g3models(inR){const L=[],add=(key,make,x,z,o)=>L.push(Object.assign({key,make,x,z,f:[0,1],sc:1,lift:0,spin:0,sq:1,sh:1,a:1,fl:0},o));
+ // what the heroes have actually seen (in their line of sight, not too far): only those show through walls later
+ if(frame%4===0){if(SEENI.lv!==tiles){SEENI.clear();SEENI.lv=tiles}const H=players.filter(p=>p.alive&&!p.inExit&&!p.ai);
+  const sees=(x,y)=>H.some(p=>Math.abs(p.x-x)<150&&Math.abs(p.y-y)<150&&los(p,{x,y}));
+  for(const m of mons)if(!m.seen&&!m.dead&&sees(m.x,m.y))m.seen=1;for(const g of gens)if(!g.seen&&sees(g.x*T+8,g.y*T+8))g.seen=1;
+  for(const [ti] of items)if(!SEENI.has(ti)&&sees((ti%MW)*T+8,((ti/MW)|0)*T+8))SEENI.add(ti)}
+ const fx0=V3.fol?V3.fol.x:V3.fx,fz0=V3.fol?V3.fol.y:V3.fz,near=(x,z)=>Math.hypot(x-fx0,z-fz0)<96;
  hazList();for(const t of V3.spk){const X=(t%MW)*T+8,Z=((t/MW)|0)*T+8;if(!inR(X,Z,16))continue;const ph=(frame+(t*37)%150)%150;
   // spikes shoot up, stay, sink back; a moment before, their tips peek out as a warning
   const lift=ph<6?-8+ph/6*8:ph<39?0:ph<45?-(ph-39)/6*8:ph>135?-6.5+Math.sin(frame*.8+t)*.4:-9;if(lift<=-8.5)continue;add('spk',spikeModel,X,Z,{lift})}
  for(const [ti,t] of items){const X=(ti%MW)*T+8,Z=((ti/MW)|0)*T+9;if(!inR(X,Z,24))continue;const sp=SPIN3.has(t);
-  add('i:'+t,()=>STAND3.has(t)?standUp(itemModel(t)):itemModel(t),X,Z,{sil:[1,.82,.23,.4],sc:(t==='xkey'?1.05:1)*.9,spin:sp?frame*.03+ti:0,lift:sp?1.5+Math.sin(frame*.06+ti)*1.2:0,f:[0,1]})}
- for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;const l=clamp(Math.ceil(g.hp/3),1,3);add('g:'+g.type+l,()=>genModel(g.type,l),X,Z,{sil:[.75,.5,1,.4],fl:g.cd<18&&frame%4<2?.5:0})}
+  add('i:'+t,()=>STAND3.has(t)?standUp(itemModel(t)):itemModel(t),X,Z,{sil:SEENI.has(ti)&&near(X,Z)?[1,.82,.23,.4]:null,sc:(t==='xkey'?1.05:1)*.9,spin:sp?frame*.03+ti:0,lift:sp?1.5+Math.sin(frame*.06+ti)*1.2:0,f:[0,1]})}
+ for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;const l=clamp(Math.ceil(g.hp/3),1,3);add('g:'+g.type+l,()=>genModel(g.type,l),X,Z,{sil:g.seen&&near(X,Z)?[.75,.5,1,.4]:null,fl:g.cd<18&&frame%4<2?.5:0})}
  for(const m of mons){if(m.dead||!inR(m.x,m.y,m.r?60:20))continue;const f=Math.hypot(m.fx,m.fy)>.01?[m.fx/Math.hypot(m.fx,m.fy),m.fy/Math.hypot(m.fx,m.fy)]:[0,1];
   if(m.t==='boss'){const B=BOSSES[m.bt],k=B.k,a=m.atk,fr=m.mv||(a&&a.t<a.wind&&a.t%8<4)?(frame>>3)&1:0;
-   add('b:'+k+fr,()=>bossModel(k,fr),m.x,m.y,{f,sil:[1,.3,.25,.5],sc:BK[k]||1,sh:[1,.82,.7,1.15,.6][m.tier||0]||1,lift:B.fly?4+Math.sin(frame/12)*1.5:0,fl:m.flash>0&&frame%2?.6:0});continue}
+   add('b:'+k+fr,()=>bossModel(k,fr),m.x,m.y,{f,sil:m.seen&&Math.hypot(m.x-fx0,m.y-fz0)<96+(m.r||0)*2?[1,.3,.25,.5]:null,sc:BK[k]||1,sh:[1,.82,.7,1.15,.6][m.tier||0]||1,lift:B.fly?4+Math.sin(frame/12)*1.5:0,fl:m.flash>0&&frame%2?.6:0});continue}
   const o=LOOK[m.t];if(!o)continue;const fr=m.t==='death'?0:m.mv?1+((frame>>3)&1):0;
   const A=m.ma,Wd=MWIND[m.t]||12,lk=A&&A.t<Wd?A.t/Wd*2.5:0;
-  add('c:'+m.t+fr,()=>charModel(o,fr,-1),m.x-(A?A.vx*lk:0),m.y-(A?A.vy*lk:0),{f,fl:m.flash>0&&frame%2?.6:0,sil:[1,.35,.3,.38],sc:(o.small?.82:1)*1.08,sh:[0,1.18,1,.78][m.lvl]||1,lift:m.t==='ghost'?2+Math.sin((frame+m.x)/8):FLYERS.has(m.t)?3:0,a:m.inv?.14:m.t==='ghost'?.88:1})}
+  add('c:'+m.t+fr,()=>charModel(o,fr,-1),m.x-(A?A.vx*lk:0),m.y-(A?A.vy*lk:0),{f,fl:m.flash>0&&frame%2?.6:0,sil:m.seen&&near(m.x,m.y)?[1,.35,.3,.38]:null,sc:(o.small?.82:1)*1.08,sh:[0,1.18,1,.78][m.lvl]||1,lift:m.t==='ghost'?2+Math.sin((frame+m.x)/8):FLYERS.has(m.t)?3:0,a:m.inv?.14:m.t==='ghost'?.88:1})}
  for(const e of players){if(!e.alive||e.inExit||!inR(e.x,e.y,30))continue;const k=heroKey(e),o=LOOK[k];if(!o)continue;
   const fr=e.mv?1+((frame>>3)&1):0,sa=frame-(e.shotT??-99),hf=e.swing&&o.weapon?3+Math.min(2,Math.floor(e.swing.t/e.swing.dur*3)):((e.h.atk==='arrow'||e.h.atk==='spell')&&sa>=0&&sa<16)?(sa<6?3:4):fr;
   const op={f:[e.fx,e.fy],sc:(o.small?.82:1)*1.08,lift:(e.rz||0),hero:e,a:e.pw&&e.pw.cloak>0?.42:1,fl:e.flash>0&&frame%4<2?.75:0};

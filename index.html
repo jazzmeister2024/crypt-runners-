@@ -331,7 +331,7 @@ body.playing #iosTip:not(.show){display:none}
    <li><b>Realms</b>: after the first crypts you descend through the Flooded Caverns, the Burning Canyon, the Dragon's Hoard, the Crystal Deeps, the Sunken Temple and, deepest of all, the Astral Rift. Cross rivers on plank bridges; chasms are a long way down, so use the <b>rope swings</b> (walk onto the post) or the planks. <b>Portals</b> carry you across a level. <b>Fire vents</b> flare on a timer.</li>
    <li><b>Found weapons</b>: crossbow (three bolts at once), blunderbuss (a short-range blast), cannon (exploding shot), flamethrower (hold attack) and lightning (chains between monsters). Each has limited ammunition. Switch between them and your own weapon with E (Warrior), comma (Valkyrie), 6 (Wizard) or semicolon (Elf), the mouse wheel, the Weapon button or Y on a gamepad.</li>
     <li><b>Dodge roll</b>: a quick roll in the direction you are moving. Nothing can hurt you while you roll, you can roll over a narrow chasm, and you walk straight through monsters anyway so they can't pen you in. C (Warrior), right Shift (Valkyrie), 5 (Wizard), ' (Elf), the Dodge button, a mouse side button, or the left trigger on a gamepad.</li>
-    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. It works like most 3D adventure games: the left stick walks relative to the camera, the right stick (or dragging a finger across the picture, or Z and X) turns the camera, the camera drifts gently behind you as you walk, and the map beside the 3D view turns with it. Hold Attack and your hero stands their ground and strikes the way the left stick points. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
+    <li><b>3D view</b>: press V, the 3D view button at the top, View/Back on a gamepad (or the button you set up as "2D / 3D view") to switch your own screen between the flat view and 3D. It works like most 3D adventure games: the left stick walks relative to the camera, pushing up walks away from the camera, down turns your hero round to walk back toward it, and left and right walk that way across the screen. The right stick (or dragging a finger across the picture, or Z and X) turns the camera, and up and down on the right stick raise and lower it. The map beside the 3D view turns with the camera. Hold Attack and your hero stands their ground and strikes the way the left stick points. Zoom with - and = or the − and + buttons; turn the camera with Z and X, the d-pad, or by dragging across the picture (pinch to zoom on a phone). Turn a phone sideways for full screen.</li>
     <li><b>Difficulty</b>: choose Easy, Normal or Hard on the hero screen. Online, the host's choice is used.</li>
    <li><b>Treasures and charms</b>: a <b>pickaxe</b> goes in your weapons: select it with the weapon key, then walk into a wall to dig through (six walls, then it breaks; it also works as a heavy weapon for as long as you carry it). Found weapons are never switched to by themselves; select them the same way. Treasure, hoards and guardians give <b>gold</b> to spend in the <b>Armoury</b> on upgrades for every game; <b>boots of speed</b>, an <b>amulet of warding</b> (half damage), a <b>cloak of shadows</b> (monsters lose track of you) and a <b>potion of fury</b> (double damage) each last a while; an <b>elixir</b> restores 300 health; gem hoards are worth 500.</li>
    <li><b>New foes</b> appear deeper down: bats, slimes that split, skeleton archers, wraiths that drift through walls, and crystal golems.</li>
@@ -2874,13 +2874,9 @@ function tank3(slot,sx,sy,att){if(!(V3.on&&V3.cm==='drive'&&V3.fol&&V3.fol.i===s
  if(Math.abs(f)>.2)return{dx:hx,dy:hy,face:[hx,hy]}
  return{dx:0,dy:0,face:turn?[hx,hy]:null}}
 function rel3(slot,dx,dy,mv,fire){if(!(V3.on&&V3.fol&&V3.fol.i===slot&&state==='play'))return[dx,dy];
- // movement: while the stick is held its frame of reference follows the camera only gradually (about 2 radians a second),
- // so pushing sideways steers the hero round in a smooth curve; while attacking, or pulling back toward the camera, it holds
- // still, so the hero turns to face that way and stays facing it while the camera swings round behind. Let go: it lines up again.
- if(mv){if(!dx&&!dy){V3.ry=V3.yaw;V3.back=false;return[0,0]}if(V3.ry==null)V3.ry=V3.yaw;V3.back=Math.abs(Math.atan2(dx,-dy))>2.1;
-}
- else{if(!dx&&!dy)return[0,0];if(V3.ar==null)V3.ar=V3.yaw}
- const r=mv?V3.ry:V3.ar,s=Math.sin(r),c=Math.cos(r);return[dx*c-dy*s,dx*s+dy*c]}
+ // 3D: the stick works from the camera's point of view. Up walks away from the camera, down walks back toward it (the hero
+ // turns to face the camera), left and right walk to the left and right of the screen. Only the camera controls turn the view.
+ if(!dx&&!dy)return[0,0];const s=Math.sin(V3.yaw),c=Math.cos(V3.yaw);return[dx*c-dy*s,dx*s+dy*c]}
 
 /* ----- sprites for the 3D view: the same models traced from a low camera, eight angles, no baked shadow; built a few per frame ----- */
 const IMG3={},ITEM3={},GEN3={},BOSS3G={},BOSS3={},S3={q:null,cam:(()=>{const a=24*Math.PI/180;return{F:[0,Math.cos(a),-Math.sin(a)],U:[0,Math.sin(a),Math.cos(a)]}})()};
@@ -3166,7 +3162,7 @@ function renderSplit(){let g3=false;
   const w=ctx.measureText(t).width+12,by=SV.length===2&&VW<VH*.9?VH/2-8:(SV.length>2?VH/2-8:22);ctx.fillStyle='#000c';ctx.fillRect((VW-w)/2,by,w,16);ctx.fillStyle='#000';ctx.fillText(t,VW/2+1,by+12);ctx.fillStyle='#ffd23b';ctx.fillText(t,VW/2,by+11)}}
 function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS*VS.s,0,0,RS*VS.s,VS.x*RS,VS.y*RS);ctx.imageSmoothingEnabled=false;const Q=g3quality();if(!VS.on)g3size(Q);V3.fc++;
  // zoom: - and = keys, the screen buttons, a gamepad's right stick
- if(!VS.on||VS.i===0){let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd){if(pd.zin)zv-=1;if(pd.zout)zv+=1}
+ if(!VS.on||VS.i===0){let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd){if(pd.zin)zv-=1;if(pd.zout)zv+=1;if(Math.abs(pd.ay||0)>.35)zv+=pd.ay*.8}
   if(zv){V3.z=clamp(V3.z+zv*.012,0,1);if(++g3zoomT%20===0)store.set(zKey(),V3.z.toFixed(2))}}
  const C=g3cam();V3.cp=C;
  // turn with the followed hero while they walk (not when they walk back toward the camera)
@@ -3174,7 +3170,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  // the camera drifts round behind the hero only while they walk roughly forward; walking sideways or backwards strafes
  // and backs off without turning it, and it holds still while attacking. Z and X, a gamepad's right stick, or dragging
  // across the screen turn it by hand.
- const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(!VS.on||VS.kb){if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1}for(let q=0;q<4;q++){const pd=pads[q];if(!pd||(VS.on&&padTo[q]!==VS.slot))continue;if(pd.camL)man-=1;if(pd.camR)man+=1;if(V3.cm==='follow'&&Math.abs(pd.ax||0)>.25)man+=pd.ax*1.3}
+ const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(!VS.on||VS.kb){if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1}for(let q=0;q<4;q++){const pd=pads[q];if(!pd||(VS.on&&padTo[q]!==VS.slot))continue;if(pd.camL)man-=1;if(pd.camR)man+=1;if(V3.cm==='follow'&&Math.abs(pd.ax||0)>.2)man+=Math.sign(pd.ax)*(Math.abs(pd.ax)-.2)/.8*1.8}
  if(man){V3.yaw=wrapA(V3.yaw+man*.035);V3.yawT=V3.yaw;V3.manT=frame}
  let rate=.05;
  if(atk)V3.lastAtk=frame;
@@ -3182,7 +3178,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  else if(fol&&V3.cm==='follow'){// follow: the stick moves the hero across the screen (rel3); the camera swings gently round behind
   // whichever way they walk, faster while attacking; it leaves the view alone while you turn it by hand or stand still
   const mvd=V3.px!=null&&Math.hypot(fol.x-V3.px,fol.y-V3.py)>.3;V3.px=fol.x;V3.py=fol.y;
-  if(man||frame-(V3.manT||-999)<90)V3.yawT=V3.yaw;else if(mvd&&!atk){V3.yawT=Math.atan2(fol.fx,-fol.fy);rate=.035}else V3.yawT=V3.yaw}
+  V3.yawT=V3.yaw}
  else if(fol){// follow: while the hero walks (and isn't attacking or aiming) the camera swings round behind them; a held
   // direction keeps its ground direction while it turns (rel3), so the hero walks straight
   // walking back toward the camera: it holds for about three quarters of a second, then swings round behind

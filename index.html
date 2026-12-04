@@ -41,6 +41,7 @@ h1 span{color:var(--ink)}
 .nrow button{font-size:13px;padding:8px 10px}.nrow button.rec{background:#a0202a;color:#fff}
 @media(max-width:600px){.nrow{grid-template-columns:72px minmax(0,1fr) auto auto}.nrow b{font-size:9px}}#codeTag{font:400 12px/1 "Press Start 2P",monospace;color:#ffd23b;border-color:#ffd23b88;letter-spacing:1px}#codeTag b{color:#fff;letter-spacing:3px}.pl .inv .tt{font:400 9px/14px "Press Start 2P",monospace;color:#ffb050;margin-left:1px}
 .pl .lab{display:none}
+table.padtab{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:15px}table.padtab td{padding:2px 6px;border-top:1px solid #2b2038}table.padtab td:nth-child(2){opacity:.8}table.padtab button{min-height:30px;padding:2px 10px;font-size:13px}
 #mini{display:none;position:static;width:100%;height:auto;aspect-ratio:4/3;background:#000;border:6px solid #2b2038;border-radius:10px;box-sizing:border-box}
 @media(min-width:1000px) and (min-aspect-ratio:5/4){
  body.playing .arena{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;align-items:start}
@@ -251,7 +252,7 @@ body.playing #iosTip:not(.show){display:none}
  </details>
  <details class="help" id="padSet">
   <summary>Game controllers</summary>
-  <p class="note">Xbox, PlayStation and most Bluetooth controllers work as soon as you press a button: stick or d-pad to move, A to attack, B to use a potion, LB to swap heroes, Start to pause. Controller 1 plays the Warrior, 2 the Valkyrie, 3 the Wizard and 4 the Elf. Other USB pads (for example the Speedlink Strike FX) use their own button numbers: choose Set up buttons and press each control when asked. The setup is saved on this device for that controller model.</p>
+  <p class="note">Xbox, PlayStation and most Bluetooth controllers work as soon as you press a button: stick or d-pad to move, A to attack, B to use a potion, LB to swap heroes, Start to pause. Controller 1 plays the Warrior, 2 the Valkyrie, 3 the Wizard and 4 the Elf. Other USB pads (for example the Speedlink Strike FX) use their own button numbers: choose Set up all and press each control when asked, or press Change next to any one control. Every control can be set, including aiming with the second stick, zoom and turning the 3D camera. The setup is saved on this device for that controller model.</p>
   <ul class="games" id="padList"></ul>
   <p class="ostat" id="padMsg"></p>
   <div class="orow"><button id="padSkip" class="big alt" type="button" hidden>Skip this one</button><button id="padCancel" class="big alt" type="button" hidden>Cancel setup</button></div>
@@ -1428,7 +1429,19 @@ cv.addEventListener('auxclick',e=>e.preventDefault());
    report their own button numbers and often a single "hat" axis for the d-pad, so each controller can be set up:
    the game asks for each control in turn and remembers the answers for that controller model. */
 const DODGE_T=18,dodgeSafe=p=>p.dodge&&p.dodge.t<15;
-const PADCTL=[['up','Up'],['down','Down'],['left','Left'],['right','Right'],['fire','Attack'],['magic','Potion'],['wsw','Switch weapon'],['dg','Dodge'],['view','2D / 3D view'],['swap','Swap hero'],['start','Pause / Start']];
+const PADCTL=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['aimU','Aim up'],['aimD','Aim down'],['aimL','Aim left'],['aimR','Aim right'],
+ ['fire','Attack'],['magic','Potion'],['wsw','Switch weapon'],['dg','Dodge'],['view','2D / 3D view'],['swap','Swap hero'],['start','Pause / Start'],
+ ['zin','Zoom in (3D)'],['zout','Zoom out (3D)'],['camL','Turn camera left (3D)'],['camR','Turn camera right (3D)']];
+/* what a standard-layout pad (Xbox, PlayStation…) does before it is customised; a binding can be a list of inputs */
+const PADSTD={up:[{t:'a',i:1,s:-1},{t:'b',i:12}],down:[{t:'a',i:1,s:1},{t:'b',i:13}],left:[{t:'a',i:0,s:-1},{t:'b',i:14}],right:[{t:'a',i:0,s:1},{t:'b',i:15}],
+ aimU:{t:'a',i:3,s:-1},aimD:{t:'a',i:3,s:1},aimL:{t:'a',i:2,s:-1},aimR:{t:'a',i:2,s:1},fire:[{t:'b',i:0},{t:'b',i:5},{t:'b',i:7}],magic:[{t:'b',i:1},{t:'b',i:2}],wsw:{t:'b',i:3},dg:{t:'b',i:6},
+ view:{t:'b',i:8},swap:{t:'b',i:4},start:{t:'b',i:9},zin:{t:'b',i:12},zout:{t:'b',i:13},camL:{t:'b',i:14},camR:{t:'b',i:15}};
+const PADBN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L-stick press','R-stick press','D-pad up','D-pad down','D-pad left','D-pad right','Home'];
+function padDesc(bd,std){if(!bd)return 'not set';if(Array.isArray(bd))return bd.map(b=>padDesc(b,std)).join(' or ');
+ if(bd.t==='b')return std&&PADBN[bd.i]?PADBN[bd.i]:'Button '+(bd.i+1);
+ if(bd.t==='h'){const d=hatDir(bd.v)||[0,0];return 'D-pad '+(d[1]<0?'up':d[1]>0?'down':'')+(d[0]<0?'left':d[0]>0?'right':'')}
+ if(std&&bd.i<4)return (bd.i<2?'Left':'Right')+' stick '+(bd.i%2?(bd.s<0?'up':'down'):(bd.s<0?'left':'right'));
+ return 'Stick axis '+(bd.i+1)+(bd.s<0?' −':' +')}
 let padMaps={};try{padMaps=JSON.parse(store.get('crypt-pads','{}'))||{}}catch(e){padMaps={}}
 let padSetup=null;const padTo=[-1,-1,-1,-1];
 function padsNow(){let a=[];try{a=[...(navigator.getGamepads?navigator.getGamepads():[])]}catch(e){}return a.filter(g=>g&&g.connected!==false).slice(0,4)}
@@ -1442,11 +1455,19 @@ function padSlot(pi){if(!pads[pi])return -1;const human=p=>p.joined&&!p.ai&&!NET
 const HATV=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
 function hatDir(v){if(!(Math.abs(v)<=1.05))return null;const k=Math.round((v+1)*3.5);return k>=0&&k<8?HATV[k]:null}
 function padBtn(g,k){const b=g.buttons[k];return!!(b&&(b.pressed||b.value>.5))}
-function padOn(g,bd){if(!bd)return false;if(bd.t==='b')return padBtn(g,bd.i);const v=g.axes[bd.i];if(v===undefined)return false;
+function padOn(g,bd){if(!bd)return false;if(Array.isArray(bd))return bd.some(b=>padOn(g,b));if(bd.t==='b')return padBtn(g,bd.i);const v=g.axes[bd.i];if(v===undefined)return false;
  if(bd.t==='h'){const a=hatDir(v),b=hatDir(bd.v);return!!(a&&b&&a[0]*b[0]+a[1]*b[1]>.5)}return bd.s>0?v>.5:v<-.5}
-function padRead(g){const map=padMaps[g.id],B=k=>padBtn(g,k);let dx=g.axes[0]||0,dy=g.axes[1]||0;
- if(map){if(padOn(g,map.left))dx=-1;if(padOn(g,map.right))dx=1;if(padOn(g,map.up))dy=-1;if(padOn(g,map.down))dy=1;
-  return{dx,dy,fire:padOn(g,map.fire),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view)}}
+/* how far an input is pushed, 0 to 1: sticks give their analogue amount */
+function padVal(g,bd){if(!bd)return 0;if(Array.isArray(bd))return Math.max(0,...bd.map(b=>padVal(g,b)));if(bd.t==='a'){const v=g.axes[bd.i];return v===undefined||Math.abs(v)>1.05?0:clamp(v*bd.s,0,1)}return padOn(g,bd)?1:0}
+/* a saved setup from before a control existed (aiming, zoom, camera) keeps the standard default for it */
+function padMapOf(g){const m=padMaps[g.id],std=g.mapping==='standard';if(!m)return std?PADSTD:null;if(!std)return m;const o={...m};for(const k in PADSTD)if(!(k in o))o[k]=PADSTD[k];return o}
+function padRead(g){const map=padMapOf(g);const B=k=>padBtn(g,k);let dx=g.axes[0]||0,dy=g.axes[1]||0;
+ if(map){const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),cams=[map.zin,map.zout,map.camL,map.camR].flat().filter(Boolean),
+   dirOn=bd=>{if(!bd)return 0;const l=Array.isArray(bd)?bd:[bd];return Math.max(0,...l.filter(b=>!(V3.on&&cams.some(c=>same(c,b)))).map(b=>padVal(g,b)))};
+  // movement: analogue when bound to a stick, full speed for buttons; in 3D a button that also zooms or turns the camera does that instead
+  dx=dirOn(map.right)-dirOn(map.left);dy=dirOn(map.down)-dirOn(map.up);const ax=padVal(g,map.aimR)-padVal(g,map.aimL),ay=padVal(g,map.aimD)-padVal(g,map.aimU);
+  return{dx,dy,ax,ay,fire:padOn(g,map.fire),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view),
+   zin:padOn(g,map.zin),zout:padOn(g,map.zout),camL:padOn(g,map.camL),camR:padOn(g,map.camR)}}
  if(g.mapping==='standard'){const dp=[B(14),B(15),B(12),B(13)];if(!V3.on){if(dp[0])dx=-1;if(dp[1])dx=1;if(dp[2])dy=-1;if(dp[3])dy=1}return{dp,ax:g.axes[2]||0,ay:g.axes[3]||0,dx,dy,fire:B(0)||B(5)||B(7),magic:B(1)||B(2),start:B(9),swap:B(4),wsw:B(3),view:B(8),dg:B(6)}}
  // unknown layout until it is set up: left stick, a hat d-pad on axis 9 if there is one, and sensible guesses for buttons
  const h=g.axes.length>9?hatDir(g.axes[9]):null;if(h&&(h[0]||h[1])){dx=h[0];dy=h[1]}
@@ -1467,24 +1488,31 @@ function padSetupStep(gp){const S=padSetup,g=gp&&gp[S.idx];if(!g){padSetupEnd('C
  let bd=null;for(let k=0;k<now.b.length;k++)if(now.b[k]&&!S.base.b[k]){bd={t:'b',i:k};break}
  if(!bd)for(let k=0;k<now.a.length;k++){const v=now.a[k],b=S.base.a[k];if(ch(v,b)){bd=Math.abs(b)>1.05&&hatDir(v)?{t:'h',i:k,v}:{t:'a',i:k,s:Math.sign(v-b)};break}}
  if(!bd)return;S.map[PADCTL[S.step][0]]=bd;tone(660+S.step*60,.06,'square',.05,900);S.step++;S.wait=true;
+ if(S.one){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps));padSetupEnd('Saved: '+PADCTL[S.step-1][1]+' is now '+padDesc(bd,g.mapping==='standard')+'.');return}
  if(S.step>=PADCTL.length){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps));padSetupEnd('Saved. This controller will work this way every time you plug it in.')}else padPrompt()}
-function padPrompt(){const S=padSetup;$('padMsg').innerHTML='';const b=document.createElement('b');b.textContent='Press '+PADCTL[S.step][1];$('padMsg').append(b,document.createTextNode(` on controller ${S.idx+1} (${S.step+1} of ${PADCTL.length}). For a direction you can use the d-pad or a stick.`))}
-function padSetupStart(i){const gp=padsNow(),g=gp&&gp[i];if(!g)return;unlockAudio();const wasPlaying=state==='play'&&!paused;if(wasPlaying)togglePause();
- padSetup={idx:i,step:0,map:{},base:padSnap(g),wait:true,resume:wasPlaying};padPrompt();padList()}
+function padPrompt(){const S=padSetup;$('padMsg').innerHTML='';const b=document.createElement('b');b.textContent='Press '+PADCTL[S.step][1];$('padMsg').append(b,document.createTextNode(S.one?` on controller ${S.idx+1}.`:` on controller ${S.idx+1} (${S.step+1} of ${PADCTL.length}). For a direction you can use the d-pad or a stick; for aiming, push the second stick. Skip anything you don't need.`))}
+function padSetupStart(i,one){const gp=padsNow(),g=gp&&gp[i];if(!g)return;unlockAudio();const wasPlaying=state==='play'&&!paused;if(wasPlaying)togglePause();
+ const cur=padMapOf(g)||{},k=one?PADCTL.findIndex(c=>c[0]===one):0;
+ padSetup={idx:i,step:k,one:!!one,map:one?JSON.parse(JSON.stringify(cur)):{},base:padSnap(g),wait:true,resume:wasPlaying};padPrompt();padList()}
 function padSetupEnd(msg){const S=padSetup;padSetup=null;if(S&&S.resume&&state==='play'&&paused)togglePause();$('padMsg').textContent=msg||'';padList()}
 function padName(g){return g.id.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i,'').replace(/\s+/g,' ').trim()||'Controller'}
 function padList(){const ul=$('padList');if(!ul)return;ul.innerHTML='';const gp=padsNow();let n=0;
  for(let i=0;i<4;i++){const g=gp&&gp[i];if(!g)continue;n++;const li=document.createElement('li'),lab=document.createElement('span');
   lab.textContent=`${i+1}. ${padName(g)} · `+(padTo[i]>=0?`controls the ${players[padTo[i]].h.name}`:`press Attack to join as the ${HEROES[i].name}`)+' · '+(padMaps[g.id]?'your own setup':g.mapping==='standard'?'standard layout':'unknown layout, set it up for best results');
-  const sb=document.createElement('button');sb.type='button';sb.className='big alt';sb.textContent=padSetup&&padSetup.idx===i?'Setting up…':'Set up buttons';sb.disabled=!!padSetup;sb.onclick=()=>padSetupStart(i);li.append(lab,sb);
-  if(padMaps[g.id]){const rb=document.createElement('button');rb.type='button';rb.className='big alt';rb.textContent='Reset';rb.onclick=()=>{delete padMaps[g.id];store.set('crypt-pads',JSON.stringify(padMaps));padList()};li.append(rb)}
-  ul.append(li)}
+  const sb=document.createElement('button');sb.type='button';sb.className='big alt';sb.textContent=padSetup&&padSetup.idx===i&&!padSetup.one?'Setting up…':'Set up all';sb.disabled=!!padSetup;sb.onclick=()=>padSetupStart(i);li.append(lab,sb);
+  if(padMaps[g.id]){const rb=document.createElement('button');rb.type='button';rb.className='big alt';rb.textContent='Reset to default';rb.onclick=()=>{delete padMaps[g.id];store.set('crypt-pads',JSON.stringify(padMaps));padList()};li.append(rb)}
+  const std=g.mapping==='standard',cur=padMapOf(g),tb=document.createElement('table');tb.className='padtab';
+  for(const [k,lab2] of PADCTL){const tr=document.createElement('tr'),a=document.createElement('td'),b2=document.createElement('td'),c=document.createElement('td');a.textContent=lab2;
+   b2.textContent=cur?padDesc(cur[k],std):'guessed';
+   if(cur&&cur[k]){const mine=[cur[k]].flat().map(x=>JSON.stringify(x)),dup=PADCTL.filter(([k2])=>k2!==k&&cur[k2]&&[cur[k2]].flat().some(x=>mine.includes(JSON.stringify(x)))).map(c=>c[1]).filter(n=>!(/\(3D\)/.test(n)&&/^Move/.test(lab2))&&!(/\(3D\)/.test(lab2)&&/^Move/.test(n)));
+    if(dup.length){const w=document.createElement('div');w.style.cssText='color:#ff9a6a;font-size:12px';w.textContent='also '+dup.join(', ');b2.append(w)}}const cb=document.createElement('button');cb.type='button';cb.className='big alt';cb.textContent=padSetup&&padSetup.idx===i&&padSetup.one&&PADCTL[padSetup.step]&&PADCTL[padSetup.step][0]===k?'Press…':'Change';cb.disabled=!!padSetup;cb.onclick=()=>padSetupStart(i,k);c.append(cb);tr.append(a,b2,c);tb.append(tr)}
+  li.append(tb);ul.append(li)}
  if(!n){const li=document.createElement('li');li.textContent='No controller found yet. Plug one in (or switch it on) and press any button on it.';ul.append(li)}
  $('padCancel').hidden=!padSetup;$('padSkip').hidden=!padSetup}
 addEventListener('gamepadconnected',padList);addEventListener('gamepaddisconnected',padList);
 $('padCancel').onclick=()=>padSetupEnd('Setup cancelled; the controller keeps its previous buttons.');
-$('padSkip').onclick=()=>{const S=padSetup;if(!S)return;S.step++;if(S.step>=PADCTL.length){const g=padsNow()[S.idx];if(g){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps))}padSetupEnd('Saved.')}else padPrompt()};
-$('padSet').addEventListener('toggle',padList);setInterval(()=>{if($('padSet').open&&!padSetup)padList()},2000);
+$('padSkip').onclick=()=>{const S=padSetup;if(!S)return;if(S.one){padSetupEnd('No change.');return}S.step++;if(S.step>=PADCTL.length){const g=padsNow()[S.idx];if(g){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps))}padSetupEnd('Saved.')}else padPrompt()};
+$('padSet').addEventListener('toggle',padList);setInterval(()=>{if($('padSet').open&&!padSetup&&!$('padSet').contains(document.activeElement))padList()},2000);
 const stick=$('stick'),knob=$('knob');let sid=null;
 function ensureTouch(){if(touchSlot<0||!players[touchSlot].joined){const p=players.find(p=>p.joined);touchSlot=p?p.i:0}}
 let sOx=0,sOy=0;
@@ -2627,7 +2655,7 @@ function g3size(Q){const w=Math.round(clamp((cv.clientWidth||VW*RS)*Math.min(dev
 let g3zoomT=0;
 function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS,0,0,RS,0,0);ctx.imageSmoothingEnabled=false;const Q=g3quality();g3size(Q);V3.fc++;
  // zoom: - and = keys, the screen buttons, a gamepad's right stick
- {let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd&&pd.dp){if(pd.dp[2])zv-=1;if(pd.dp[3])zv+=1}
+ {let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd){if(pd.zin)zv-=1;if(pd.zout)zv+=1}
   if(zv){V3.z=clamp(V3.z+zv*.012,0,1);if(++g3zoomT%20===0)store.set(zKey(),V3.z.toFixed(2))}}
  const C=g3cam();V3.cp=C;
  // turn with the followed hero while they walk (not when they walk back toward the camera)
@@ -2635,7 +2663,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  // the camera drifts round behind the hero only while they walk roughly forward; walking sideways or backwards strafes
  // and backs off without turning it, and it holds still while attacking. Z and X, a gamepad's right stick, or dragging
  // across the screen turn it by hand.
- const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1;for(const pd of pads)if(pd&&pd.dp){if(pd.dp[0])man-=1;if(pd.dp[1])man+=1;if(V3.cm==='follow'&&Math.abs(pd.ax)>.25)man+=pd.ax*1.3}
+ const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1;for(const pd of pads)if(pd){if(pd.camL)man-=1;if(pd.camR)man+=1;if(V3.cm==='follow'&&Math.abs(pd.ax||0)>.25)man+=pd.ax*1.3}
  if(man){V3.yaw=wrapA(V3.yaw+man*.035);V3.yawT=V3.yaw;V3.manT=frame}
  let rate=.05;
  if(atk)V3.lastAtk=frame;

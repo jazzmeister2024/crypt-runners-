@@ -41,6 +41,31 @@ h1 span{color:var(--ink)}
 .nrow button{font-size:13px;padding:8px 10px}.nrow button.rec{background:#a0202a;color:#fff}
 @media(max-width:600px){.nrow{grid-template-columns:72px minmax(0,1fr) auto auto}.nrow b{font-size:9px}}#codeTag{font:400 12px/1 "Press Start 2P",monospace;color:#ffd23b;border-color:#ffd23b88;letter-spacing:1px}#codeTag b{color:#fff;letter-spacing:3px}.pl .inv .tt{font:400 9px/14px "Press Start 2P",monospace;color:#ffb050;margin-left:1px}
 .pl .lab{display:none}
+
+.cupick{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin:10px 0 0}
+.cupick label{display:flex;align-items:center;gap:6px;font-size:16px}.cupick label span{font:400 10px "Press Start 2P",monospace;color:var(--c)}
+.cupick select{font:inherit;background:var(--stone);color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:3px 6px;max-width:44vw}
+#hc canvas{position:static;inset:auto;transform:none;display:block;max-height:none}
+#hc{position:fixed;inset:0;z-index:50;background:#0b0710;overflow:auto;-webkit-overflow-scrolling:touch}
+#hc[hidden]{display:none}
+.hcw{max-width:1100px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12px 24px}
+.hchd{display:flex;justify-content:space-between;align-items:center;gap:10px}.hchd h2{font:400 18px "Press Start 2P",monospace;color:var(--gold);margin:6px 0}
+.hcbody{display:grid;grid-template-columns:minmax(260px,330px) 1fr;grid-template-areas:'v p' 's p';grid-template-rows:auto 1fr;gap:12px 16px}.hcv{grid-area:v}.hcs{grid-area:s}.hcp{grid-area:p}
+@media (max-width:760px){.hcbody{grid-template-columns:1fr;grid-template-areas:'v' 'p' 's'}.hcv{position:sticky;top:0;z-index:3;background:#0b0710;padding-bottom:4px}#hcCv{width:auto;height:30svh;max-width:100%}.hcv .hcr button{min-height:30px;padding:2px 8px}.hctabs{top:calc(30svh + 84px)}}
+.hcl{display:grid;gap:8px;align-content:start;justify-items:center}
+#hcCv{width:100%;max-width:312px;aspect-ratio:312/372;background:radial-gradient(#2b2038,#120c18);border:3px solid var(--edge);border-radius:10px;image-rendering:pixelated;touch-action:none;cursor:grab}
+.hcr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.hcr button{min-height:36px;padding:4px 10px;border-radius:6px;background:var(--stone);border:2px solid var(--edge)}.hcr button.on{border-color:var(--gold)}
+.hcnm{display:flex;gap:8px;align-items:center;font-size:18px}.hcnm input{font:inherit;width:12em;background:var(--stone);color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:4px 8px}
+.hctabs{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;background:#0b0710;padding:4px 0;z-index:2}.hctabs button{padding:6px 12px;border-radius:6px;background:var(--stone);border:2px solid var(--edge);font-size:17px}.hctabs button.on{border-color:var(--gold);color:var(--gold)}
+#hcPane h3,#hcList h3{font:400 11px "Press Start 2P",monospace;color:var(--dim);margin:12px 0 6px}
+.hcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}
+.hct{display:grid;justify-items:center;gap:2px;padding:4px;border-radius:8px;background:var(--stone);border:2px solid var(--edge);font-size:15px;line-height:1.1}.hct.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.hcti{width:72px;height:auto;image-rendering:pixelated}
+.hcsw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hcsw button{width:30px;height:30px;border-radius:6px;border:2px solid #0008}.hcsw button.on{outline:3px solid var(--gold);outline-offset:1px}.hcsw input{width:40px;height:32px;border:0;background:none;padding:0}
+.hcst{display:grid;grid-template-columns:5em 40px 1fr 40px;gap:8px;align-items:center;font-size:18px;margin:6px 0;--c:var(--gold)}.hcst button{height:36px;border-radius:6px;background:var(--stone);border:2px solid var(--edge);font-size:20px}.hcst button:disabled{opacity:.35}.hcst .pips i{height:12px}
+.hcleft{font-size:18px}.hcleft b{color:var(--gold)}.hcnote{font-size:15px;color:var(--dim);margin:4px 0;text-align:center}
+.hcrow{display:grid;grid-template-columns:48px 1fr auto auto;gap:8px;align-items:center;margin:4px 0;width:100%}.hcrow .hcti{width:44px}.hcrow button{padding:4px 10px;border-radius:6px;background:var(--stone);border:2px solid var(--edge)}
+#hcList{width:100%}
 table.padtab{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:15px}table.padtab td{padding:2px 6px;border-top:1px solid #2b2038}table.padtab td:nth-child(2){opacity:.8}table.padtab button{min-height:30px;padding:2px 10px;font-size:13px}
 #mini{display:none;position:static;width:100%;height:auto;aspect-ratio:4/3;background:#000;border:6px solid #2b2038;border-radius:10px;box-sizing:border-box}
 @media(min-width:1000px) and (min-aspect-ratio:5/4){
@@ -225,7 +250,8 @@ body.playing #iosTip:not(.show){display:none}
  <section class="sel" id="sel">
   <p class="lede">Choose one to four heroes and descend. Tap a hero once to play them yourself, twice to have the computer play them as your companion, and a third time to remove them. Health drains every second, so eat what you find, smash the monster generators, and grab keys for the locked doors. Each hero has their own keys on one keyboard, or plug in up to four gamepads. On a computer you can also use the mouse: hold the left button to walk toward the pointer, the right button (or Shift and click) to attack toward it, and the middle button for a potion.</p>
   <div class="cards" id="cards"></div>
-  <div class="go"><button id="startBtn" class="big" type="button">Enter the crypt</button><button id="contBtn" class="big alt" type="button" hidden>Continue</button><button id="cpuBtn" class="big alt" type="button">Add computer helpers</button><button id="diffBtn" class="big alt" type="button" title="Easy, Normal or Hard. Online, the host's setting is used.">Difficulty: Normal</button><span class="sub" id="startSub">or press Enter · gamepad Start</span></div>
+   <div class="cupick" id="cuPick"></div>
+  <div class="go"><button id="startBtn" class="big" type="button">Enter the crypt</button><button id="contBtn" class="big alt" type="button" hidden>Continue</button><button id="cpuBtn" class="big alt" type="button">Add computer helpers</button><button id="hcBtn" class="big alt" type="button">Hero Creator</button><button id="diffBtn" class="big alt" type="button" title="Easy, Normal or Hard. Online, the host's setting is used.">Difficulty: Normal</button><span class="sub" id="startSub">or press Enter · gamepad Start</span></div>
   <section class="online" id="online">
    <h2>Play online</h2>
    <p class="ostat" id="onStat">Connecting…</p>
@@ -296,6 +322,22 @@ body.playing #iosTip:not(.show){display:none}
   </ul>
  </details>
 </main>
+<div id="hc" hidden role="dialog" aria-label="Hero Creator"><div class="hcw">
+ <div class="hchd"><h2>Hero Creator</h2><button id="hcX" class="big alt" type="button">Close</button></div>
+ <div class="hcbody">
+  <div class="hcl hcv">
+   <canvas id="hcCv" width="312" height="372" aria-label="Your hero. Drag to turn."></canvas>
+   <div class="hcr"><button id="hcRL" type="button" aria-label="Turn left">⟲</button><button id="hcSpin" type="button">Spin</button><button id="hcAnim" type="button">Standing</button><button id="hcRR" type="button" aria-label="Turn right">⟳</button></div>
+   <p class="hcnote" id="hcSum"></p>
+  </div>
+  <div class="hcl hcs">
+   <label class="hcnm">Name <input id="hcName" maxlength="12" autocomplete="off"></label>
+   <div class="hcr"><button id="hcSave" class="big" type="button">Save hero</button><button id="hcRand" class="big alt" type="button">Random</button><button id="hcNew" class="big alt" type="button">New</button></div>
+   <p class="ostat" id="hcMsg"></p>
+   <div id="hcList"></div>
+  </div>
+  <div class="hcp"><div class="hctabs" id="hcTabs"></div><div id="hcPane"></div></div>
+ </div></div></div>
 <script>
 {
 const T=16,MW=48,MH=40,MAXM=130;
@@ -378,7 +420,7 @@ const LOOK={
 function mkModel(M=[]){const E=(x,y,z,rx,ry,rz,c,em)=>M.push([x,y,z,rx,ry,rz,c,em?1:0,0]),B=(x,y,z,rx,ry,rz,c,em)=>M.push([x,y,z,rx,ry,rz,c,em?1:0,1]),
  C=(a,b,r,c,em)=>{const n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/(r*.5)));for(let i=0;i<=n;i++){const t=i/n;E(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,r,r,r,c,em)}};
  return{M,E,B,C}}
-function charModel(o,fr,sw=-1){
+function charModel(o,fr,sw=-1){if(o.cu)return cuModel(o,fr,sw);
  const {M,E,C}=mkModel(),st=fr===1?1:fr===2?-1:0;
  if(o.ghost){const b=fr?.7:0,g1='#dde2f2',g2='#c2c8e0';
   E(0,0,9+b,4.8,4.4,5.4,g1);E(0,-.9,4.2+b,3.7,3.3,3.2,g2);E(0,-2,2+b,2.3,2,1.8,'#a8b0ce');
@@ -433,7 +475,7 @@ function charModel(o,fr,sw=-1){
 function staffPose(E,C,o,arm,sw){const nrm=v=>{const m=Math.hypot(...v);return v.map(a=>a/m)},add=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
  const raise=sw===0,hand=raise?[3.4,4.6,12.6]:[2.6,6.4,11.4],d=nrm(raise?[-.08,.55,.83]:[-.06,.95,.3]);
  C([4.6,0,10.6],hand,1.25,arm);E(hand[0],hand[1],hand[2],1.15,1.15,1.1,o.skin);
- C(add(hand,d,-6),add(hand,d,8),.5,o.staff);const orb=add(hand,d,9.4);E(orb[0],orb[1],orb[2],1.6,1.6,1.6,o.orb,1);E(orb[0],orb[1]+.3,orb[2]+.4,.6,.5,.6,'#ffffff',1);
+ const wl=o.wand?.45:1;C(add(hand,d,-6*wl),add(hand,d,8*wl),o.wand?.3:.5,o.staff);const orb=add(hand,d,o.wand?5:9.4);E(orb[0],orb[1],orb[2],o.wand?.9:1.6,o.wand?.9:1.6,o.wand?.9:1.6,o.orb,1);E(orb[0],orb[1]+.3,orb[2]+.4,.6,.5,.6,'#ffffff',1);
  const lh=raise?[-3.2,4.6,13.4]:[-3,5.6,12.2];C([-4.6,0,10.6],lh,1.2,arm);E(lh[0],lh[1],lh[2],1.1,1.1,1.1,o.skin);E(lh[0],lh[1]+.9,lh[2]+.4,.7,.6,.7,'#c8fbff',1)}
 function bowPose(E,C,o,arm,w,sw){const by=7,bz=11,bx=-1.4,drawn=sw===0;
  C([-4.6*w,0,10.6],[bx-.2,by-.6,bz],1.2,arm);E(bx-.2,by-.4,bz,1.1,1.1,1.1,o.skin);
@@ -449,10 +491,157 @@ function heldWeapon(E,C,o,arm,w,st,sw){
  const d=nrm(axe?[[.2,.3,.93],[.3,-.4,.87],[0,.85,.5],[-.66,.72,-.05]][k]:[[.05,.72,.69],[.22,-.32,.92],[0,.9,.42],[-.68,.72,0]][k]);
  let pp=cross(d,[0,0,1]);if(Math.hypot(...pp)<.3)pp=cross(d,[0,1,0]);pp=nrm(pp);
  C([4.6*w,0,10.6],HP,1.25,arm);E(HP[0],HP[1],HP[2],1.2,1.2,1.1,o.skin);
+ {const v=o.wv,mt=o.mt||'#a8aebe';
+  if(v==='hammer'){C(add(HP,d,-3),add(HP,d,10),.45,'#7a4a1e');const hc=add(HP,d,10.4);for(let a=-3;a<=3;a++){const q=add(hc,pp,a*.7);E(q[0],q[1],q[2],1.3,1.3,1.3,Math.abs(a)===3?shade(mt,1.25):mt)}return}
+  if(v==='mace'){C(add(HP,d,-2),add(HP,d,8.5),.42,'#7a4a1e');const hc=add(HP,d,9.4);E(hc[0],hc[1],hc[2],1.8,1.8,1.8,mt);for(const a of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])E(hc[0]+a[0]*2,hc[1]+a[1]*2,hc[2]+a[2]*2,.5,.5,.5,'#e8ecf6');return}
+  if(v==='spear'){C(add(HP,d,-7),add(HP,d,13),.4,'#7a4a1e');for(let k=0;k<5;k++){const q=add(HP,d,13.6+k*.9),rr=1-k*.18;E(q[0],q[1],q[2],rr*.9,rr*.9,rr*.9,k>2?'#eef2fa':mt)}return}
+  if(v==='dagger'){C(add(HP,d,-.8),add(HP,d,1),.4,'#5a3a1a');const g0=add(HP,d,1.3);C(add(g0,pp,-1),add(g0,pp,1),.35,mt);C(add(HP,d,1.6),add(HP,d,7),.35,'#d8dce8');const tp=add(HP,d,7.4);E(tp[0],tp[1],tp[2],.22,.22,.22,'#ffffff');return}}
  if(axe){C(add(HP,d,-3),add(HP,d,11),.45,'#7a4a1e');const hc=add(HP,d,9.4);E(hc[0],hc[1],hc[2],.8,.8,.8,'#5a5e6e');
   for(const s2 of [-1,1])for(let b=0;b<6;b++){const L=1.1+b*.5;for(let a=-3;a<=3;a++){const q=add(add(hc,pp,s2*(.8+b*.55)),d,a/3*L);E(q[0],q[1],q[2],.42,.42,.42,b>=4?'#eef2fa':'#a8aebe')}}}
  else{C(add(HP,d,-1.3),add(HP,d,1.2),.45,'#7a4a1a');const pm=add(HP,d,-1.8);E(pm[0],pm[1],pm[2],.6,.6,.6,'#ffd23b');
   const g0=add(HP,d,1.7);C(add(g0,pp,-2.1),add(g0,pp,2.1),.45,'#ffd23b');C(add(HP,d,2.2),add(HP,d,12.6),.42,'#d8dce8');const tp=add(HP,d,13.1);E(tp[0],tp[1],tp[2],.28,.28,.28,'#ffffff')}}
+/* ---------- custom heroes: built from modular parts ----------
+   A hero is a "spec": gender, species, head shape, hair, face, headwear, body build, arms, legs, feet, clothes, armour,
+   cape, shield, weapon, seven colours and four stats. cuModel turns it into the same ellipsoid model the built-in heroes use,
+   so it works for the flat sprites, the 3D view, the hero cards and the creator's previews alike. */
+const CUOPT={
+ g:[['m','Male'],['f','Female'],['n','No gender']],
+ sp:[['human','Human'],['elf','Elf'],['dwarf','Dwarf'],['orc','Orc'],['goblin','Goblin'],['skeleton','Skeleton'],['zombie','Zombie'],['vampire','Vampire'],['undead','Undead'],['demon','Demon']],
+ hd:[['round','Round'],['long','Long'],['square','Square'],['small','Small'],['big','Big']],
+ bd:[['slim','Slim'],['average','Average'],['broad','Broad'],['heavy','Heavy']],
+ ar:[['thin','Thin'],['average','Average'],['strong','Strong']],
+ lg:[['short','Short'],['average','Average'],['long','Long']],
+ ft:[['boots','Boots'],['bare','Bare feet'],['armoured','Armoured'],['shoes','Pointed shoes']],
+ hr:[['none','Bald'],['short','Short'],['long','Long'],['pony','Ponytail'],['mohawk','Mohawk'],['bun','Bun'],['wild','Wild']],
+ fc:[['none','None'],['beard','Beard'],['longbeard','Long beard'],['moustache','Moustache'],['tusks','Tusks'],['fangs','Fangs']],
+ ht:[['none','None'],['hood','Hood'],['helm','Helm'],['horned','Horned helm'],['wizard','Wizard hat'],['witch','Witch hat'],['crown','Crown'],['bandana','Bandana']],
+ cl:[['tunic','Tunic'],['vest','Vest'],['robe','Robe'],['dress','Dress'],['rags','Rags']],
+ am:[['none','None'],['leather','Leather'],['chain','Chain mail'],['plate','Plate'],['bone','Bone']],
+ cp:[['none','None'],['cape','Cape']],
+ sh:[['none','None'],['round','Round shield'],['kite','Kite shield']],
+ wp:[['axe','Axe'],['sword','Sword'],['hammer','War hammer'],['mace','Mace'],['spear','Spear'],['dagger','Daggers'],['bow','Bow'],['staff','Staff'],['wand','Wand']]};
+const CUF=['g','sp','hd','bd','ar','lg','ft','hr','fc','ht','cl','am','cp','sh','wp'],CUC=['sk','hr','cl','tr','mt','bt','cp'];
+// species: skin colour, glowing eyes, ears, size and build, and the face they start with
+const CUSP={human:{sk:'#f2b27a'},elf:{sk:'#f6c49a',ears:'long',wide:.94},dwarf:{sk:'#e0a070',legK:.74,wide:1.14,fc:'beard'},orc:{sk:'#6a9a4a',ears:'point',wide:1.14,jaw:1,fc:'tusks'},
+ goblin:{sk:'#8ab04a',ears:'big',nose:1,sc:.86},skeleton:{sk:'#e8e2d0',bone:1,eyes:'#ff3030',hr:'none'},zombie:{sk:'#8aa07a',eyes:'#e0ff60',rot:1},
+ vampire:{sk:'#ece8f4',eyes:'#ff2030',fc:'fangs',ears:'point'},undead:{sk:'#9aa8c0',eyes:'#7ef0ff',rot:1},demon:{sk:'#c03a2a',eyes:'#ffe040',horns:1,ears:'point'}};
+// weapons: how they fight (one of the four built-in attacks), their numbers, and the class whose sounds they use
+const WPN={axe:{n:'Axe',fam:'axe',atk:'axe',dmg:4,reach:23,rate:20,base:0},hammer:{n:'War hammer',fam:'axe',atk:'axe',dmg:4.8,reach:21,rate:25,base:0},
+ mace:{n:'Mace',fam:'axe',atk:'axe',dmg:3.6,reach:20,rate:17,base:0,one:1},sword:{n:'Sword',fam:'sword',atk:'sword',dmg:3,reach:20,rate:13,base:1,one:1},
+ spear:{n:'Spear',fam:'sword',atk:'sword',dmg:2.6,reach:27,rate:15,base:1,one:1},dagger:{n:'Daggers',fam:'sword',atk:'sword',dmg:2,reach:16,rate:8,base:1,one:1},
+ bow:{n:'Bow',fam:'bow',atk:'arrow',dmg:1.5,sspd:4.8,rate:9,base:3},staff:{n:'Staff',fam:'staff',atk:'spell',dmg:2.5,sspd:3.2,rate:16,base:2},
+ wand:{n:'Wand',fam:'staff',atk:'spell',dmg:1.7,sspd:4.2,rate:11,base:2}};
+const CUPAL={sk:['#f6d0b0','#f2b27a','#d8955e','#a86a3e','#7a4a2a','#4a2e1e','#8ab04a','#5a8a3a','#6a9a4a','#9aa8c0','#ece8f4','#e8e2d0','#c03a2a','#7a9ad8','#b08ad0','#8aa07a'],
+ hr:['#1a1208','#4a2e14','#8a5a2a','#d8a040','#f0e090','#e8e8f0','#9a9aa8','#c83020','#e870b0','#3a6ad8','#3aa04a','#7a3ab0'],
+ cl:['#e83a3a','#ff8a2a','#ffd23b','#3fdc6e','#2a8a4a','#3a9bff','#2a4ab0','#8a4ac0','#e84aa0','#f4f4f4','#9a9aa8','#4a4a58','#1a1a22','#8a5a2a','#c8a060','#5a1a2a'],
+ mt:['#c9cfe0','#8a8e9e','#e0b030','#c87a3a','#3a3a46','#7ad0ff','#e8e2d0','#ff5a5a','#7ef0ff','#c070ff']};
+CUPAL.tr=CUPAL.cl;CUPAL.cp=CUPAL.cl;CUPAL.bt=['#3a1e0c','#6a4a2a','#8a5a2a','#1a1a22','#4a4a58','#2a4a2a','#5a1a2a','#c8a060'];
+const CUCN={sk:'Skin',hr:'Hair and beard',cl:'Clothes',tr:'Trousers and trim',mt:'Metal and magic',bt:'Boots and belt',cp:'Cape and hood'};
+const CUSTATS=['Armour','Attack','Magic','Speed'],CUBUDGET=13;
+function cuDefault(){return{name:'Hero',g:'m',sp:'human',hd:'round',bd:'average',ar:'average',lg:'average',ft:'boots',hr:'short',fc:'none',ht:'none',cl:'tunic',am:'leather',cp:'none',sh:'none',wp:'sword',
+ c:{sk:'#f2b27a',hr:'#4a2e14',cl:'#3a9bff',tr:'#2a4ab0',mt:'#c9cfe0',bt:'#6a4a2a',cp:'#5a1a2a'},st:[3,3,3,4]}}
+// ready-made starting points for familiar kinds of hero
+const CUPRE=[['Knight',{sp:'human',ht:'helm',hr:'short',cl:'tunic',am:'plate',sh:'kite',wp:'sword',cp:'cape',c:{cl:'#3a9bff',tr:'#4a4a58',mt:'#c9cfe0',cp:'#2a4ab0'},st:[5,3,1,4]}],
+ ['Barbarian',{sp:'human',ht:'horned',hr:'wild',fc:'beard',bd:'heavy',ar:'strong',cl:'vest',am:'leather',wp:'axe',cp:'none',sh:'none',c:{cl:'#8a5a2a',tr:'#5a1a2a',hr:'#c83020'},st:[3,5,1,4]}],
+ ['Ranger',{sp:'elf',ht:'hood',hr:'long',cl:'tunic',am:'leather',wp:'bow',cp:'cape',sh:'none',bd:'slim',c:{cl:'#2a8a4a',tr:'#5a3a1a',cp:'#2a8a4a'},st:[2,3,3,5]}],
+ ['Rogue',{sp:'human',ht:'bandana',hr:'pony',cl:'vest',am:'leather',wp:'dagger',cp:'none',sh:'none',bd:'slim',c:{cl:'#1a1a22',tr:'#4a4a58',cp:'#e83a3a'},st:[2,3,3,5]}],
+ ['Wizard',{sp:'human',ht:'wizard',hr:'long',fc:'longbeard',cl:'robe',am:'none',wp:'staff',cp:'none',sh:'none',c:{cl:'#2a4ab0',hr:'#e8e8f0',tr:'#ffd23b',mt:'#7ef0ff'},st:[1,3,5,4]}],
+ ['Witch',{g:'f',sp:'human',ht:'witch',hr:'long',fc:'none',cl:'dress',am:'none',wp:'wand',cp:'cape',sh:'none',c:{cl:'#1a1a22',cp:'#1a1a22',tr:'#8a4ac0',hr:'#3aa04a',mt:'#c070ff'},st:[2,2,5,4]}],
+ ['Mage',{sp:'elf',ht:'hood',hr:'short',cl:'robe',am:'none',wp:'wand',cp:'cape',sh:'none',c:{cl:'#e84aa0',cp:'#8a4ac0',tr:'#f4f4f4',mt:'#7ad0ff'},st:[2,3,5,3]}],
+ ['Necromancer',{sp:'undead',ht:'hood',hr:'none',cl:'robe',am:'bone',wp:'staff',cp:'cape',sh:'none',c:{cl:'#1a1a22',cp:'#4a4a58',mt:'#7ef0ff'},st:[2,3,5,3]}],
+ ['Dwarf warrior',{sp:'dwarf',ht:'helm',hr:'short',fc:'longbeard',cl:'tunic',am:'chain',wp:'hammer',sh:'round',bd:'broad',ar:'strong',c:{hr:'#c83020',cl:'#c87a3a',mt:'#8a8e9e'},st:[4,4,1,4]}],
+ ['Orc brute',{sp:'orc',ht:'none',hr:'mohawk',fc:'tusks',cl:'rags',am:'bone',wp:'mace',bd:'heavy',ar:'strong',c:{cl:'#5a3a1a',hr:'#1a1208'},st:[3,5,1,4]}],
+ ['Vampire',{sp:'vampire',ht:'none',hr:'short',fc:'fangs',cl:'tunic',am:'none',wp:'sword',cp:'cape',c:{cl:'#1a1a22',cp:'#5a1a2a',hr:'#1a1208',tr:'#5a1a2a'},st:[2,3,4,4]}],
+ ['Skeleton',{sp:'skeleton',ht:'helm',hr:'none',fc:'none',cl:'rags',am:'none',wp:'sword',sh:'round',c:{cl:'#4a4a58',mt:'#8a8e9e'},st:[3,4,2,4]}]];
+function cuApply(s,o){const n=JSON.parse(JSON.stringify(s));for(const k in o){if(k==='c')Object.assign(n.c,o.c);else if(k==='st')n.st=o.st.slice();else n[k]=o[k]}return n}
+const CUHEX=/^#[0-9a-f]{6}$/;
+function cuValid(s){const d=cuDefault();if(!s||typeof s!=='object')return d;const o={name:cleanNick(s.name)||'Hero'};
+ for(const f of CUF)o[f]=CUOPT[f].some(x=>x[0]===s[f])?s[f]:d[f];o.c={};for(const k of CUC)o.c[k]=s.c&&CUHEX.test(s.c[k])?s.c[k]:d.c[k];
+ let st=Array.isArray(s.st)?s.st.map(v=>clamp(Math.round(+v||1),1,5)):d.st.slice();if(st.length!==4)st=d.st.slice();while(st.reduce((a,b)=>a+b,0)>CUBUDGET){const i=st.indexOf(Math.max(...st));st[i]--}o.st=st;return o}
+// compact text for saving and for sending to other players: v1~name~option letters~colours~stats
+function cuEnc(s){return '1~'+s.name.replace(/~/g,'')+'~'+CUF.map(f=>Math.max(0,CUOPT[f].findIndex(x=>x[0]===s[f])).toString(36)).join('')+'~'+CUC.map(k=>s.c[k].slice(1)).join('')+'~'+s.st.join('')}
+function cuDec(t){if(typeof t!=='string'||t.length>200)return null;const a=t.split('~');if(a.length!==5||a[0]!=='1'||a[2].length!==CUF.length||a[3].length!==42)return null;
+ const s={name:a[1]};CUF.forEach((f,i)=>{const o=CUOPT[f][parseInt(a[2][i],36)];s[f]=o?o[0]:null});s.c={};CUC.forEach((k,i)=>s.c[k]='#'+a[3].slice(i*6,i*6+6).toLowerCase());s.st=a[4].split('').map(Number);return cuValid(s)}
+function cuModel(o,fr,sw){const s=o.cu,S=CUSP[s.sp]||CUSP.human,c=s.c,{M,E,B,C}=mkModel(),st=fr===1?1:fr===2?-1:0,W=WPN[s.wp];
+ const fem=s.g==='f',bone=!!S.bone,w=({slim:.9,average:1,broad:1.12,heavy:1.24}[s.bd]||1)*(S.wide||1)*(fem?.94:1),aw=({thin:.78,average:1,strong:1.28}[s.ar]||1)*(bone?.6:1),
+  lf=({short:.8,average:1,long:1.16}[s.lg]||1)*(S.legK||1),legTop=5.9*lf,dz=legTop-5.9,skin=c.sk,cloth=c.cl,trim=c.tr,metal=c.mt,boots=c.bt,hair=c.hr;
+ const legC=bone?skin:trim,skirt=s.cl==='robe'||s.cl==='dress';
+ const foot=(k,ly)=>{const x=k*2.1*w;
+  if(s.ft==='bare'){E(x,ly+.9,.7,1.3,2.2,.7,skin);for(const t of [-1,0,1])E(x+t*.55,ly+2.9,.6,.35,.35,.35,shade(skin,.9))}
+  else if(s.ft==='armoured'){E(x,ly+.6,1.2,1.9*w,2.5,1.3,metal);E(x,ly+1,3.1,1.35*w,.7,1.6,shade(metal,1.1))}
+  else if(s.ft==='shoes'){E(x,ly+1.2,.8,1.3,2.6,.8,boots);E(x,ly+3.6,1.5,.5,.6,.55,boots)}
+  else{E(x,ly+.7,1.1,1.7*w,2.3,1.1,boots);E(x,ly+.4,2.5,1.6*w,1.6,.5,shade(boots,1.15))}};
+ // legs, or a long robe or dress over them
+ if(skirt){const h=legTop+1.4,dr=s.cl==='dress';E(0,0,h/2+.4,(dr?4.9:4.4)*w,dr?4.1:3.6,h/2+.5,cloth);E(0,0,1,(dr?5.3:4.8)*w,dr?4.4:4,1,shade(cloth,.82));
+  if(dr)E(0,0,legTop-.2,4.3*w,3.3,.5,trim);for(const k of [-1,1])foot(k,1.4+k*st*1.2)}
+ else for(const k of [-1,1]){const ly=k*st*1.9,x=k*2.1*w,lw=bone?.55:1;E(x,ly,legTop*.56,1.5*w*lw,1.5*lw,legTop*.44,legC);E(x,ly+.4,legTop-.3,1.55*w,1.55,.5,shade(legC,.8));foot(k,ly)}
+ // everything above the waist is built at the standard height and lifted by the extra leg length afterwards
+ const i0=M.length,hz=14.6,armC=bone&&s.am==='none'&&s.cl==='rags'?skin:s.am==='plate'?metal:s.am==='chain'?'#9aa0ac':s.cl==='vest'?skin:cloth;
+ E(0,0,8.9,(fem?3.7:4)*w,2.8,3.6,cloth);E(0,1.6,9.1,2.6*w,1.4,1.8,shade(cloth,1.08));
+ if(fem){E(0,0,7,3.9*w,2.9,1.4,cloth);for(const k of [-1,1])E(k*1.4,2.1,10.2,1.35,1.1,1.2,cloth)}
+ if(s.cl==='vest')E(0,2.75,8.9,.6,.3,3.2,trim);
+ if(s.cl==='rags')for(let k=0;k<6;k++)E(-3.4*w+k*1.36*w,1.4,5.5-(k%2)*.4,.75,.6,.9,shade(cloth,.78));
+ if(s.cl==='robe'){E(0,2.8,8.6,.7,.3,3.4,trim);E(0,0,12.1,3.4*w,2.6,.6,trim)}
+ E(0,0,6.7,4.1*w,2.9,.8,boots);E(0,2.9,6.7,.7,.25,.6,metal);
+ if(s.am==='leather'){E(0,.2,9.6,4.15*w,2.95,2.6,shade(boots,1.1));C([-3.2*w,2.2,11.6],[3,2.6,7.4],.35,shade(boots,.7))}
+ if(s.am==='chain'){E(0,0,8.8,4.2*w,3,3.8,'#9aa0ac');for(const z of [7.4,8.8,10.2])E(0,2.6,z,3.2*w,.6,.25,'#c0c6d2')}
+ if(s.am==='plate'){E(0,.3,9.4,4.3*w,3.1,3.1,metal);E(0,2.6,9.4,2.6*w,.8,2.4,shade(metal,1.2));for(const k of [-1,1])E(k*4.6*w,0,11.3,2.1,2.1,1.5,metal)}
+ if(s.am==='bone'){for(const z of [8,9.4,10.8])E(0,1.8,z,3.4*w,1.3,.3,'#e8e2d0');for(const k of [-1,1]){E(k*4.4*w,0,11.6,1.3,1.3,1.2,'#e8e2d0');E(k*4.4*w,1,11.7,.35,.3,.35,'#14101e')}}
+ if(bone&&s.am==='none'&&s.cl==='rags')for(const z of [8,9.4,10.8])E(0,1.7,z,3.4,1.3,.25,'#3a3228');
+ if(s.cp==='cape'){E(0,-3.1,8.6,4.5*w,.7,5.2,c.cp);E(0,-3.4,4.2,4.9*w,.6,1.4,shade(c.cp,.82));E(0,-1.4,12.2,3.6*w,1.6,.8,c.cp);if(s.sp==='vampire')for(const k of [-1,1])E(k*2.8,-.6,13.6,1.2,.5,1.8,c.cp)}
+ const fam=W.fam,one=W.one&&s.sh!=='none';
+ for(const k of [-1,1]){const ay=-k*st*1.4,sx=k*(4.5*w+.3)*(aw>1?1+(aw-1)*.3:1);
+  if((fam==='bow'||fam==='staff')&&sw>=0)continue;
+  if(k===1&&(fam==='axe'||fam==='sword')){heldWeapon(E,C,o,armC,w,st,sw);continue}
+  if(k===-1&&one)continue;
+  E(sx,ay,10.6,1.6*aw,1.6*aw,1.3*aw,shade(armC,1.05));E(sx,ay,8.9,1.4*aw,1.5*aw,2.4,armC);E(sx+k*.2,ay+.7,6.2,1.2,1.2,1.1,skin)}
+ if(one){const sx=-(4.5*w+.3);E(sx,0,10.6,1.6*aw,1.6*aw,1.3*aw,shade(armC,1.05));C([sx,0,10],[-5.4,1,8.2],1.2*aw,armC);
+  if(s.sh==='round'){E(-6.3,1.3,8.6,.8,3.1,3.1,cloth);E(-6.6,1.3,8.6,.6,2.3,2.3,shade(cloth,.85));E(-7,1.3,8.6,.5,1,1,metal)}
+  else{E(-6.3,1.3,8.4,.8,2.7,3.9,metal);E(-6.6,1.3,8.6,.6,2.2,3.2,cloth);E(-6.9,1.3,9.2,.4,.8,.8,metal)}}
+ // head
+ const hs={round:[1,1,1],long:[.92,.95,1.2],square:[1,1,1],small:[.86,.86,.86],big:[1.15,1.12,1.12]}[s.hd]||[1,1,1],[ha,hb,hc]=hs,top=hz+3.3*hc;
+ if(s.hd==='square')B(0,.3,hz,3.1,3,3.1*hc,skin);else E(0,.3,hz,3.5*ha,3.3*hb,3.3*hc,skin);
+ if(S.jaw)E(0,1.2,hz-1.9,3.1*ha,2.6,1.5,skin);
+ const fy=3.3*hb;
+ if(bone){for(const k of [-1,1]){E(k*1.3,fy,hz+.1,.8,.4,.8,'#14101e');E(k*1.3,fy+.2,hz+.1,.35,.2,.35,S.eyes,1)}E(0,fy,hz-1,.35,.3,.45,'#14101e');E(0,fy-.1,hz-1.8,1.3,.35,.35,'#f4f0e0')}
+ else{if(S.nose)E(0,fy+.7,hz-.5,.8,1.3,.7,shade(skin,.95));else E(0,fy,hz-.9,.6,.5,.7,shade(skin,.9));
+  for(const k of [-1,1]){E(k*1.3,fy+.05,hz,.55,.4,.6,S.eyes||'#1a1020',!!S.eyes);if(!S.eyes)E(k*1.3,fy-.15,hz+.8,.7,.3,.25,shade(skin,.6))}
+  if(S.rot)E(1.4,fy,hz+1.4,1.2,.2,.15,'#3a2a1a')}
+ if(S.ears==='long')for(const k of [-1,1])C([k*3.1*ha,0,hz+.2],[k*5.6*ha,-.9,hz+2.6],.55,skin);
+ else if(S.ears==='big')for(const k of [-1,1])E(k*4.3*ha,-.2,hz+.6,1.7,.5,1.3,skin);
+ else if(S.ears==='point')for(const k of [-1,1])C([k*3.2*ha,0,hz+.2],[k*4.4*ha,-.4,hz+1.6],.5,skin);
+ else if(!bone)for(const k of [-1,1])E(k*3.4*ha,0,hz,.5,.6,.8,skin);
+ if(S.horns)for(const k of [-1,1])C([k*2.4,0,top-.6],[k*3.8,.8,top+2.2],.7,'#f0e0c0');
+ if(s.fc==='tusks')for(const k of [-1,1])E(k*1.3,fy-.1,hz-1.5,.4,.4,.9,'#f4f0e0');
+ if(s.fc==='fangs')for(const k of [-1,1])E(k*.6,fy+.1,hz-1.6,.2,.2,.45,'#ffffff');
+ if(s.fc==='beard'||s.fc==='longbeard'){E(0,2.7*hb,hz-2.4,2.3*ha,1.3,2.8,hair);if(s.fc==='longbeard'){E(0,3*hb,hz-4.6,1.7,1.1,1.9,hair);E(0,3.1*hb,hz-6.3,1.1,.9,1.2,hair)}}
+ if(s.fc==='moustache')for(const k of [-1,1])E(k*.95,fy+.2,hz-1.1,1.05,.45,.4,hair);
+ // hair (hidden under the bigger hats)
+ const capped=s.ht==='helm'||s.ht==='horned'||s.ht==='hood';
+ if(s.hr!=='none'){if(!capped&&s.hr!=='mohawk'){if(s.hd==='square')B(0,-.3,hz+2.4,3.3,3.2,1,hair);else E(0,-.4,hz+.9,3.8*ha,3.6*hb,2.8*hc,hair)}
+  if(s.hr==='long'){E(0,-2.6,hz-2.4,3.2*ha,1.4,3.4,hair);for(const k of [-1,1])E(k*3.1*ha,1.1,hz-1.8,.9,.9,2.2,hair)}
+  if(s.hr==='pony')C([0,-3.2,top-1],[0,-4.8,hz-4],.9,hair);
+  if(s.hr==='bun'&&!capped)E(0,-2.6,top-.2,1.5,1.5,1.4,hair);
+  if(s.hr==='mohawk'&&!capped)for(let k=0;k<7;k++)E(0,-3+k*1,top-.3+Math.sin(k/6*Math.PI)*1.3,.6,.6,1.3,hair);
+  if(s.hr==='wild'&&!capped)for(let k=0;k<9;k++){const a=k/9*Math.PI*2;E(Math.cos(a)*3.3*ha,Math.sin(a)*3-.6,hz+1.4+(k%2)*.8,1.3,1.3,1.3,hair)}}
+ const hcol=c.cp,gold='#ffd23b';
+ if(s.ht==='hood'){E(0,-.8,hz+.8,3.95*ha,3.85*hb,3.15*hc,hcol);E(0,-3.8,hz+.2,1.4,1.6,1.4,hcol);E(0,-.2,hz-3,3.6*w,2.6,1,hcol)}
+ if(s.ht==='helm'||s.ht==='horned'){E(0,-.3,hz+1,4*ha,3.8*hb,2.7*hc,metal);E(0,.2,hz-.2,4.05*ha,3.85*hb,.6,shade(metal,.7));E(0,fy+.1,hz-.2,.5,.3,1.8,shade(metal,.7));
+  if(s.ht==='horned')for(const k of [-1,1]){C([k*3.3,0,hz+1.4],[k*5.4,.5,hz+3.2],.8,'#f4f0e0');C([k*5.4,.5,hz+3.2],[k*5.5,.9,hz+5.2],.6,'#f4f0e0')}}
+ if(s.ht==='wizard'){const t=top-1;E(0,0,t+.4,5.4,5.4,.6,cloth);E(0,-.3,t+1.6,3.3,3.3,1.3,cloth);E(0,-.8,t+3,2.5,2.5,1.2,cloth);E(0,-1.4,t+4.4,1.6,1.6,1.1,cloth);E(0,-2.3,t+5.5,.9,.9,1,cloth);E(0,0,t+.95,3.45,3.45,.35,trim);E(0,-2.6,t+6.2,.5,.5,.5,trim,1)}
+ if(s.ht==='witch'){const t=top-1,k2='#1a1a22';E(0,0,t+.4,6.6,6.6,.45,k2);E(0,-.4,t+1.8,3.2,3.2,1.4,k2);E(0,-1.2,t+3.2,2.2,2.2,1.2,k2);E(0,-2.4,t+4.4,1.4,1.4,1,k2);E(0,-3.8,t+5,.8,.8,.7,k2);E(0,0,t+.9,3.3,3.3,.35,trim)}
+ if(s.ht==='crown'){for(let k=0;k<12;k++){const a=k/12*Math.PI*2,x=Math.cos(a)*3.1*ha,y=Math.sin(a)*3*hb;E(x,y,top-.4,.6,.6,.5,gold);if(k%2===0)E(x,y,top+.5,.4,.4,.7,gold)}E(0,3*hb,top-.4,.5,.3,.5,'#e02a2a',1)}
+ if(s.ht==='bandana'){E(0,-.2,hz+1.2,3.75*ha,3.55*hb,1.5,hcol);E(0,-3.7,hz+1,1,.8,.8,hcol);C([0,-3.9,hz+.6],[.8,-5,hz-1.6],.45,hcol)}
+ // weapons that are not swung: a bow or a staff carried at rest, and their shooting and casting poses
+ if(fam==='staff'&&sw>=0)staffPose(E,C,o,armC,sw);
+ else if(s.wp==='staff'){C([5.3,1.1,.6],[5.3,1.1,20.5],.5,o.staff);E(5.3,1.1,21.8,1.4,1.4,1.4,o.orb,1)}
+ else if(s.wp==='wand'){C([5,2,5.8],[5.4,4.8,8.4],.3,o.staff);E(5.5,5.1,8.7,.6,.6,.6,o.orb,1)}
+ if(fam==='bow'&&sw>=0)bowPose(E,C,o,armC,w,sw);
+ else if(s.wp==='bow'){for(let i=0;i<=20;i++){const t=i/20;E(-6.2,1.4+1.9*Math.sin(t*Math.PI),3+12*t,.5,.5,.5,o.bow)}C([-6.2,1.4,3],[-6.2,1.4,15],.25,'#e8e8e8')}
+ for(let i=i0;i<M.length;i++)M[i][2]+=dz;
+ const sc=S.sc||1;if(sc!==1)for(const p of M)for(let j=0;j<6;j++)p[j]*=sc;
+ return M}
+function cuLook(s){const W=WPN[s.wp];return{cu:s,skin:s.c.sk,weapon:W.fam,wv:s.wp,mt:s.c.mt,staff:'#8a5a2a',orb:s.c.mt,bow:'#b07830',wand:s.wp==='wand'}}
 const CAM=52*Math.PI/180,CAMF=[0,Math.cos(CAM),-Math.sin(CAM)],CAMU=[0,Math.sin(CAM),Math.cos(CAM)],
  LIGHT=(()=>{const v=[-.55,-.5,.72],m=Math.hypot(...v);return v.map(a=>a/m)})();
 // trace a model into a grid of gw x gh game pixels (2 samples each way); ground line at gy, centre at gw/2
@@ -596,7 +785,7 @@ const TWINDEG=[0,150,235,300],TWIN={};
 function heroLook(c,v){const h=HEROES[c];if(!v)return h;const k=h.id+'_v'+v;if(TWIN[k])return TWIN[k];
  const o=Object.assign({},LOOK[h.id]);for(const f of ['top','arm','legs','hair','belt','locks','shield'])if(o[f]&&o[f]!=='skin')o[f]=hueShift(o[f],TWINDEG[v]);
  LOOK[k]=o;IMG[k]=buildChar(k,1);return TWIN[k]=Object.assign({},h,{img:k,v,col:hueShift(h.col,TWINDEG[v])})}
-function setClass(i,c,v){const p=players[i];if(c===undefined)c=i;if(v===undefined)v=c===i?0:((i-c+4)%4);p.cls=c;p.h=heroLook(c,v)}
+function setClass(i,c,v){const p=players[i];if(c===undefined)c=i;if(v===undefined)v=c===i?0:((i-c+4)%4);p.cls=c;p.h=heroLook(c,v);p.cuStr=''}
 const players=HEROES.map((h,i)=>({i,h,cls:i,joined:false,alive:false,x:-999,y:-999,hp:800,score:0,keys:0,potions:0,fx:0,fy:1,cd:0,dt:0,flash:0,pm:false,mv:false,warn:0,swing:null,ai:false,src:i,aiPot:0,stuck:0,lx:0,ly:0,jit:0,jx:0,jy:0}));
 let touchSlot=-1,lastPT='mouse',best=+store.get('crypt-best',0)||0;
 let muted=store.get('crypt-muted','0')==='1';
@@ -1589,7 +1778,7 @@ function hud(){hudEl.dataset.level=level;players.forEach((p,i)=>{const d=hudEl.c
  {const me=NET.role==='client'?players[NET.own.indexOf(NET.me)]:players[touchSlot];$('bWep').hidden=!(state==='play'&&me&&me.weps&&me.weps.length)}}
 function showMsg(html){const m=$('msg');m.innerHTML=html;m.hidden=false}
 function applyNames(){players.forEach((p,i)=>{if(NET.own[i])return;p.nick=(NAMES[i]&&NAMES[i].nick)||'';NICKS[p.nick]=p.h.name})}
-function startGame(from=1,save=null){applyNames();if(typeof from!=='number')from=1;if(state==='play'||NET.role==='client')return;unlockAudio();
+function startGame(from=1,save=null){applyNames();applyCustoms();if(typeof from!=='number')from=1;if(state==='play'||NET.role==='client')return;unlockAudio();
  if(!players.some(p=>p.joined&&!p.ai)){let i=touchSlot>=0?touchSlot:players.findIndex(p=>!NET.own[p.i]);if(i<0)i=0;players[i].joined=true;players[i].ai=false;players[i].src=i;if(document.body.classList.contains('touch'))touchSlot=i}
  level=Math.max(0,from-1);gameOverPending=false;players.forEach(q=>q.rsp=0);exiting=null;descend=null;players.forEach(q=>{q.inExit=false;q.torch=0;q.wlight=0});for(const k in told)delete told[k];
  players.forEach((p,i)=>{Object.assign(p,{alive:p.joined,hp:800,score:save&&save.heroes[i]?save.heroes[i].score|0:0,keys:0,potions:from>1?1:0,warn:0,cd:0,dt:0,flash:0,pm:true,swing:null,slow:0})});
@@ -2140,7 +2329,7 @@ function buildSnap(){
   for(const g of gens)G.push(g.x+g.y*MW,MT.indexOf(g.type),g.hp,g.cd<18?1:0)}
  if(NET.mapVer!==tilesVer&&tiles){NET.mapVer=tilesVer;NET.mapStr=encTiles()}const big=NET.sendN++%10===0||NET.mapSent!==NET.mapStr+level;if(big)NET.mapSent=NET.mapStr+level;
  return{h:1,zp:zaps.filter(z=>z.t<3).map(z=>[z.x0|0,z.y0|0,z.x1|0,z.y1|0]),sc:state==='play'?sconces.map(c=>e2(c.t)+(c.lit?1:0)).join(''):'',dk:big&&state==='play'&&dark?encDark():undefined,ov:NET.ov?1:0,dc:descend?Math.ceil(descend.t/60):0,st:state,pz:paused?1:0,lv:level,cx:Math.round(cam.x),cy:Math.round(cam.y),ex:exiting?[exiting.t,exiting.p.i]:0,fl:flashT,
-  p:P,m:M,s:S,it,g:G,own:NET.own,xk:partyXKey?1:0,bs:(()=>{const b=state==='play'&&mons?mons.find(m=>m.t==='boss'&&!m.dead):null;return b?[b.id,b.bt,b.tier,Math.round(b.x),Math.round(b.y),dirOf(b.fx,b.fy),Math.round(b.hp/b.maxhp*1000),b.awake?1:0,b.atk?ATKS.indexOf(b.atk.k):-1,b.atk?b.atk.t:0,b.atk?b.atk.wind:0,b.flash>0?1:0,b.atk?b.atk.R:0,b.mv?1:0]:0})(),sf:frame,tr:traps.map(q=>[q.t,q.dx,q.dy]),ev:NET.ev,mp:state==='title'||!NET.mapStr?0:[NET.mapVer,NET.sendN%4,NET.mapStr.slice((NET.sendN%4)*320,(NET.sendN%4+1)*320),level],lk:big?Object.keys(LINKS).map(k=>e2(+k)+e2(LINKS[k])).join(''):undefined}}
+  p:P,m:M,s:S,it,g:G,own:NET.own,cu:players.some(p=>p.cuStr)?players.map(p=>p.cuStr||''):undefined,xk:partyXKey?1:0,bs:(()=>{const b=state==='play'&&mons?mons.find(m=>m.t==='boss'&&!m.dead):null;return b?[b.id,b.bt,b.tier,Math.round(b.x),Math.round(b.y),dirOf(b.fx,b.fy),Math.round(b.hp/b.maxhp*1000),b.awake?1:0,b.atk?ATKS.indexOf(b.atk.k):-1,b.atk?b.atk.t:0,b.atk?b.atk.wind:0,b.flash>0?1:0,b.atk?b.atk.R:0,b.mv?1:0]:0})(),sf:frame,tr:traps.map(q=>[q.t,q.dx,q.dy]),ev:NET.ev,mp:state==='title'||!NET.mapStr?0:[NET.mapVer,NET.sendN%4,NET.mapStr.slice((NET.sendN%4)*320,(NET.sendN%4+1)*320),level],lk:big?Object.keys(LINKS).map(k=>e2(+k)+e2(LINKS[k])).join(''):undefined}}
 let sendBusy=false;
 function hostSend(){if(sendBusy||!NET.room)return;let snap=buildSnap(),j=JSON.stringify(snap);
  while(j.length>3950&&(snap.m.length||snap.s.length)){snap.m=snap.m.slice(0,Math.floor(snap.m.length/10)*5);snap.s=snap.s.slice(0,Math.floor(snap.s.length/14)*7);j=JSON.stringify(snap)}
@@ -2157,6 +2346,7 @@ function hostManage(){if(!NET.room)return;const ps=NET.room.peers(),here=new Set
   let j=freeS(w)?w:[0,1,2,3].find(k=>freeS(k)&&!players[k].joined);if(j===undefined)j=[0,1,2,3].find(freeS);if(j===undefined)continue;
   const c=w;w=j;setClass(w,c);NET.own[w]=p.peer;players[w].nick=cleanNick(p.presence&&p.presence.n);changed=true;if(players[w].ai){players[w].ai=false;players[w].src=w;if(touchSlot===w)touchSlot=-1}
   if(state==='play'){joinMid(w);const cy=NET.carry&&NET.carry[p.peer];if(cy&&players[w].alive){Object.assign(players[w],cy);delete NET.carry[p.peer];say('Now playing '+players[w].h.name,1,false)}}else{players[w].joined=true;jingle(['C5','E5','G5','C6'],.06)}}
+ for(let i=0;i<4;i++){const o=NET.own[i];if(!o)continue;const pr=peerPres(o),cu=pr&&typeof pr.cu==='string'&&cuDec(pr.cu)?pr.cu:'';if(cu!==(players[i].cuStr||'')){useCustom(i,cu);changed=true}}
  if(changed){refreshCards();hud()}}
 function killQuiet(p){dropKeys(p);p.keys=0;p.potions=0;p.alive=false;puff(p.x,p.y,p.h.col,10)}
 function localIn(){let dx=0,dy=0,fire=false,magic=false,face=null;
@@ -2172,7 +2362,7 @@ function localIn(){let dx=0,dy=0,fire=false,magic=false,face=null;
 function netWant(i){if(NET.role!=='client'||!NET.room)return;const mine=NET.own.indexOf(NET.me);
  if(mine>=0&&state!=='title'&&(players[mine].cls===i||!players[mine].alive))return;
  if(mine>=0&&players[mine].cls===i)NET.want=-1;
- else{if(mine<0&&![0,1,2,3].some(j=>!NET.own[j]&&!(players[j].joined&&!players[j].ai)))return;NET.want=i}const myNick=(NAMES.net&&NAMES.net.nick)||'';NET.room.presence({w:NET.want,n:myNick}).catch(()=>{});refreshCards();tone(660,.08,'square',.04,1000)}
+ else{if(mine<0&&![0,1,2,3].some(j=>!NET.own[j]&&!(players[j].joined&&!players[j].ai)))return;NET.want=i}const myNick=(NAMES.net&&NAMES.net.nick)||'';NET.room.presence({w:NET.want,n:myNick,cu:NET.want>=0?CUSLOT[NET.want]||'':''}).catch(()=>{});refreshCards();tone(660,.08,'square',.04,1000)}
 function findMe(r){for(const p of r.peers())if(p.sameTab)return p.peer;return null}
 function clientFrame(){
  frame++;if(!NET.room)return;
@@ -2206,6 +2396,7 @@ function applySnap(s){
  level=s.lv|0;NET.cx=+s.cx||0;NET.cy=+s.cy||0;if(prevState!=='play'){cam.x=NET.cx;cam.y=NET.cy}
  s.p.forEach((a,i)=>{if(!Array.isArray(a)||i>3)return;const p=players[i],wasAlive=p.alive;
   {const c=a[13],v=a[14];if(Number.isInteger(c)&&c>=0&&c<4&&Number.isInteger(v)&&v>=0&&v<4&&(c!==p.cls||v!==(p.h.v||0)))setClass(i,c,v)}
+  {const e=Array.isArray(s.cu)&&typeof s.cu[i]==='string'?s.cu[i]:'';if(e!==(p.cuStr||''))useCustom(i,e)}
   p.joined=!!a[0];p.alive=!!a[1];p.ai=!!a[12];p.inExit=!!a[15];p.torch=(a[16]|0)*60;p.wlight=(a[17]|0)*60;p.digs=a[18]|0;p.pw={speed:(a[19]|0)*60,ward:(a[20]|0)*60,cloak:(a[21]|0)*60,fury:(a[22]|0)*60};p.fall=a[23]?{t:a[23]|0}:null;p.rz=a[24]|0;p.nick=cleanNick(a[27]);if(Number.isInteger(a[28])&&a[28]>=0)p.shotT=frame-a[28];if(p.nick)NICKS[p.nick]=HEROES[p.cls].name;p.weps=typeof a[25]==='string'&&a[25]?a[25].split(' ').map(x=>{const [k,n]=x.split(':');return{k:WKEYS[k|0]||'xbow',ammo:n|0}}):[];p.wi=a[26]|0;p.tx=+a[2];p.ty=+a[3];if(!wasAlive){p.x=p.tx;p.y=p.ty}const d=(a[4]|0)*Math.PI/4;p.fx=Math.sin(d);p.fy=-Math.cos(d);p.dodge=Number.isInteger(a[29])&&a[29]>=0?{t:a[29],dur:DODGE_T,ux:p.fx,uy:p.fy}:null;
   p.mv=!!a[5];p.hp=+a[6];p.score=+a[7];p.keys=clamp(a[8]|0,0,9);p.potions=clamp(a[9]|0,0,9);p.flash=a[10]?2:0;p.swing=a[11]>=0?{t:+a[11],dur:20}:null;
   if(wasAlive&&!p.alive&&state==='play'){bleed(p.x,p.y,'hero',40,false,true);addGore({x:p.x,y:p.y+2,r:12,c:GORE.hero.b,d:GORE.hero.d,a:.95,skull:1,perm:1,hc:p.h.col})}});
@@ -2819,6 +3010,105 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
 refreshCards();refreshContinue();requestAnimationFrame(loop);
 window.__crypt={SFX,hurt,get banner(){return banner},g3h(){const o={};for(const B of BOSSES){const d=g3tess(bossModel(B.k,0));let mz=0;for(let i=2;i<d.length;i+=10)mz=Math.max(mz,d[i]);o[B.k]=Math.round(mz*(BK[B.k]||1)*10)/10}const d2=g3tess(charModel(LOOK.grunt,0,-1));let mz=0;for(let i=2;i<d2.length;i+=10)mz=Math.max(mz,d2[i]);o.grunt=mz;o.roofMin=G3.WH+G3.BH;return o},render(){render()},s3all(){if(!S3.q)S3.q=s3queue();const t=performance.now();while(S3.q.length)S3.q.shift()();return performance.now()-t},v3set(o){Object.assign(V3,o)},v3roof(){return V3.roof},proj(x,y,h){return V3.proj?V3.proj(x,y,h):null},noRoof(v){G3.noRoof=v;V3.dirty=true},set3D(v){set3D(v)},v3(){return{q:V3.q,ema:V3.ema,yaw:V3.yaw,z:V3.z,roofs:V3.roof?V3.roof.filter(Boolean).length:0,roofAt:V3.roof?V3.roof.findIndex(Boolean):-1,on:V3.on,failed:V3.failed,n:V3.nStat}},hitBoss(m){hitMon(m,999,players[0])},applySnap(x){return applySnap(x)},buildSnap(){return buildSnap()},newMon(t,x,y,l){return newMon(t,x,y,l)},inp(i){return input(i)},links(){return LINKS},style(){return STY.k},gore(){return gore},sconces(){return sconces},dark(){return dark},items(){return items},shotsN(){return shots.length},isPaused(){return paused},get cam(){return cam},get tiles(){return tiles},views(){calcViews();return VIEWS},descendT(){return descend?descend.t:0},cornerTest(){const P=players[0];for(let t=MW*2;t<MW*(MH-2);t++){const x=t%MW,y=(t/MW)|0;if(x<3||x>MW-4)continue;if(tiles[t]===0&&tiles[t+1]===0&&tiles[t+2]===0&&tiles[t-MW+1]===1&&tiles[t+MW+1]===0&&tiles[t-MW+2]===1&&tiles[t-MW]===0&&tiles[t-MW*2]===0){P.x=x*T+8;P.y=y*T+8-6;players.forEach(q=>{if(q!==P){q.x=P.x;q.y=P.y}});updateCam();const x0=P.x;for(let i=0;i<30;i++)move(P,1.2,0,true);return{from:[x0,y*T+2],to:[Math.round(P.x),Math.round(P.y)],passed:P.x>x0+20}}}return 'no spot'},pickKey(){for(const [t,k] of items)if(k==='xkey'){const P=players[0];P.x=(t%MW)*T+8;P.y=((t/MW)|0)*T+8;return true}return false},walkToGate(){const g=tiles.indexOf(6);if(g<0)return;const P=players[0];for(const o of [1,-1,MW,-MW]){const n=g+o;if(tiles[n]===0){P.x=(n%MW)*T+8;P.y=((n/MW)|0)*T+8;const dx=-Math.sign(o%MW===0?0:o),dy=-Math.sign(Math.abs(o)===MW?o:0);down.add(dx>0?'KeyD':dx<0?'KeyA':dy>0?'KeyS':'KeyW');setTimeout(()=>down.clear(),400);return}}},bossStats(){const b=mons.find(m=>m.t==='boss');const A2=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1&&v!==6);const all=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);const bt=b?tAt(b.x,b.y):-1;return{lvl:level,gates:tiles.filter(v=>v===6).length,boss:b?bossName(b):null,hp:b?b.maxhp:0,bossReach:bt>=0&&A2[bt]>=0,exitSealed:A2[exitIdx]<0,exitAfter:all[exitIdx]>=0}},openGatesNow(){openGates()},boss(){return mons.find(m=>m.t==='boss')},partyKey(){return partyXKey},bossImg,BOSSES,lavaTile(){return tiles.indexOf(4)},levelStats(){const c=t=>tiles.filter(v=>v===t).length;const reach=bfs(startRoom.cx+startRoom.cy*MW,v=>v!==1);let keysOk=[...items].filter(([t,k])=>k==='key').every(([t])=>reach[t]>=0);return{lvl:level,lava:c(4),spikes:c(5),darts:traps.length,gens:gens.length,mons:mons.length,exitReach:reach[exitIdx]>=0,keysOk}},autoWalk(n){const P=players[0];let k=0;const f=bfs(exitIdx,v=>v===0||v===3||v===2);const iv=setInterval(()=>{const t=tAt(P.x,P.y);let best=t,bv=f[t];for(const o of [1,-1,MW,-MW]){if(f[t+o]>=0&&f[t+o]<bv){bv=f[t+o];best=t+o}}if(tiles[best]===2)openDoor(best);move(P,Math.sign((best%MW)*T+8-P.x)*1.1,Math.sign(((best/MW)|0)*T+8-P.y)*1.1,true);P.mv=true;if(++k>n)clearInterval(iv)},16)},NET,toSeq,playSeq,voxBuf,get song(){return song},setMus(m){musMode=m;updateMusic()},IMG,players,startGame,get state(){return state},get level(){return level},get mons(){return mons},get gens(){return gens},get exiting(){return exiting},nextLevel:()=>nextLevel(),
  warpExit(){const p=players.find(p=>p.alive);if(p)startExit(p)},spawnAll(){const p=players.find(p=>p.alive);['ghost','grunt','demon','lobber','sorc','death','bat','slime','skeleton','wraith','golem'].forEach((t,i)=>mons.push(newMon(t,p.x-120+i*24,p.y-30,1+(i%3))))}};
+/* ---------- custom heroes in the game ----------
+   Saved heroes live on this device (crypt-heroes). Each player slot can play one of them in place of its standard hero
+   (crypt-cuslot); the slot keeps its own keys and controller. Online, a joiner sends their hero in its compact text form and
+   the host passes everyone's heroes on to all players. */
+let CUSAVE=[];try{CUSAVE=JSON.parse(store.get('crypt-heroes','[]')).filter(t=>cuDec(t))}catch(e){CUSAVE=[]}
+let CUSLOT=['','','',''];try{const a=JSON.parse(store.get('crypt-cuslot','[]'));if(Array.isArray(a))CUSLOT=[0,1,2,3].map(i=>typeof a[i]==='string'&&cuDec(a[i])?a[i]:'')}catch(e){}
+const saveCu=()=>{store.set('crypt-heroes',JSON.stringify(CUSAVE));store.set('crypt-cuslot',JSON.stringify(CUSLOT))};
+function cuKey(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return 'cu_'+(h>>>0).toString(36)}
+function cuCol(s){const c=s.c.cl,n=parseInt(c.slice(1),16),l=((n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11)/255;return l<.3?shade(c,1.7):c}
+function cuHero(t,slot){const s=cuDec(t);if(!s)return null;const k=cuKey(t),W=WPN[s.wp],base=HEROES[W.base],st=s.st;
+ if(!LOOK[k]){LOOK[k]=cuLook(s);IMG[k]=buildChar(k,1)}
+ const sl=HEROES[slot]||base;
+ return Object.assign({},base,{id:base.id,name:s.name,col:cuCol(s),img:k,cu:t,base:W.base,atk:W.atk,dmg:W.dmg*[.7,.85,1,1.15,1.3][st[1]-1],reach:W.reach||base.reach||20,sspd:W.sspd||base.sspd||4,
+  rate:W.rate,armor:[.05,.15,.3,.45,.55][st[0]-1],magic:st[2],spd:[1.05,1.15,1.25,1.4,1.6][st[3]-1],st:st.slice(),wp:W.n+' · '+(W.fam==='bow'||W.fam==='staff'?'ranged':'hand to hand'),
+  keys:sl.keys,kl:sl.kl,fk:sl.fk,v:0})}
+function useCustom(i,t){const p=players[i];t=t||'';const h=t?cuHero(t,i):null;
+ if(!h){if(p.cuStr){p.cuStr='';p.h=heroLook(p.cls,p.cls===i?0:((i-p.cls+4)%4))}paintCard(i);return}
+ p.cuStr=t;p.h=h;NICKS[h.name]=HEROES[h.base].name;paintCard(i)}
+function applyCustoms(){if(NET.role==='client')return;for(let i=0;i<4;i++)if(!NET.own[i])useCustom(i,CUSLOT[i])}
+function paintCard(i){const c=cardsEl.children[i];if(!c)return;const h=players[i].h,pip=n=>'<span class="pips">'+[1,2,3,4,5].map(k=>`<i class="${k<=n?'f':''}"></i>`).join('')+'</span>';
+ c.style.setProperty('--c',h.col);const im=IMG[h.img||h.id];if(im)c.querySelector('img').src=im[4][0].toDataURL();
+ c.querySelector('.nm').textContent=h.name;c.querySelector('.wp').textContent=h.wp;
+ c.querySelector('.stats').innerHTML=['Armor','Attack','Magic','Speed'].map((l,k)=>`<div><span>${l}</span>${pip(h.st[k])}</div>`).join('');
+ const d=hudEl.children[i];if(d)d.style.setProperty('--c',h.col)}
+// the picker under the hero cards: which hero each slot plays
+function cuPickList(){const el=$('cuPick');if(!el)return;el.innerHTML='';
+ for(let i=0;i<4;i++){const lab=document.createElement('label');lab.style.setProperty('--c',HEROES[i].col);const sp=document.createElement('span');sp.textContent='P'+(i+1);
+  const sel=document.createElement('select');sel.setAttribute('aria-label','Hero for player '+(i+1));
+  const o0=document.createElement('option');o0.value='';o0.textContent=HEROES[i].name+' (standard)';sel.append(o0);
+  for(const t of CUSAVE){const s=cuDec(t),o=document.createElement('option');o.value=t;o.textContent=s.name+' · '+WPN[s.wp].n;sel.append(o)}
+  sel.value=CUSAVE.includes(CUSLOT[i])?CUSLOT[i]:'';
+  sel.onchange=()=>{CUSLOT[i]=sel.value;saveCu();if(NET.role==='client'){cuSendNet();return}if(state==='play'&&players[i].alive&&!NET.own[i]){useCustom(i,sel.value);hud()}else if(!NET.own[i])useCustom(i,sel.value)};
+  lab.append(sp,sel);el.append(lab)}}
+function cuMySlot(){const m=NET.own.indexOf(NET.me);return NET.want>=0?NET.want:m}
+function cuSendNet(){if(NET.role!=='client'||!NET.room)return;const k=cuMySlot();NET.room.presence({cu:k>=0?CUSLOT[k]||'':''}).catch(()=>{})}
+
+/* ---------- the Hero Creator ---------- */
+const HC={s:null,tab:'Presets',ang:Math.PI,anim:0,t:0,drag:null,edit:-1};
+const HCTABS={Presets:[],Body:['g','sp','bd','ar','lg','ft'],Head:['hd','hr','fc','ht'],Outfit:['cl','am','cp','sh'],Weapon:['wp'],Colours:[],Stats:[]};
+const HCN={g:'Gender',sp:'Species',bd:'Body',ar:'Arms',lg:'Legs',ft:'Feet',hd:'Head shape',hr:'Hair',fc:'Face',ht:'Headwear',cl:'Clothes',am:'Armour',cp:'Cape',sh:'Shield',wp:'Weapon'};
+const HEADF=new Set(['hd','hr','fc','ht']);
+function hcThumb(s,head){const o=cuLook(s),K=head?2.7:1.5,gw=head?22:26,gh=head?22:32,lf=({short:.8,average:1,long:1.16}[s.lg]||1)*((CUSP[s.sp]||{}).legK||1),
+  hzs=(14.6+5.9*lf-5.9)*K*.62*((CUSP[s.sp]||{}).sc||1),gy=head?Math.round(8+hzs):29;
+ const G=traceModel(charModel(o,0,-1),K,head?4:3.5,gw,gh,gy);return gridCanvas(G,1,head?null:[gw/2,gy,6,2])}
+function hcOpen(t,idx){HC.s=t?cuDec(t):cuDefault();HC.edit=idx??-1;$('hc').hidden=false;$('hcName').value=HC.s.name;hcTabs();hcPane();hcDraw();hcList();if(state==='play'&&!paused&&NET.role!=='client')togglePause()}
+function hcClose(){$('hc').hidden=true}
+function hcTabs(){const el=$('hcTabs');el.innerHTML='';for(const k of Object.keys(HCTABS)){const b=document.createElement('button');b.type='button';b.textContent=k;b.className=k===HC.tab?'on':'';b.onclick=()=>{HC.tab=k;hcTabs();hcPane()};el.append(b)}}
+function hcSet(f,v){HC.s[f]=v;if(f==='sp'){const S=CUSP[v];HC.s.c.sk=S.sk;if(S.fc)HC.s.fc=S.fc;else if(HC.s.fc==='tusks'||HC.s.fc==='fangs')HC.s.fc='none';if(S.hr)HC.s.hr=S.hr}
+ if(f==='wp'&&!WPN[v].one)HC.s.sh='none';hcPane();hcDraw()}
+function hcPane(){const el=$('hcPane'),s=HC.s;el.innerHTML='';const tab=HC.tab;
+ const grid=(title,items)=>{const h=document.createElement('h3');h.textContent=title;const g=document.createElement('div');g.className='hcg';el.append(h,g);return g};
+ const tile=(g,label,on,make,click)=>{const b=document.createElement('button');b.type='button';b.className='hct'+(on?' on':'');const cv=make();cv.className='hcti';const sp=document.createElement('span');sp.textContent=label;b.append(cv,sp);b.onclick=click;g.append(b)};
+ if(tab==='Presets'){const g=grid('Start from a kind of hero, then change anything');
+  for(const [n,o] of CUPRE)tile(g,n,false,()=>hcThumb(cuApply(cuDefault(),o),false),()=>{const nm=HC.s.name;HC.s=cuValid(cuApply(cuDefault(),o));HC.s.name=nm==='Hero'?n:nm;$('hcName').value=HC.s.name;hcPane();hcDraw()});return}
+ if(tab==='Colours'){for(const k of CUC){const h=document.createElement('h3');h.textContent=CUCN[k];const g=document.createElement('div');g.className='hcsw';
+   for(const col of CUPAL[k]){const b=document.createElement('button');b.type='button';b.style.background=col;b.className=s.c[k]===col?'on':'';b.setAttribute('aria-label',CUCN[k]+' '+col);b.onclick=()=>{s.c[k]=col;hcPane();hcDraw()};g.append(b)}
+   const inp=document.createElement('input');inp.type='color';inp.value=s.c[k];inp.title='Any colour';inp.oninput=()=>{s.c[k]=inp.value.toLowerCase();hcDraw()};inp.onchange=()=>hcPane();g.append(inp);el.append(h,g)}return}
+ if(tab==='Stats'){const used=s.st.reduce((a,b)=>a+b,0),left=CUBUDGET-used,W=WPN[s.wp];
+  const p=document.createElement('p');p.className='hcleft';p.innerHTML=`<b>${left}</b> point${left===1?'':'s'} left · ${CUBUDGET} to share, 1 to 5 each. Raising one stat means lowering another.`;el.append(p);
+  CUSTATS.forEach((n,k)=>{const row=document.createElement('div');row.className='hcst';const l=document.createElement('span');l.textContent=n;
+   const m=document.createElement('button');m.type='button';m.textContent='−';m.disabled=s.st[k]<=1;m.onclick=()=>{s.st[k]--;hcPane();hcDraw()};
+   const pp=document.createElement('span');pp.className='pips';pp.innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=s.st[k]?'f':''}"></i>`).join('');
+   const pl=document.createElement('button');pl.type='button';pl.textContent='+';pl.disabled=s.st[k]>=5||left<=0;pl.onclick=()=>{s.st[k]++;hcPane();hcDraw()};row.append(l,m,pp,pl);el.append(row)});
+  const d=document.createElement('p');d.className='hcnote';const st=s.st;
+  d.textContent=`${W.n}: damage ${(W.dmg*[.7,.85,1,1.15,1.3][st[1]-1]).toFixed(1)}, ${W.reach?'reach '+W.reach:'ranged'}, ${Math.round(600/W.rate)/10} attacks a second. Armour blocks ${Math.round([.05,.15,.3,.45,.55][st[0]-1]*100)}% of damage. Speed ${[1.05,1.15,1.25,1.4,1.6][st[3]-1]}. Magic powers up potions.`;el.append(d);return}
+ for(const f of HCTABS[tab]){const g=grid(HCN[f]);let opts=CUOPT[f];if(f==='sh'&&!WPN[s.wp].one)opts=opts.slice(0,1);
+  for(const [v,n] of opts)tile(g,n,s[f]===v,()=>{const t=Object.assign({},s,{[f]:v,c:Object.assign({},s.c)});if(f==='sp'){const S=CUSP[v];t.c.sk=S.sk;if(S.fc)t.fc=S.fc;else if(t.fc==='tusks'||t.fc==='fangs')t.fc='none';if(S.hr)t.hr=S.hr}return hcThumb(t,HEADF.has(f))},()=>hcSet(f,v));
+  if(f==='sh'&&!WPN[s.wp].one){const p=document.createElement('p');p.className='hcnote';p.textContent='Shields go with one-handed weapons: sword, mace, spear or daggers.';el.append(p)}
+  if(f==='wp'){const p=document.createElement('p');p.className='hcnote';p.textContent='Axe, war hammer and mace swing slow and hard; sword, spear and daggers are quicker; bow, staff and wand fight from a distance.';el.append(p)}}}
+function hcDraw(){const cv=$('hcCv'),g=cv.getContext('2d'),s=HC.s;if(!s)return;const o=cuLook(s),fam=WPN[s.wp].fam;
+ const fr=HC.anim===1?1+((HC.t>>2)&1):0,sw=HC.anim===2?(HC.t>>2)%3:-1;
+ const G=traceModel(charModel(o,sw>=0?0:fr,sw),2.3,HC.ang/(Math.PI/4),52,62,54),c=gridCanvas(G,1,[26,54,12,3.6]);
+ g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);const sc=Math.floor(Math.min(cv.width/c.width,cv.height/c.height)*2)/2;g.drawImage(c,(cv.width-c.width*sc)/2,(cv.height-c.height*sc)/2,c.width*sc,c.height*sc);
+ const W=WPN[s.wp];$('hcSum').textContent=`${CUOPT.sp.find(x=>x[0]===s.sp)[1]} · ${W.n} · Armour ${s.st[0]} · Attack ${s.st[1]} · Magic ${s.st[2]} · Speed ${s.st[3]}`}
+function hcList(){const el=$('hcList');el.innerHTML='';if(!CUSAVE.length){el.innerHTML='<p class="hcnote">Your saved heroes appear here. Pick one under the hero cards to play it.</p>';return}
+ const h=document.createElement('h3');h.textContent='Your heroes';el.append(h);
+ CUSAVE.forEach((t,j)=>{const s=cuDec(t),row=document.createElement('div');row.className='hcrow';const cv=hcThumb(s,true);cv.className='hcti';const n=document.createElement('span');n.textContent=s.name;
+  const e=document.createElement('button');e.type='button';e.textContent='Edit';e.onclick=()=>{HC.s=cuDec(t);HC.edit=j;$('hcName').value=HC.s.name;hcPane();hcDraw();hcMsg('Editing '+s.name+'. Save to keep the changes.')};
+  const d=document.createElement('button');d.type='button';d.textContent='Delete';d.onclick=()=>{if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Sure?';return}CUSAVE.splice(j,1);for(let i=0;i<4;i++)if(CUSLOT[i]===t){CUSLOT[i]='';if(NET.role!=='client'&&!NET.own[i])useCustom(i,'')}saveCu();if(HC.edit===j)HC.edit=-1;hcList();cuPickList()};
+  row.append(cv,n,e,d);el.append(row)})}
+function hcMsg(t){$('hcMsg').textContent=t}
+function hcSave(){const s=HC.s;s.name=cleanNick($('hcName').value)||'Hero';$('hcName').value=s.name;const t=cuEnc(cuValid(s));
+ if(HC.edit>=0&&CUSAVE[HC.edit]){const old=CUSAVE[HC.edit];CUSAVE[HC.edit]=t;for(let i=0;i<4;i++)if(CUSLOT[i]===old){CUSLOT[i]=t;if(NET.role!=='client'&&!NET.own[i])useCustom(i,t)}}
+ else{if(CUSAVE.length>=24){hcMsg('You can keep up to 24 heroes. Delete one first.');return}CUSAVE.push(t);HC.edit=CUSAVE.length-1}
+ saveCu();hcList();cuPickList();cuSendNet();hcMsg(`Saved ${s.name}. Choose them under the hero cards (P1 to P4) to play.`);tone(880,.08,'square',.05,1200)}
+function hcRandom(){const s=cuDefault(),pick=a=>a[rnd(a.length)];for(const f of CUF)s[f]=pick(CUOPT[f])[0];if(!WPN[s.wp].one)s.sh='none';
+ const S=CUSP[s.sp];s.c.sk=S.sk;if(S.fc)s.fc=S.fc;if(S.hr)s.hr=S.hr;for(const k of CUC)if(k!=='sk')s.c[k]=pick(CUPAL[k]);
+ let st=[1,1,1,1];for(let n=4;n<CUBUDGET;){const k=rnd(4);if(st[k]<5){st[k]++;n++}}s.st=st;s.name=HC.s.name;HC.s=s;hcPane();hcDraw()}
+{const cv=$('hcCv');cv.addEventListener('pointerdown',e=>{HC.drag={x:e.clientX,a:HC.ang};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(!HC.drag)return;HC.ang=HC.drag.a-(e.clientX-HC.drag.x)*.02;hcDraw()});
+ const up=()=>{HC.drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ $('hcRL').onclick=()=>{HC.ang-=Math.PI/4;hcDraw()};$('hcRR').onclick=()=>{HC.ang+=Math.PI/4;hcDraw()};
+ $('hcAnim').onclick=()=>{HC.anim=(HC.anim+1)%3;$('hcAnim').textContent=['Standing','Walking','Attacking'][HC.anim]};
+ $('hcSpin').onclick=()=>{HC.spin=!HC.spin;$('hcSpin').classList.toggle('on',HC.spin)};
+ $('hcX').onclick=hcClose;$('hcSave').onclick=hcSave;$('hcRand').onclick=hcRandom;$('hcNew').onclick=()=>{HC.s=cuDefault();HC.edit=-1;$('hcName').value='Hero';hcPane();hcDraw();hcMsg('')};
+ $('hcName').oninput=()=>{HC.s.name=cleanNick($('hcName').value)||'Hero'};
+ $('hcBtn').onclick=()=>{unlockAudio();hcOpen(null)};
+ setInterval(()=>{if($('hc').hidden||!HC.s)return;HC.t++;if(HC.spin&&!HC.drag)HC.ang+=.06;if(HC.anim||HC.spin)hcDraw()},90)}
+cuPickList();applyCustoms();
 }
 </script>
 </body></html>

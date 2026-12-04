@@ -839,7 +839,7 @@ const told={};
 const cam={x:0,y:0};
 let SPLIT=store.get('crypt-split','auto'),SV=null;const SVS={};
 const VS={on:false,x:0,y:0,s:1,gx:0,gy:0,gw:0,gh:0,i:0,slot:-1,kb:false,cl:0,ct:0,cw:1,ch:1};
-const V3K=['yaw','yawT','fx','fz','px','py','hd','hdI','manT','lastAtk','eye','cp','fol','ry','back','ar','fire','proj','F','dsh','lr','bk','bkS','bkT','tar','on','z','lock','lkF','lp','lkV','yv','lpv','zv2'];
+const V3K=['yaw','yawT','fx','fz','px','py','hd','hdI','manT','lastAtk','eye','cp','fol','ry','back','ar','fire','proj','F','dsh','lr','bk','bkS','bkT','tar','on','z','lock','lkF','lp','lkV','yv','lpv','zv2','hT','lhT'];
 const splitV3=slot=>SV&&slot!=null&&((SV.find(v=>v.p.i===slot)||{}).st||{}).v3||null;
 /* twins: a second player who picks a hero that is taken plays the same hero in other colours, like Gauntlet II */
 function hueShift(hex,deg){const n=parseInt(hex.slice(1),16);let r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;
@@ -3232,9 +3232,11 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  if(!VS.on||VS.kb){if(down.has('PageUp'))lv-=1;if(down.has('PageDown'))lv+=1}
  const LK=lockTarget(fol);
  if(LK){V3.lp=(V3.lp||0)*.85;if(Math.abs(lv)>.7&&!V3.lkV){V3.lkV=1;switchLockDepth(fol,lv<0?1:-1)}else if(Math.abs(lv)<.3)V3.lkV=0}
- else if(V3.z<=.03){V3.lpv=(V3.lpv||0)+(lv*.03-(V3.lpv||0))*.1;V3.lp=clamp((V3.lp||0)+V3.lpv,-1.2,.8)}else{V3.lp=(V3.lp||0)*.9;V3.lpv=0}
+ else if(V3.z<=.03){if(Math.abs(lv)<.05){V3.lhT=0;V3.lpv=0}else{V3.lhT=Math.min(60,(V3.lhT||0)+1);const u=V3.lhT/60;V3.lpv=lv*.03*(.18+.82*u*u*(3-2*u));V3.lp=clamp((V3.lp||0)+V3.lpv,-1.2,.8)}}else{V3.lp=(V3.lp||0)*.9;V3.lpv=0}
  if(LK){if(Math.abs(man)>.7&&!V3.lkF){V3.lkF=1;switchLock(fol,Math.sign(man))}else if(Math.abs(man)<.3)V3.lkF=0;man=0}
- V3.yv=(V3.yv||0)+(man*.035-(V3.yv||0))*.1;if(Math.abs(V3.yv)>.0003){V3.yaw=wrapA(V3.yaw+V3.yv);V3.yawT=V3.yaw;V3.manT=frame}else V3.yv=0;
+ // camera turn: stops the moment the stick is let go; while held it starts slowly and builds to full speed over about a second
+ if(Math.abs(man)<.05||(V3.yv&&Math.sign(man)!==Math.sign(V3.yv))){V3.hT=0;V3.yv=0}
+ if(Math.abs(man)>=.05){V3.hT=Math.min(60,(V3.hT||0)+1);const u=V3.hT/60,ramp=.18+.82*u*u*(3-2*u);V3.yv=man*.035*ramp;V3.yaw=wrapA(V3.yaw+V3.yv);V3.yawT=V3.yaw;V3.manT=frame}
  let rate=.05;
  if(atk)V3.lastAtk=frame;
  if(V3.cm==='classic'){/* classic: the camera only turns when you turn it */}

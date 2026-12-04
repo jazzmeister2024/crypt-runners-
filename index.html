@@ -838,7 +838,8 @@ const told={};
 const cam={x:0,y:0};
 let SPLIT=store.get('crypt-split','auto'),SV=null;const SVS={};
 const VS={on:false,x:0,y:0,s:1,gx:0,gy:0,gw:0,gh:0,i:0,slot:-1,kb:false,cl:0,ct:0,cw:1,ch:1};
-const V3K=['yaw','yawT','fx','fz','px','py','hd','hdI','manT','lastAtk','eye','cp','fol','ry','back','ar','fire','proj','F','dsh','lr','bk','bkS','bkT','tar'];
+const V3K=['yaw','yawT','fx','fz','px','py','hd','hdI','manT','lastAtk','eye','cp','fol','ry','back','ar','fire','proj','F','dsh','lr','bk','bkS','bkT','tar','on','z'];
+const splitV3=slot=>SV&&slot!=null&&((SV.find(v=>v.p.i===slot)||{}).st||{}).v3||null;
 /* twins: a second player who picks a hero that is taken plays the same hero in other colours, like Gauntlet II */
 function hueShift(hex,deg){const n=parseInt(hex.slice(1),16);let r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255;
  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(d<.06)return hex;
@@ -1841,10 +1842,10 @@ if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 let mouseOn=false;
 /* 3D view on touch screens: drag one finger across the picture to turn the camera, pinch two fingers to zoom */
 {const T=new Map();let pd0=0,z0=0;const pinch=()=>{const [a,b]=[...T.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
- cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!V3.on||state!=='play')return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  if(T.size===2){pd0=pinch();z0=V3.z}});
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!(SV?(splitV3(touchSlot)||V3).on:V3.on)||state!=='play')return;T.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(T.size===2){pd0=pinch();z0=(splitV3(touchSlot)||V3).z}});
  cv.addEventListener('pointermove',e=>{const q=T.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x;q.x=e.clientX;q.y=e.clientY;
-  if(T.size>=2){const d=pinch();if(pd0>10){V3.z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{const S=(SV&&(SV.find(v=>v.p.i===touchSlot)||{}).st||{}).v3||V3;S.yaw=wrapA(S.yaw+dx*.008);S.yawT=S.yaw;S.manT=frame;if(S.hd!=null)S.hd=wrapA(S.hd+dx*.008)}});
+  if(T.size>=2){const d=pinch();if(pd0>10){(splitV3(touchSlot)||V3).z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{const S=splitV3(touchSlot)||V3;S.yaw=wrapA(S.yaw+dx*.008);S.yawT=S.yaw;S.manT=frame;if(S.hd!=null)S.hd=wrapA(S.hd+dx*.008)}});
  for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{if(!T.delete(e.pointerId))return;if(T.size<2&&pd0){pd0=0;store.set(zKey(),V3.z.toFixed(2))}})}
 cv.addEventListener('mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault()});
 function mouseSync(e){mouse.x=e.clientX;mouse.y=e.clientY;const b=e.buttons|0;if(!b)mouseOn=false;if(!mouseOn){mouse.move=mouse.fire=mouse.magic=mouse.dg=false;return}
@@ -1912,7 +1913,7 @@ function pollPads(){const gp=padsNow();
  for(let i=0;i<4;i++){const s=pads[i];if(!s){padPrev[i]=null;continue}const pr=padPrev[i]||{},t=padTo[i];
   if(s.swap&&!pr.swap&&state==='play')swapNext(i);
   if(s.fire&&!pr.fire){if(t<0||t===i)onFire(i);else if(state==='play'&&!paused&&!players[t].alive&&NET.role!=='client')joinMid(t)}
-  if(s.view&&!pr.view&&state==='play')set3D(!V3.on);
+  if(s.view&&!pr.view&&state==='play')toggleView(t>=0?t:i);
   if(s.start&&!pr.start)onStart();padPrev[i]=s}}
 function padSnap(g){return{a:[...g.axes],b:g.buttons.map(b=>!!(b.pressed||b.value>.5))}}
 function padSetupStep(gp){const S=padSetup,g=gp&&gp[S.idx];if(!g){padSetupEnd('Controller disconnected.');return}
@@ -3136,10 +3137,10 @@ function withView(v,fn){const sv={VW,VH,x:cam.x,y:cam.y,fx:cam.fx,fy:cam.fy},sk=
  VW=v.W;VH=v.H;Object.assign(cam,v.cam);
  try{return fn()}finally{for(const k of V3K)v.st.v3[k]=V3[k];for(const k of V3K)V3[k]=sk[k];VW=sv.VW;VH=sv.VH;cam.x=sv.x;cam.y=sv.y;cam.fx=sv.fx;cam.fy=sv.fy;Object.assign(VS,{on:false,x:0,y:0,s:1})}}
 function renderSplit(){let g3=false;
- if(V3.on&&g3init()){g3=true;g3size(g3quality());const gl=V3.gl;gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
+ if(SV.some(v=>v.st.v3?v.st.v3.on:V3.on)&&g3init()){g3=true;g3size(g3quality());const gl=V3.gl;gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
  for(const v of SV)withView(v,()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(v.lx*RS,v.ly*RS,v.lw*RS,v.lh*RS);ctx.clip();
-  try{let ok=false;if(g3){V3.lr=null;V3.dsh=0;V3.d3=false;V3.spr=false;ok=render3D()}if(!ok){V3.proj=null;render2D()}
+  try{let ok=false;if(g3&&V3.on){V3.lr=null;V3.dsh=0;V3.d3=false;V3.spr=false;ok=render3D()}if(!ok){V3.proj=null;render2D()}
    // whose view this is: a strip in the hero's colour and their name
    ctx.setTransform(RS,0,0,RS,v.lx*RS,v.ly*RS);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=v.p.h.col;ctx.fillRect(0,0,v.lw,1.5);
    ctx.font='6px "Press Start 2P",monospace';ctx.textAlign='left';const nm=('P'+(v.p.i+1)+' '+pname(v.p)).toUpperCase().slice(0,18),tw=ctx.measureText(nm).width;
@@ -3162,8 +3163,9 @@ function renderSplit(){let g3=false;
   const w=ctx.measureText(t).width+12,by=SV.length===2&&VW<VH*.9?VH/2-8:(SV.length>2?VH/2-8:22);ctx.fillStyle='#000c';ctx.fillRect((VW-w)/2,by,w,16);ctx.fillStyle='#000';ctx.fillText(t,VW/2+1,by+12);ctx.fillStyle='#ffd23b';ctx.fillText(t,VW/2,by+11)}}
 function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS*VS.s,0,0,RS*VS.s,VS.x*RS,VS.y*RS);ctx.imageSmoothingEnabled=false;const Q=g3quality();if(!VS.on)g3size(Q);V3.fc++;
  // zoom: - and = keys, the screen buttons, a gamepad's right stick
- if(!VS.on||VS.i===0){let zv=V3.zb||0;if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1;for(const pd of pads)if(pd){if(pd.zin)zv-=1;if(pd.zout)zv+=1;if(Math.abs(pd.ay||0)>.35)zv+=pd.ay*.8}
-  if(zv){V3.z=clamp(V3.z+zv*.012,0,1);if(++g3zoomT%20===0)store.set(zKey(),V3.z.toFixed(2))}}
+ {let zv=!VS.on||VS.slot===touchSlot?V3.zb||0:0;if(!VS.on||VS.kb){if(down.has('Minus')||down.has('NumpadSubtract'))zv+=1;if(down.has('Equal')||down.has('NumpadAdd'))zv-=1}
+  for(let q=0;q<4;q++){const pd=pads[q];if(!pd||(VS.on&&padTo[q]!==VS.slot))continue;if(pd.zin)zv-=1;if(pd.zout)zv+=1;if(Math.abs(pd.ay||0)>.35)zv+=pd.ay*.8}
+  if(zv){V3.z=clamp(V3.z+zv*.012,0,1);if(!VS.on&&++g3zoomT%20===0)store.set(zKey(),V3.z.toFixed(2))}}
  const C=g3cam();V3.cp=C;
  // turn with the followed hero while they walk (not when they walk back toward the camera)
  const fol=VS.on?V3.fol:g3follow();V3.fol=fol;
@@ -3289,13 +3291,19 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  ctx.clearRect(0,0,VW,VH);glc.style.visibility='visible';
  const vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.38,VW/2,VH/2,Math.max(VW,VH)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
  g3bars();V3.dsh=dsh;drawOverlays(Math.round(cam.x),Math.round(cam.y));V3.dsh=0;return true}
+/* in split screen each player switches only their own view between flat and 3D: a controller's View button its own hero's,
+   V and the on-screen button the keyboard or touch player's */
+function toggleView(slot){if(!SV){set3D(!V3.on);return}
+ const v=slot==null?null:SV.find(v=>v.p.i===slot);let L=v?[v]:SV.filter(w=>w.kb||w.p.i===touchSlot);if(!L.length)L=SV;
+ for(const w of L)if(!w.st.v3)withView(w,()=>{});const on=!L[0].st.v3.on;if(on&&!g3init()){banner={t:'3D VIEW NEEDS WEBGL',n:120};return}
+ for(const w of L)w.st.v3.on=on}
 function set3D(on){if(on&&!g3init()){banner={t:'3D VIEW NEEDS WEBGL',n:120};on=false}V3.on=on;store.set('crypt-3d',on?'1':'0');document.body.classList.toggle('v3',on);
  const b=$('v3Btn');if(b){b.textContent=on?'2D view':'3D view';b.setAttribute('aria-pressed',on?'true':'false')}for(const id of ['zIn','zOut','camBtn'])$(id).hidden=!on||$('v3Btn').hidden}
 function setCam(m){V3.cm=m;store.set('crypt-3dcam2',m);V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yawT=V3.yaw=0;$('camBtn').textContent=camLabel()}
 function camLabel(){return 'Camera: '+({follow:'Adventure',drive:'Adventure',classic:'Classic'})[V3.cm]}
-$('v3Btn').onclick=()=>{unlockAudio();set3D(!V3.on)};$('camBtn').textContent=camLabel();
+$('v3Btn').onclick=()=>{unlockAudio();toggleView(null)};$('camBtn').textContent=camLabel();
 for(const [id,dz] of [['zIn',-1],['zOut',1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();V3.zb=dz});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{V3.zb=0;store.set(zKey(),V3.z.toFixed(2))})}
-addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!GAMEKEYS.has('KeyV')&&!(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))&&state==='play')set3D(!V3.on);
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!GAMEKEYS.has('KeyV')&&!(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))&&state==='play')toggleView(null);
  if((e.code==='Minus'||e.code==='Equal'||e.code==='NumpadAdd'||e.code==='NumpadSubtract')&&state==='play'&&V3.on)e.preventDefault()});
 set3D(store.get('crypt-3d','0')==='1'&&!!window.WebGLRenderingContext);
 /* ---------- loop ---------- */

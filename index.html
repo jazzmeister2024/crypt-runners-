@@ -1518,12 +1518,20 @@ function ensureTouch(){if(touchSlot<0||!players[touchSlot].joined){const p=playe
 let sOx=0,sOy=0;
 function moveStick(e){const r=stick.getBoundingClientRect(),R=r.width*.36;let x=e.clientX-sOx,y=e.clientY-sOy;const m=Math.hypot(x,y);
  if(m>R){sOx+=x*(1-R/m);sOy+=y*(1-R/m);x*=R/m;y*=R/m}touch.dx=x/R;touch.dy=y/R;knob.style.transform=`translate(${x}px,${y}px)`}
-stick.addEventListener('pointerdown',e=>{e.preventDefault();ensureTouch();sid=e.pointerId;try{stick.setPointerCapture(sid)}catch(_){}
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy),R=r.width*.36;
- if(d<r.width*.2){sOx=cx;sOy=cy}else{sOx=e.clientX-dx/d*Math.min(d,R)*.6;sOy=e.clientY-dy/d*Math.min(d,R)*.6}moveStick(e)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)moveStick(e)});
-const endStick=e=>{if(e.pointerId!==sid)return;sid=null;touch.dx=touch.dy=0;knob.style.transform=''};
+function startStick(e){ensureTouch();const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)||1,R=r.width*.36;
+ if(d<r.width*.2){sOx=cx;sOy=cy}else{sOx=e.clientX-dx/d*Math.min(d,R)*.6;sOy=e.clientY-dy/d*Math.min(d,R)*.6}moveStick(e)}
+function stopStick(){touch.dx=touch.dy=0;knob.style.transform=''}
+/* the stick listens to pointer and to touch events (like the buttons), so it works in every browser and as a
+   home-screen app; while a finger is tracked by touch events, pointer cancels are ignored */
+let stid=null;
+stick.addEventListener('pointerdown',e=>{e.preventDefault();sid=e.pointerId;try{stick.setPointerCapture(sid)}catch(_){}if(stid==null)startStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===sid&&stid==null)moveStick(e)});
+const endStick=e=>{if(e.pointerId!==sid)return;sid=null;if(stid==null)stopStick()};
 stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+const stT=e=>{for(const t of e.changedTouches)if(t.identifier===stid)return t;return null};
+stick.addEventListener('touchstart',e=>{e.preventDefault();if(stid!=null)return;const t=e.changedTouches[0];stid=t.identifier;startStick(t)},{passive:false});
+stick.addEventListener('touchmove',e=>{e.preventDefault();const t=stT(e);if(t)moveStick(t)},{passive:false});
+const stEnd=e=>{if(stT(e)){stid=null;stopStick()}};stick.addEventListener('touchend',stEnd);stick.addEventListener('touchcancel',stEnd);
 /* touch buttons. Each listens to pointer and to touch events, so they respond on every phone. Attack is also an aim stick:
    tap or hold to attack the way you face, or slide your thumb off it in any direction to aim and attack that way
    (in the 3D view "up" is straight ahead). */

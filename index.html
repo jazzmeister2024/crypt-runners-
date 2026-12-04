@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-title" content="Crypt Runners"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-title" content="DarkBarrow"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="format-detection" content="telephone=no">
-<title>Crypt Runners</title>
+<title>DarkBarrow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -264,7 +264,7 @@ body.playing #iosTip:not(.show){display:none}
 }
 </style></head><body>
 <header class="top">
- <h1>Crypt <span>Runners</span></h1>
+ <h1>Dark<span>Barrow</span></h1>
  <div class="meta"><button id="codeTag" type="button" hidden title="Share this code so friends can join"></button><span id="lvl">Level <b>1</b></span><span id="lvlwrap">Best <b id="best">0</b></span><button id="snd" type="button">Sound on</button><button id="zOut" type="button" hidden title="Zoom out (-)" aria-label="Zoom out">−</button><button id="zIn" type="button" hidden title="Zoom in (=)" aria-label="Zoom in">+</button><button id="camBtn" type="button" hidden title="Classic: a fixed angle, controls as in the flat view. Follow: the camera swings round behind your hero. Drive: steer, camera locked behind.">Camera: Classic</button><button id="v3Btn" type="button" hidden aria-pressed="false" title="Switch between the flat view and the 3D view (V)">3D view</button><button id="pz" type="button">Pause</button><button id="quitBtn" type="button" hidden>Quit</button><button id="fsBtn" type="button" hidden>Full screen</button></div>
 </header>
 <main class="cab">
@@ -285,7 +285,7 @@ body.playing #iosTip:not(.show){display:none}
    <ul class="games" id="games"></ul>
   </section>
  </section>
- <div id="iosTip" hidden><b>Full screen on iPhone:</b> tap Share <span aria-hidden="true">⬆</span> then <b>Add to Home Screen</b>, and open Crypt Runners from your home screen. <button type="button" id="iosTipX" aria-label="Close">✕</button></div><div id="rotHint">Turn your phone sideways<br>for full screen</div><div class="arena"><div class="hud" id="hud"></div><canvas id="mini" width="640" height="480" aria-label="Flat map view"></canvas>
+ <div id="iosTip" hidden><b>Full screen on iPhone:</b> tap Share <span aria-hidden="true">⬆</span> then <b>Add to Home Screen</b>, and open DarkBarrow from your home screen. <button type="button" id="iosTipX" aria-label="Close">✕</button></div><div id="rotHint">Turn your phone sideways<br>for full screen</div><div class="arena"><div class="hud" id="hud"></div><canvas id="mini" width="640" height="480" aria-label="Flat map view"></canvas>
  <div class="screen" id="screen"><canvas id="cv" width="320" height="240"></canvas><div class="msg" id="msg" hidden></div></div></div>
  <div class="deck" id="deck">
   <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
@@ -2803,7 +2803,7 @@ function netStatus(){const st=$('onStat'),code=NET.code.toUpperCase();
  if(!NET.lobby&&!NET.p2p){st.textContent=NET.p2pFail?'Online play could not load. Check your internet connection and reload the page.':'Getting online play ready…';return}
  if(NET.role==='host'){const n=NET.own.filter(Boolean).length;st.innerHTML='Hosting game <b></b>. '+(NET.p2p?'Send friends the invite link, or they open this website and type the code under Play online. Keep this page open on screen. ':'Friends who open this page can tap Join next to your game, or type the code. ')+(n?n+' online player'+(n>1?'s':'')+' joined.':'Waiting for players…')+(NET.p2p?' <button id="invBtn" class="big alt" type="button">Share invite link</button>':'');st.querySelector('b').textContent=code;
   const ib=$('invBtn');if(ib)ib.onclick=()=>{const url=location.origin+location.pathname+'?join='+code;
-   if(navigator.share)navigator.share({title:'Crypt Runners',text:'Join my Crypt Runners game, code '+code,url}).catch(()=>{});
+   if(navigator.share)navigator.share({title:'DarkBarrow',text:'Join my DarkBarrow game, code '+code,url}).catch(()=>{});
    else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>{ib.textContent='Link copied'},()=>{ib.textContent=url});else ib.textContent=url}}
  else if(NET.role==='client'){const mine=NET.own.indexOf(NET.me);st.innerHTML='Joined game <b></b>. '+(mine>=0?'You are the '+HEROES[mine].name+'. ':'Tap a free hero to play. ')+(NET.hostSeen?(state==='title'?'Waiting for the host to start.':''):'Looking for the host…');st.querySelector('b').textContent=code}
  else st.textContent=NET.p2p?'Host a game and send friends this website and your 4-letter code, or type a friend’s code to join. Up to four heroes, one shared screen.':'Host a game for friends on their own phones or computers, or join one below. Up to four heroes, one shared screen.'}
@@ -2877,7 +2877,7 @@ $('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter
 $('codeIn').addEventListener('keyup',e=>e.stopPropagation());
 $('leaveBtn').onclick=()=>netLeave();
 $('codeTag').onclick=()=>{const code=NET.code.toUpperCase();if(!code)return;const url=NET.p2p?location.origin+location.pathname+'?join='+code:'';const t=$('codeTag');
- if(url&&navigator.share)navigator.share({title:'Crypt Runners',text:'Join my Crypt Runners game, code '+code,url}).catch(()=>{});
+ if(url&&navigator.share)navigator.share({title:'DarkBarrow',text:'Join my DarkBarrow game, code '+code,url}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(url||code).then(()=>{const o=t.innerHTML;t.textContent='COPIED';setTimeout(()=>{t.innerHTML=o},1200)},()=>{})};
 $('ovBtn').onclick=()=>{NET.ov=!NET.ov;netStatus()};
 netStatus();

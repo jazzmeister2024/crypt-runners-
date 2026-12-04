@@ -299,6 +299,8 @@ body.playing #iosTip:not(.show){display:none}
   <summary>Game controllers</summary>
   <p class="note">Xbox, PlayStation and most Bluetooth controllers work as soon as you press a button: stick or d-pad to move, A to attack, B to use a potion, LB to swap heroes, Start to pause. Controller 1 plays the Warrior, 2 the Valkyrie, 3 the Wizard and 4 the Elf. Other USB pads (for example the Speedlink Strike FX) use their own button numbers: choose Set up all and press each control when asked, or press Change next to any one control. Every control can be set, including zoom and turning the 3D camera. The setup is saved on this device for that controller model.</p>
   <ul class="games" id="padList"></ul>
+  <p><b>Camera feel (3D)</b>: how quickly each player's camera turns with the right stick, from very soft (slow and gentle) to instant (full speed straight away). Tap to change.</p>
+  <div class="orow" id="sensRow"></div>
   <p class="ostat" id="padMsg"></p>
   <div class="orow"><button id="padSkip" class="big alt" type="button" hidden>Skip this one</button><button id="padCancel" class="big alt" type="button" hidden>Cancel setup</button></div>
  </details>
@@ -837,7 +839,11 @@ let state='title',paused=false,level=0,frame=0,flashT=0,banner=null,gameOverPend
 let tiles,roomOf,gmap,items,gens,mons,shots,parts=[],theme,startRoom,exitIdx,deathWarned=false;
 const told={};
 const cam={x:0,y:0};
-let SPLIT=store.get('crypt-split','auto'),SV=null;const SVS={};
+let SPLIT=store.get('crypt-split','auto'),SV=null;
+/* camera feel, chosen per player: how fast the 3D camera turns and how long it takes to reach full speed */
+const SENS=[{n:'Very soft',v:.022,r:90},{n:'Soft',v:.028,r:75},{n:'Normal',v:.035,r:60},{n:'Sharp',v:.046,r:28},{n:'Instant',v:.056,r:0}];
+let SENSP=[0,1,2,3].map(i=>Math.max(0,Math.min(4,+store.get('crypt-sens-'+i,'2')|0)));
+const sensOf=()=>SENS[SENSP[VS.on?VS.slot:(V3.fol?V3.fol.i:0)]]||SENS[2];const SVS={};
 const VS={on:false,x:0,y:0,s:1,gx:0,gy:0,gw:0,gh:0,i:0,slot:-1,kb:false,cl:0,ct:0,cw:1,ch:1};
 const V3K=['yaw','yawT','fx','fz','px','py','hd','hdI','manT','lastAtk','eye','cp','fol','ry','back','ar','fire','proj','F','dsh','lr','bk','bkS','bkT','tar','on','z','lock','lkF','lp','lkV','yv','lpv','zv2','hT','lhT'];
 const splitV3=slot=>SV&&slot!=null&&((SV.find(v=>v.p.i===slot)||{}).st||{}).v3||null;
@@ -1101,6 +1107,12 @@ const vSet=(key,v)=>{
  SFX['yay_'+key]=()=>{vocal(v.f*1.25,.12,'ee',.07,.8,{formant:v.form,rough:v.rough*.5});vocal(v.f*1.5,.14,'ah',.07,.8,{formant:v.form,rough:v.rough*.5,delay:.11})}};
 for(const id in VOICE)vSet(id,VOICE[id]);
 for(const t in VTYPES)VPITCH.forEach((m,i)=>{const v=VTYPES[t];vSet('v_'+t+i,Object.assign({},v,{f:v.f*m}))});
+/* warning noises before an attack, one for each kind of enemy */
+SFX.mwarn_ghost=()=>{vocal(260,.5,'oh',.06,1.35,{formant:1.2,rough:.02,vib:5,breath:.6})};
+SFX.mwarn_death=()=>{nz(.6,.07,700,200,'bandpass',.3,1.2);vocal(70,.6,'uh',.05,.8,{formant:.7,rough:.4,breath:.8})};
+SFX.mwarn_demon=()=>{nz(.32,.09,2600,900,'bandpass',.05,2);vocal(150,.3,'ah',.05,1.25,{formant:1,rough:.35,vib:30})};
+SFX.mwarn_skeleton=()=>{for(let k=0;k<5;k++)setTimeout(()=>tone(900+rnd(500),.03,'square',.03,600),k*45)};
+SFX.mwarn_lobber=()=>{vocal(120,.28,'uh',.08,1.15,{formant:.9,rough:.25});nz(.1,.06,400,200,'lowpass')};
 SFX.matk_grunt=()=>{vocal(96,.22,'aw',.1,.7,{formant:.85,rough:.2});nz(.12,.12,900,300,'bandpass',.08,1.5)};
 SFX.matk_demon=()=>{vocal(170,.24,'ah',.09,.6,{formant:1,rough:.3,vib:24});nz(.18,.1,1800,500,'bandpass',0,1.5)};
 SFX.matk_skeleton=()=>{for(let i=0;i<3;i++)tone(900-i*120,.04,'square',.03,500,i*.05);nz(.1,.08,3500,1500,'bandpass',.12,3)};
@@ -1703,9 +1715,9 @@ function heroVoice(p,kind,always){const k=kind+'_'+(p.h.vk||p.h.id),f=SFX[k];if(
 function curWep(p){return p.weps&&p.wi>=0?p.weps[p.wi]||null:null}
 function hurt(p,a,raw){if(!p.alive||exiting||p.inExit||p.rope||p.fall||p.rinv>frame)return;if(!raw&&dodgeSafe(p))return;if(!raw){a*=1-p.h.armor;if(p.pw&&p.pw.ward>0)a*=.5;p.flash=8;if(a>=4&&frame-(p.bld||-99)>10){p.bld=frame;bleed(p.x,p.y-4,'hero',4+Math.min(8,a/2|0),false,false)}if(!(frame-(p.hsnd||-99)<22)&&a>=1){p.hsnd=frame;heroVoice(p,'hurt',true)}}
  p.hp-=a;const n=pname(p);
- if(p.hp<300&&p.warn<1){p.warn=1;say(n+', your life force is running out',2)}
- if(p.hp<200&&p.warn<2){p.warn=2;say(n+' needs food, badly!',2)}
- if(p.hp<100&&p.warn<3){p.warn=3;say(n+' is about to die!',3)}
+ const lowOk=lv=>frame-(LOWT.all||-1e9)>(lv>2?720:1500)&&frame-(p.lowT||-1e9)>3600,lowSay=(lv,t,pr)=>{p.warn=lv;if(lowOk(lv)){LOWT.all=frame;p.lowT=frame;say(t,pr)}};
+ if(p.hp<200&&p.warn<2)lowSay(2,n+' needs food, badly!',2);
+ if(p.hp<90&&p.warn<3)lowSay(3,n+' is about to die!',3);
  if(p.hp<=0)killPlayer(p)}
 function feed(p,a){p.hp=Math.min(9999,p.hp+a);if(p.hp>400)p.warn=0;else if(p.hp>300)p.warn=Math.min(p.warn,0);else if(p.hp>200)p.warn=Math.min(p.warn,1)}
 function killPlayer(p){p.alive=false;p.hp=0;p.swing=null;bleed(p.x,p.y,'hero',40,false,true);addGore({x:p.x,y:p.y+2,r:12,c:GORE.hero.b,d:GORE.hero.d,a:.95,skull:1,perm:1,hc:p.h.col});
@@ -1771,7 +1783,7 @@ const WKIND={axe:'slash',hammer:'blunt',mace:'blunt',sword:'slash',spear:'pierce
 const SKIND={arrow:'pierce',xb:'pierce',pellet:'pierce',dart:'pierce',shard:'pierce',spell:'magic',bolt:'magic',ball:'blunt',rock:'blunt',bone:'blunt',fire:'fire',flame:'fire',venom:'pierce',web:'blunt'};
 const meleeKind=p=>p.swing&&p.swing.pick?'pierce':WKIND[p.h.wk||({warrior:'axe',valkyrie:'sword'})[p.h.id]]||'slash';
 function resOf(m,k){if(!k)return 1;const r=m.t==='boss'?BRES[(BOSSES[m.bt]||{}).k]:MON[m.t].res;return(r&&r[k])||1}
-let DN=[];const SEENI=new Set();
+let DN=[];const LOWT={};const SEENI=new Set();
 function dmgNum(x,y,v,c,big){DN.push({x:x+(R()-.5)*6,y,v,c,big,t0:performance.now()});if(DN.length>40)DN.shift();netEv('d',Math.round(x),Math.round(y),v,c,big?1:0)}
 /* an enemy about to strike: a flashing red "!" over its head and a tightening ring at its feet */
 const telOf=m=>m.t==='boss'&&m.atk&&m.atk.wind?(m.atk.t<m.atk.wind?m.atk.t/m.atk.wind:0):(m.tel||0);
@@ -1779,7 +1791,7 @@ function drawTele(cx,cy){if(!mons)return;const d3=cx==null;
  for(const m of mons){if(m.dead)continue;const k=telOf(m);if(!(k>0))continue;const big=m.t==='boss',hh=big?(m.r||12)*2.2+6:20;let X,Y,FX,FY;
   if(d3){if(!V3.proj)continue;const a=V3.proj(m.x,m.y,hh),b=V3.proj(m.x,m.y,0);if(!a||!b)continue;[X,Y]=a;[FX,FY]=b}else{X=m.x-cx;Y=m.y-cy-hh;FX=m.x-cx;FY=m.y-cy+3}
   if(FX<-30||FY<-30||FX>VW+30||FY>VH+30)continue;
-  const rr=(big?(m.r||12)+10:10)*(1.6-k*.8);ctx.globalAlpha=.5+.5*k;ctx.strokeStyle=k>.7&&frame%4<2?'#ffffff':'#ff3020';ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(FX,FY,rr,rr*.45,0,0,7);ctx.stroke();
+  ctx.globalAlpha=.6+.4*k;
   ctx.font=(big?10:8)+'px "Press Start 2P",monospace';ctx.textAlign='center';const c=frame%6<3?'#ff3020':'#ffd23b';ctx.fillStyle='#000';ctx.fillText('!',X+.8,Y+.8);ctx.fillStyle=c;ctx.fillText('!',X,Y)}
  ctx.globalAlpha=1}
 function drawDN(cx,cy){if(!DN.length)return;const now=performance.now();DN=DN.filter(d=>now-d.t0<850);ctx.textAlign='center';
@@ -1873,7 +1885,7 @@ let mouseOn=false;
  let tapT=0;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!(SV?(splitV3(touchSlot)||V3).on:V3.on)||state!=='play')return;T.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now()});try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(T.size===2){pd0=pinch();z0=(splitV3(touchSlot)||V3).z}});
  cv.addEventListener('pointermove',e=>{const q=T.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x;q.x=e.clientX;q.y=e.clientY;
-  if(T.size>=2){const d=pinch();if(pd0>10){(splitV3(touchSlot)||V3).z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{const S=splitV3(touchSlot)||V3;const dyy=e.clientY-(q.py??e.clientY);q.py=e.clientY;if(S.lock!=null)return;if(S.z<=.03&&Math.abs(dyy)>0)S.lp=clamp((S.lp||0)+dyy*.006,-1.2,.8);S.yaw=wrapA(S.yaw+dx*.008);S.yawT=S.yaw;S.manT=frame;if(S.hd!=null)S.hd=wrapA(S.hd+dx*.008)}});
+  if(T.size>=2){const d=pinch();if(pd0>10){(splitV3(touchSlot)||V3).z=clamp(z0-(d-pd0)/(innerHeight*.6),0,1)}}else{const S=splitV3(touchSlot)||V3;const dyy=e.clientY-(q.py??e.clientY);q.py=e.clientY;if(S.lock!=null)return;if(S.z<=.06&&Math.abs(dyy)>0)S.lp=clamp((S.lp||0)+dyy*.006,Math.max(-1.2,V3.lpMin??-1.2),.8);S.yaw=wrapA(S.yaw+dx*.008);S.yawT=S.yaw;S.manT=frame;if(S.hd!=null)S.hd=wrapA(S.hd+dx*.008)}});
  for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,e=>{const q=T.get(e.pointerId);if(q&&ev==='pointerup'&&T.size===1){const dt=performance.now()-q.t0,mx=e.clientX-q.x0,my=e.clientY-q.y0;
    if(dt<260&&Math.hypot(mx,my)<14){if(performance.now()-tapT<350){tapT=0;toggleLock(touchSlot)}else tapT=performance.now()}
    else if(dt<350&&Math.abs(mx)>45&&Math.abs(mx)>Math.abs(my)*1.5)lockSwipe(touchSlot,Math.sign(mx))}
@@ -2225,8 +2237,8 @@ function step(){
   // ghosts: stop, shiver, then rush; Death: reaches out before it starts to drain
   if(d.kami&&m.kw){const A=m.kw;A.t++;if(A.t<18){m.tel=A.t/18;m.mv=false;m.fx=dx;m.fy=dy;m.jx=A.t%2?1:-1;continue}
    const L=A.t<34;if(L){m.mv=move(m,A.vx*2.6,A.vy*2.6,false);if(Math.hypot(tp.x-m.x,tp.y-m.y)<10){hurt(tp,8*mlv(m));m.dead=true;puff(m.x,m.y,d.col);SFX.ghost();continue}}if(!L||!m.mv){m.kw=null;m.cd=40}continue}
-  if(d.kami&&!m.kw&&(m.cd|0)<=0&&dd<34&&los(m,tp)){m.kw={t:0,vx:dx/(dd||1),vy:dy/(dd||1)};tone(220,.25,'sine',.04,520);continue}
-  if(d.death){const nr=Math.abs(dx)<12&&Math.abs(dy)<12;m.dw=nr?(m.dw||0)+1:0;if(nr&&m.dw<24){m.tel=m.dw/24;m.mv=false;continue}}
+  if(d.kami&&!m.kw&&(m.cd|0)<=0&&dd<34&&los(m,tp)){m.kw={t:0,vx:dx/(dd||1),vy:dy/(dd||1)};SFX.mwarn_ghost();continue}
+  if(d.death){const nr=Math.abs(dx)<12&&Math.abs(dy)<12;m.dw=nr?(m.dw||0)+1:0;if(m.dw===1)SFX.mwarn_death();if(nr&&m.dw<24){m.tel=m.dw/24;m.mv=false;continue}}
   const near=Math.abs(dx)<12&&Math.abs(dy)<12;
   if(fighter&&(d.lob||d.archer)&&m.cd<=0&&dd<17&&los(m,tp)){m.ma={t:0,vx:dx/(dd||1),vy:dy/(dd||1)};(SFX['matk_'+m.t]||(()=>{}))();continue}
   if(fighter&&!d.lob&&!d.archer&&m.cd<=0&&dd<24&&los(m,tp)){m.ma={t:0,vx:dx/(dd||1),vy:dy/(dd||1)};(SFX['matk_'+m.t]||(()=>{}))();continue}
@@ -2237,9 +2249,9 @@ function step(){
    if(d.death){const a=Math.min(2,200-m.drained);hurt(tp,a,true);tp.flash=4;m.drained+=a;if(frame%10===0)SFX.drain();if(m.drained>=200){m.dead=true;puff(m.x,m.y,d.col,12)}}
    else if(d.kami){}
 }
-  else if(d.fire&&m.cd<=0&&dd<150&&dd>20&&(Math.abs(dx)<10||Math.abs(dy)<10||Math.abs(Math.abs(dx)-Math.abs(dy))<12)){m.rw={t:0,k:'fire'};tone(160,.3,'sawtooth',.03,320)}
-  else if(d.archer&&m.cd<=0&&dd<170&&dd>17&&los(m,tp)){m.rw={t:0,k:'bone'};tone(500,.2,'triangle',.03,900)}
-  else if(d.lob&&m.cd<=0&&dd<180&&dd>17){m.rw={t:0,k:'rock'};tone(140,.25,'square',.025,260)}}
+  else if(d.fire&&m.cd<=0&&dd<150&&dd>20&&(Math.abs(dx)<10||Math.abs(dy)<10||Math.abs(Math.abs(dx)-Math.abs(dy))<12)){m.rw={t:0,k:'fire'};SFX.mwarn_demon()}
+  else if(d.archer&&m.cd<=0&&dd<170&&dd>17&&los(m,tp)){m.rw={t:0,k:'bone'};SFX.mwarn_skeleton()}
+  else if(d.lob&&m.cd<=0&&dd<180&&dd>17){m.rw={t:0,k:'rock'};SFX.mwarn_lobber()}}
  for(const s of shots){if(s.life<=0)continue;
   if(s.k==='rock'){s.t++;const k=s.t/s.dur;s.x=s.x0+(s.tx-s.x0)*k;s.y=s.y0+(s.ty-s.y0)*k;s.h=Math.sin(Math.PI*k)*30;
    if(s.t>=s.dur){s.life=0;SFX.thud();puff(s.x,s.y,'#9a9a9a',8);for(const p of players)if(p.alive&&Math.hypot(p.x-s.x,p.y-s.y)<12)hurt(p,s.dmg)}continue}
@@ -2615,6 +2627,7 @@ const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const MT=['ghost','grunt','demon','lobber','sorc','death','bat','slime','skeleton','wraith','golem'],ST=['arrow','spell','fire','rock','dart','venom','bolt','shard','web','bone','xb','pellet','ball','flame'],IT=['food','cider','key','treasure','potion','xkey','torch','pick','boots','ward','cloak','fury','elixir','hoard','w_xbow','w_blund','w_cannon','w_flame','w_zap'];
 const e2=n=>B64[(n>>6)&63]+B64[n&63],d2=(s,i)=>(B64.indexOf(s[i])<<6)|B64.indexOf(s[i+1]);
 function netEv(kind,...a){if(NET.role!=='host')return;NET.ev.push([++NET.seq,kind,...a]);if(NET.ev.length>14)NET.ev.shift()}
+for(const t of MT)if(!SFX['mwarn_'+t]&&SFX['matk_'+t])SFX['mwarn_'+t]=SFX['matk_'+t];
 for(const k of Object.keys(SFX)){const f=SFX[k];SFX[k]=(...a)=>{f(...a);netEv('s',k)}}
 function encDark(){if(NET.dkVer!==tilesVer||!NET.dkStr){NET.dkVer=tilesVer;let o='';for(let i=0;i<MW*MH;i+=6){let v=0;for(let k=0;k<6;k++)if(dark[i+k])v|=1<<k;o+=B64[v]}NET.dkStr=o}return NET.dkStr}
 function encTiles(){let o='';for(let i=0;i<MW*MH;i+=3){const v=tiles[i]|(tiles[i+1]<<4)|(tiles[i+2]<<8);o+=B64[v>>6]+B64[v&63]}return o}
@@ -3238,11 +3251,11 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  if(!VS.on||VS.kb){if(down.has('PageUp'))lv-=1;if(down.has('PageDown'))lv+=1}
  const LK=lockTarget(fol);
  if(LK){V3.lp=(V3.lp||0)*.85;if(Math.abs(lv)>.7&&!V3.lkV){V3.lkV=1;switchLockDepth(fol,lv<0?1:-1)}else if(Math.abs(lv)<.3)V3.lkV=0}
- else if(V3.z<=.03){if(Math.abs(lv)<.05){V3.lhT=0;V3.lpv=0}else{V3.lhT=Math.min(60,(V3.lhT||0)+1);const u=V3.lhT/60;V3.lpv=lv*.03*(.18+.82*u*u*(3-2*u));V3.lp=clamp((V3.lp||0)+V3.lpv,-1.2,.8)}}else{V3.lp=(V3.lp||0)*.9;V3.lpv=0}
+ else if(V3.z<=.06){if(Math.abs(lv)<.05){V3.lhT=0;V3.lpv=0}else{const SN=sensOf();V3.lhT=Math.min(SN.r,(V3.lhT||0)+1);const u=SN.r?V3.lhT/SN.r:1;V3.lpv=lv*SN.v*.86*(.18+.82*u*u*(3-2*u));V3.lp=clamp((V3.lp||0)+V3.lpv,Math.max(-1.2,V3.lpMin??-1.2),.8)}}else{V3.lp=(V3.lp||0)*.9;V3.lpv=0}
  if(LK){if(Math.abs(man)>.7&&!V3.lkF){V3.lkF=1;switchLock(fol,Math.sign(man))}else if(Math.abs(man)<.3)V3.lkF=0;man=0}
  // camera turn: stops the moment the stick is let go; while held it starts slowly and builds to full speed over about a second
  if(Math.abs(man)<.05||(V3.yv&&Math.sign(man)!==Math.sign(V3.yv))){V3.hT=0;V3.yv=0}
- if(Math.abs(man)>=.05){V3.hT=Math.min(60,(V3.hT||0)+1);const u=V3.hT/60,ramp=.18+.82*u*u*(3-2*u);V3.yv=man*.035*ramp;V3.yaw=wrapA(V3.yaw+V3.yv);V3.yawT=V3.yaw;V3.manT=frame}
+ if(Math.abs(man)>=.05){const SN=sensOf();V3.hT=Math.min(SN.r,(V3.hT||0)+1);const u=SN.r?V3.hT/SN.r:1,ramp=.18+.82*u*u*(3-2*u);V3.yv=man*SN.v*ramp;V3.yaw=wrapA(V3.yaw+V3.yv);V3.yawT=V3.yaw;V3.manT=frame}
  let rate=.05;
  if(atk)V3.lastAtk=frame;
  if(V3.cm==='classic'){/* classic: the camera only turns when you turn it */}
@@ -3265,8 +3278,9 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  // free look, fully zoomed in: the camera swings round a point at the hero's head, from straight down to 45 degrees up,
  // and slides in rather than going through the floor
  const lpOn=Math.abs(V3.lp||0)>.01;
- if(lpOn){const pv=[V3.fx,12,V3.fz],dist=Math.hypot(eye[0]-pv[0],eye[1]-pv[1],eye[2]-pv[2]),p0=Math.atan2(eye[1]-pv[1],Math.hypot(eye[0]-pv[0],eye[2]-pv[2])),p2=clamp(p0+V3.lp,-Math.PI/4,1.35);
-  const ds=Math.max(dist,44),ch=Math.cos(p2),sn=Math.sin(p2);eye=[pv[0]-fw[0]*ds*ch,Math.max(4,pv[1]+ds*sn),pv[2]-fw[1]*ds*ch];look=[eye[0]+fw[0]*60*ch,eye[1]-60*sn,eye[2]+fw[1]*60*ch];pe=Math.max(.12,p2)}
+ if(lpOn){const pv=[V3.fx,12,V3.fz],dist=Math.hypot(eye[0]-pv[0],eye[1]-pv[1],eye[2]-pv[2]),p0=Math.atan2(eye[1]-pv[1],Math.hypot(eye[0]-pv[0],eye[2]-pv[2])),p2=clamp(p0+V3.lp,-1.2,1.35);
+  const a0=Math.atan2(eye[1]-look[1],Math.hypot(look[0]-eye[0],look[2]-eye[2])),k0=a0-p0,ch=Math.cos(p2),sn=Math.sin(p2);eye=[pv[0]-fw[0]*dist*ch,Math.max(4,pv[1]+dist*sn),pv[2]-fw[1]*dist*ch];
+  V3.lpMin=-Math.PI/4-a0;const va=Math.max(-Math.PI/4,p2+k0),vc=Math.cos(va),vsn=Math.sin(va);look=[eye[0]+fw[0]*60*vc,eye[1]-60*vsn,eye[2]+fw[1]*60*vc];pe=Math.max(.12,va)}
  V3.eye=eye;V3.dsh=((Math.round(V3.yaw/(Math.PI/4))%8)+8)%8;
  // the patch of ground the camera sees (its corners, turned with the camera), with room for tall things just off screen
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;if(lpOn){const F=Math.min(300,C.far*Q.far);x0=z0=-F;x1=z1=F}else{const u=[Math.cos(p),-Math.sin(p)],f=[-Math.sin(p),-Math.cos(p)];
@@ -3416,6 +3430,8 @@ function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
  while(acc>=1000/60){if(NET.role==='client')clientFrame();else if(state==='play'&&!paused)step();acc-=1000/60}
  if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}
  render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
+{const row=$('sensRow');for(let i=0;i<4;i++){const b=document.createElement('button');b.type='button';b.className='big alt';const show=()=>{b.textContent='P'+(i+1)+': '+SENS[SENSP[i]].n};show();
+  b.onclick=()=>{SENSP[i]=(SENSP[i]+1)%SENS.length;store.set('crypt-sens-'+i,SENSP[i]);show()};row.append(b)}}
 {const b=$('splitBtn'),show=()=>{b.textContent='Split screen: '+(SPLIT==='off'?'Off':'Auto')};show();b.onclick=()=>{SPLIT=SPLIT==='off'?'auto':'off';store.set('crypt-split',SPLIT);show()}}
 {const b=$('diffBtn'),show=()=>{b.textContent='Difficulty: '+DF().n};show();b.onclick=()=>{DIFF={easy:'normal',normal:'hard',hard:'easy'}[DIFF];store.set('crypt-diff',DIFF);show()}}
 {const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),tip=$('iosTip');

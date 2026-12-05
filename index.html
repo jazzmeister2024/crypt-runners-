@@ -420,6 +420,11 @@ body.playing .meta button{min-height:40px;padding:4px 12px}
 
 /* split screen: one small round map per player under the score panel, when there is a side panel */
 #splitMaps{display:none}
+/* v67: while playing there is no side panel at all; details are drawn along the top of the picture */
+body.playing .hud,body.playing #mini,body.playing #splitMaps,#splitMapBtn{display:none!important}
+body.playing:not(.touch) .arena{display:block!important;max-width:none}
+body.playing:not(.touch) .arena .screen{margin:0 auto!important;max-width:100%;height:auto}
+body.playing:not(.touch) .cab{max-width:none}
 /* split screen with lanes: each player's card sits beside their own view, so the shared score panel on the right goes */
 body.playing.split.lanes .hud,body.lanes #splitMaps{display:none!important}
 body.playing.split.lanes:not(.touch) .arena{grid-template-columns:minmax(0,1fr)!important;justify-items:center}
@@ -447,7 +452,7 @@ body.playing.split.lanes:not(.touch) .arena .screen{grid-column:1;justify-self:c
 </style></head><body>
 <header class="top">
  <h1>Dark<span>Barrow</span></h1>
- <div class="meta"><button id="codeTag" type="button" hidden title="Share this code so friends can join"></button><span id="lvl">Level <b>1</b></span><span id="lvlwrap">Best <b id="best">0</b></span><button id="snd" type="button">Sound on</button><button id="zOut" type="button" hidden title="Zoom out (-)" aria-label="Zoom out">−</button><button id="zIn" type="button" hidden title="Zoom in (=)" aria-label="Zoom in">+</button><button id="camBtn" type="button" hidden title="Classic: a fixed angle, controls as in the flat view. Follow: the camera swings round behind your hero. Drive: steer, camera locked behind.">Camera: Classic</button><button id="v3Btn" type="button" hidden aria-pressed="false" title="Switch between the flat view and the 3D view (V)">3D view</button><button id="winBtn" type="button" hidden>P2 screen</button><button id="pz" type="button">Pause</button><button id="quitBtn" type="button" hidden>Quit</button><button id="fsBtn" type="button" hidden>Full screen</button><button id="fillBtn" type="button" hidden title="Lay the game out as in full screen, but inside this window, so two windows can each fill a monitor (for a screen each on a Mac)">Fill window</button></div>
+ <div class="meta"><button id="codeTag" type="button" hidden title="Share this code so friends can join"></button><span id="lvl">Level <b>1</b></span><span id="lvlwrap">Best <b id="best">0</b></span><button id="snd" type="button">Sound on</button><button id="zOut" type="button" hidden title="Zoom out (-)" aria-label="Zoom out">−</button><button id="zIn" type="button" hidden title="Zoom in (=)" aria-label="Zoom in">+</button><button id="camBtn" type="button" hidden title="Classic: a fixed angle, controls as in the flat view. Follow: the camera swings round behind your hero. Drive: steer, camera locked behind.">Camera: Classic</button><button id="v3Btn" type="button" hidden aria-pressed="false" title="Switch between the flat view and the 3D view (V)">3D view</button><button id="mapBtn" type="button" hidden title="Show or hide the map of what you have explored (N, or View on a gamepad)">Map</button><button id="winBtn" type="button" hidden>P2 screen</button><button id="pz" type="button">Pause</button><button id="quitBtn" type="button" hidden>Quit</button><button id="fsBtn" type="button" hidden>Full screen</button><button id="fillBtn" type="button" hidden title="Lay the game out as in full screen, but inside this window, so two windows can each fill a monitor (for a screen each on a Mac)">Fill window</button></div>
 </header>
 <main class="cab">
  <section class="sel" id="sel">
@@ -2307,12 +2312,12 @@ cv.addEventListener('auxclick',e=>e.preventDefault());
 const DODGE_T=30,dodgeSafe=p=>p.dodge&&p.dodge.t<(p.dodge.inv||24);
 function dodgeKind(p){const h=p.h;if(h.cu){const sp=h.st?h.st[3]:3;return sp>=4?'roll':sp<=2?'step':(R()<.5?'roll':'step')}return({warrior:'step',wizard:'step',valkyrie:'roll',elf:'roll'})[h.id]||(R()<.5?'roll':'step')}
 const PADCTL=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['aimL','Turn camera left, stick (3D)'],['aimR','Turn camera right, stick (3D)'],
- ['fire','Attack'],['hv','Heavy / special attack'],['magic','Potion'],['wsw','Switch weapon'],['dg','Dodge'],['view','2D / 3D view'],['swap','Swap hero'],['start','Pause / Start'],
+ ['fire','Attack'],['hv','Heavy / special attack'],['magic','Potion'],['wsw','Switch weapon'],['dg','Dodge'],['view','2D / 3D view'],['map','Map (show / hide)'],['swap','Swap hero'],['start','Pause / Start'],
  ['lock','Lock on to enemy (3D)'],['zin','Zoom in (3D)'],['zout','Zoom out (3D)'],['camL','Turn camera left (3D)'],['camR','Turn camera right (3D)']];
 /* what a standard-layout pad (Xbox, PlayStation…) does before it is customised; a binding can be a list of inputs */
 const PADSTD={up:[{t:'a',i:1,s:-1},{t:'b',i:12}],down:[{t:'a',i:1,s:1},{t:'b',i:13}],left:[{t:'a',i:0,s:-1},{t:'b',i:14}],right:[{t:'a',i:0,s:1},{t:'b',i:15}],
  aimU:{t:'a',i:3,s:-1},aimD:{t:'a',i:3,s:1},aimL:{t:'a',i:2,s:-1},aimR:{t:'a',i:2,s:1},fire:[{t:'b',i:0},{t:'b',i:5}],hv:{t:'b',i:7},magic:{t:'b',i:2},wsw:{t:'b',i:3},dg:[{t:'b',i:1},{t:'b',i:6}],
- view:{t:'b',i:8},lock:{t:'b',i:11},swap:{t:'b',i:4},start:{t:'b',i:9},zin:{t:'b',i:12},zout:{t:'b',i:13},camL:{t:'b',i:14},camR:{t:'b',i:15}};
+ view:{t:'b',i:10},map:{t:'b',i:8},lock:{t:'b',i:11},swap:{t:'b',i:4},start:{t:'b',i:9},zin:{t:'b',i:12},zout:{t:'b',i:13},camL:{t:'b',i:14},camR:{t:'b',i:15}};
 const PADBN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L-stick press','R-stick press','D-pad up','D-pad down','D-pad left','D-pad right','Home'];
 function padDesc(bd,std){if(!bd)return 'not set';if(Array.isArray(bd))return bd.map(b=>padDesc(b,std)).join(' or ');
  if(bd.t==='b')return std&&PADBN[bd.i]?PADBN[bd.i]:'Button '+(bd.i+1);
@@ -2345,7 +2350,7 @@ function padRead(g){const map=padMapOf(g);const B=k=>padBtn(g,k);let dx=g.axes[0
   dx=dirOn(map.right)-dirOn(map.left);dy=dirOn(map.down)-dirOn(map.up);const ax=padVal(g,map.aimR)-padVal(g,map.aimL),ay=padVal(g,map.aimD)-padVal(g,map.aimU);
   return{dx,dy,ax,ay,fire:padOn(g,map.fire),hv:padOn(g,map.hv),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view),lock:padOn(g,map.lock),map:padOn(g,map.map),
    zin:padOn(g,map.zin),zout:padOn(g,map.zout),camL:padOn(g,map.camL),camR:padOn(g,map.camR)}}
- if(g.mapping==='standard'){const dp=[B(14),B(15),B(12),B(13)];if(!V3.on){if(dp[0])dx=-1;if(dp[1])dx=1;if(dp[2])dy=-1;if(dp[3])dy=1}return{dp,ax:g.axes[2]||0,ay:g.axes[3]||0,dx,dy,fire:B(0)||B(5),hv:B(7),magic:B(2),start:B(9),swap:B(4),wsw:B(3),view:B(8),dg:B(1)||B(6),lock:B(11)}}
+ if(g.mapping==='standard'){const dp=[B(14),B(15),B(12),B(13)];if(!V3.on){if(dp[0])dx=-1;if(dp[1])dx=1;if(dp[2])dy=-1;if(dp[3])dy=1}return{dp,ax:g.axes[2]||0,ay:g.axes[3]||0,dx,dy,fire:B(0)||B(5),hv:B(7),magic:B(2),start:B(9),swap:B(4),wsw:B(3),view:B(10),map:B(8),dg:B(1)||B(6),lock:B(11)}}
  // unknown layout until it is set up: left stick, a hat d-pad on axis 9 if there is one, and sensible guesses for buttons
  const h=g.axes.length>9?hatDir(g.axes[9]):null;if(h&&(h[0]||h[1])){dx=h[0];dy=h[1]}
  return{dx,dy,fire:B(0)||B(2)||B(5),hv:B(7),magic:B(1),start:B(9),swap:B(4)||B(8),wsw:B(3),dg:B(6),view:B(10)||B(11)}}
@@ -2357,6 +2362,7 @@ function pollPads(){const gp=padsNow();
   if(s.swap&&!pr.swap&&state==='play')swapNext(i);
   if(s.fire&&!pr.fire){if(t<0||t===i)onFire(i);else if(state==='play'&&!paused&&!players[t].alive&&NET.role!=='client')joinMid(t)}
   if(s.view&&!pr.view&&state==='play')toggleView(t>=0?t:i);
+  if(s.map&&!pr.map&&state==='play')toggleMap(t>=0?t:i);
   if(s.lock&&!pr.lock&&state==='play')toggleLock(t>=0?t:i);
   if(s.start&&!pr.start)onStart();padPrev[i]=s}}
 function padSnap(g){return{a:[...g.axes],b:g.buttons.map(b=>!!(b.pressed||b.value>.5))}}
@@ -2756,14 +2762,61 @@ function drawWeapon(p,x,y){const h=p.swing&&p.swing.pick?{atk:'axe',reach:20,col
  ctx.globalAlpha=.4*(1-k);ctx.strokeStyle=h.atk==='axe'?'#ffffff':h.col;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,h.reach-4,a,a0);ctx.stroke();
  ctx.globalAlpha=.25*(1-k);ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,h.reach-7,a,a0);ctx.stroke();ctx.globalAlpha=1}
 const mini=$('mini'),mng=mini.getContext('2d');let miniT=0,miniOn=false;const moc=document.createElement('canvas');moc.width=mini.width;moc.height=mini.height;const mog=moc.getContext('2d');
+/* ---------- in-view overlays (v67): every screen, flat or 3D, main window or a player's own window, gets the same two things:
+   a line of each player's details along the top (no panel behind it), and a see-through map of what has been explored,
+   drawn as lines, that each player can toggle on and off (the View button, N, or Map) and keep playing with it showing. ---------- */
+let MAPON=false;const mapOnFor=v=>v?!!v.st.map:MAPON;
+function toggleMap(slot){if(state!=='play')return;if(SV){const v=(slot!=null&&slot>=0&&SV.find(w=>w.p.i===slot))||SV.find(w=>w.kb||w.p.i===touchSlot)||SV[0];v.st.map=!v.st.map;SVS[v.p.i].map=v.st.map}else MAPON=!MAPON;tone(MAPON?700:500,.05,'square',.03,600)}
+function txt(t,x,y,col){ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
+function drawStats(p,x,y){// name, health bar and number, score, keys, potions, current weapon; returns the width used
+ const x0=x;ctx.font='6px "Press Start 2P",monospace';ctx.textAlign='left';
+ if(p&&!p._noName){const nm=pname(p).toUpperCase().slice(0,12);txt(nm,x,y,p.h.col);x+=ctx.measureText(nm).width+5}
+ const f=clamp((p.hp||0)/1000,0,1);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x,y-6,26,6);ctx.fillStyle=p.alive?hpCol(f):'#5a1010';ctx.fillRect(x+.5,y-5.5,25*(p.alive?f:0),5);
+ txt(p.alive?String(Math.ceil(p.hp)):p.down?'DOWN':'OUT',x+28,y,'#fff');x+=28+ctx.measureText(p.alive?String(Math.ceil(p.hp)):'DOWN').width+6;
+ txt(String(p.score|0),x,y,'#ffd23b');x+=ctx.measureText(String(p.score|0)).width+6;
+ // keys and potions as little drawings with a count
+ ctx.fillStyle='#000';ctx.fillRect(x-.5,y-5.5,6,4);ctx.fillStyle='#ffd23b';ctx.fillRect(x,y-5,2.5,3);ctx.fillRect(x+2.5,y-4,3,1);txt(String(p.keys|0),x+7,y,'#ffe28a');x+=14;
+ ctx.fillStyle='#000';ctx.fillRect(x-.5,y-6.5,5,7);ctx.fillStyle='#5aa0ff';ctx.fillRect(x,y-4,4,4);ctx.fillStyle='#c8e0ff';ctx.fillRect(x+1,y-6,2,2);txt(String(p.potions|0),x+6,y,'#9ac4ff');x+=13;
+ if(p.weps&&p.weps.length&&p.wi>=0){const W=WEAPONS[p.weps[p.wi].k],t=W.name.slice(0,6).toUpperCase()+' '+p.weps[p.wi].ammo;txt(t,x,y,W.col);x+=ctx.measureText(t).width+6}
+ return x-x0}
+function drawStatsNoName(p,x,y){p._noName=1;try{return drawStats(p,x,y)}finally{delete p._noName}}
+function drawTopInfo(list,w,x0){let x=x0,y=10;for(const p of list){if(x>x0&&x+150>w){x=x0;y+=10}x+=drawStats(p,x,y)+12}}
+function drawMapOverlay(me,w,h){if(!tiles||!DISC)return;const pad=8,top=16,sc=Math.min((w-pad*2)/(MW*T),(h-top-pad)/(MH*T)),mw=MW*T*sc,mh=MH*T*sc,ox=(w-mw)/2,oy=top+(h-top-pad-mh)/2,cs=T*sc;
+ const c=ctx,seen=t=>t>=0&&t<MW*MH&&DISC[t],floorish=v=>v!==1&&v!==11;
+ c.save();c.fillStyle='rgba(4,2,10,.28)';c.fillRect(0,0,w,h);
+ // explored ground, then water, lava and drops on top
+ c.fillStyle='rgba(150,170,230,.16)';c.beginPath();for(let t=0;t<MW*MH;t++)if(DISC[t]&&floorish(tiles[t]))c.rect(ox+(t%MW)*cs,oy+((t/MW)|0)*cs,cs+.2,cs+.2);c.fill();
+ const fillK=(k,col)=>{c.fillStyle=col;c.beginPath();for(let t=0;t<MW*MH;t++)if(DISC[t]&&tiles[t]===k)c.rect(ox+(t%MW)*cs,oy+((t/MW)|0)*cs,cs+.2,cs+.2);c.fill()};
+ fillK(7,'rgba(60,140,230,.45)');fillK(4,'rgba(255,110,30,.5)');fillK(8,'rgba(0,0,0,.6)');fillK(9,'rgba(160,120,70,.6)');
+ // walls: a line along every edge where explored ground meets wall
+ c.strokeStyle='rgba(190,205,255,.9)';c.lineWidth=Math.max(.6,cs*.12);c.beginPath();
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=x+y*MW;if(!DISC[t]||!floorish(tiles[t]))continue;const X=ox+x*cs,Y=oy+y*cs;
+  if(y===0||tiles[t-MW]===1){c.moveTo(X,Y);c.lineTo(X+cs,Y)}if(y===MH-1||tiles[t+MW]===1){c.moveTo(X,Y+cs);c.lineTo(X+cs,Y+cs)}
+  if(x===0||tiles[t-1]===1){c.moveTo(X,Y);c.lineTo(X,Y+cs)}if(x===MW-1||tiles[t+1]===1){c.moveTo(X+cs,Y);c.lineTo(X+cs,Y+cs)}}c.stroke();
+ // doors, gates and the exit
+ for(let t=0;t<MW*MH;t++){if(!DISC[t])continue;const v=tiles[t],X=ox+(t%MW)*cs,Y=oy+((t/MW)|0)*cs;
+  if(v===2){c.fillStyle='rgba(255,160,60,.9)';c.fillRect(X+cs*.2,Y+cs*.2,cs*.6,cs*.6)}else if(v===6){c.fillStyle='rgba(255,70,70,.9)';c.fillRect(X+cs*.15,Y+cs*.15,cs*.7,cs*.7)}}
+ if(DISC[exitIdx]){const X=ox+(exitIdx%MW)*cs,Y=oy+((exitIdx/MW)|0)*cs,pu=.6+.4*Math.sin(frame/8);c.strokeStyle=`rgba(255,210,59,${pu})`;c.lineWidth=1.2;c.strokeRect(X-1,Y-1,cs+2,cs+2);c.fillStyle='#ffd23b';c.fillRect(X+cs*.25,Y+cs*.25,cs*.5,cs*.5)}
+ // things worth knowing about: keys, potions, food, treasure, generators and the guardian
+ for(const [ti,it] of items){if(!DISC[ti])continue;const col={key:'#ffd23b',xkey:'#ffd23b',potion:'#7ec8ff',food:'#c8803a',cider:'#c8803a',treasure:'#ffe070',hoard:'#ffe070'}[it];if(!col)continue;c.fillStyle=col;c.beginPath();c.arc(ox+((ti%MW)+.5)*cs,oy+(((ti/MW)|0)+.5)*cs,Math.max(1,cs*.22),0,7);c.fill()}
+ c.strokeStyle='rgba(255,90,90,.9)';c.lineWidth=1;for(const g of gens){if(!DISC[g.x+g.y*MW])continue;const X=ox+(g.x+.5)*cs,Y=oy+(g.y+.5)*cs,r=Math.max(1.5,cs*.35);c.beginPath();c.moveTo(X-r,Y-r);c.lineTo(X+r,Y+r);c.moveTo(X+r,Y-r);c.lineTo(X-r,Y+r);c.stroke()}
+ for(const m of mons)if(m.t==='boss'&&!m.dead&&DISC[tAt(m.x,m.y)]){c.fillStyle='#ff3030';c.beginPath();c.arc(ox+m.x*sc,oy+m.y*sc,Math.max(2,cs*.5),0,7);c.fill()}
+ // heroes as arrows pointing the way they face; this screen's own hero is bigger, with the 3D camera's view as a fan
+ for(const p of players){if(!p.alive||p.inExit)continue;const X=ox+p.x*sc,Y=oy+p.y*sc,a=Math.atan2(p.fy,p.fx),r=Math.max(2.5,cs*(p===me?.75:.5));
+  if(p===me&&V3.on){const ya=V3.yaw-Math.PI/2;c.fillStyle='rgba(255,255,255,.12)';c.beginPath();c.moveTo(X,Y);c.arc(X,Y,cs*6,ya-.55,ya+.55);c.closePath();c.fill()}
+  c.fillStyle=p.h.col;c.strokeStyle='#000';c.lineWidth=.8;c.beginPath();c.moveTo(X+Math.cos(a)*r*1.4,Y+Math.sin(a)*r*1.4);c.lineTo(X+Math.cos(a+2.5)*r,Y+Math.sin(a+2.5)*r);c.lineTo(X+Math.cos(a-2.5)*r,Y+Math.sin(a-2.5)*r);c.closePath();c.fill();c.stroke()}
+ c.restore()}
+/* the overlays for the whole screen when it isn't split: everyone's details along the top, and the map if it's on */
+function overlaySingle(){if(state!=='play'||!players)return;ctx.save();ctx.setTransform(RS,0,0,RS,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ const me=players.find(p=>p.alive&&!p.ai&&!NET.own[p.i])||null;if(MAPON)drawMapOverlay(me,VW,VH);drawTopInfo(players.filter(p=>p.joined),VW,4);ctx.restore()}
 function render(){V3.dsh=0;V3.d3=false;V3.spr=false;if(state==='play')updateDisc();updateSplit();if(SV){renderSplit();return}
  if(V3.on&&state!=='title'&&tiles&&render3D()){V3.dsh=0;V3.d3=false;V3.spr=false;if(--miniT<=0){miniT=30;miniOn=getComputedStyle(mini).display!=='none'&&V3.q>=2}
   if(miniOn){const turn=V3.cm==='follow'&&V3.fol,o=ctx,pj=V3.proj;ctx=turn?mog:mng;V3.proj=null;try{render2D()}finally{ctx=o;V3.proj=pj}
    // in the adventure camera the flat map turns with the 3D camera, so "up" on the map is straight ahead in 3D
    if(turn){const k=RS,hx=(V3.fol.x-Math.round(cam.x))*k,hy=(V3.fol.y-Math.round(cam.y))*k,W=mini.width,H=mini.height;
     mng.setTransform(1,0,0,1,0,0);mng.fillStyle='#000';mng.fillRect(0,0,W,H);mng.save();mng.beginPath();mng.arc(W/2,H/2,H/2-4,0,Math.PI*2);mng.clip();
-    mng.translate(W/2,H/2);mng.rotate(-V3.yaw);mng.drawImage(moc,-hx,-hy);mng.restore()}}return}
- V3.proj=null;V3.lt=0;if(glc.style.visibility!=='hidden')glc.style.visibility='hidden';render2D()}
+    mng.translate(W/2,H/2);mng.rotate(-V3.yaw);mng.drawImage(moc,-hx,-hy);mng.restore()}}overlaySingle();return}
+ V3.proj=null;V3.lt=0;if(glc.style.visibility!=='hidden')glc.style.visibility='hidden';render2D();overlaySingle()}
 function render2D(){ctx.setTransform(RS*VS.s,0,0,RS*VS.s,VS.x*RS,VS.y*RS);if(dkc.width!==VW*RS||dkc.height!==VH*RS){dkc.width=VW*RS;dkc.height=VH*RS}ctx.imageSmoothingEnabled=false;
  ctx.fillStyle='#000';ctx.fillRect(0,0,VW,VH);if(state==='title'||!tiles)return;
  const cx=Math.round(cam.x),cy=Math.round(cam.y);ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);
@@ -2856,7 +2909,11 @@ const dkc=document.createElement('canvas');dkc.width=VW*RS;dkc.height=VH*RS;cons
 /* phones held sideways: the picture fills the whole screen, so the view widens to the screen's shape */
 const wideQ=matchMedia('(orientation:landscape) and (max-height:560px)');
 const tallQ=matchMedia('(orientation:portrait) and (max-width:600px)');
-function fitView(){let w=VW0,h=VH0;const ph=document.body.classList.contains('touch')&&document.body.classList.contains('playing'),ar=innerWidth/Math.max(1,innerHeight);
+function fitView(){let w=VW0,h=VH0;const ph=document.body.classList.contains('touch')&&document.body.classList.contains('playing'),ar=innerWidth/Math.max(1,innerHeight),sc=$('screen'),pl=document.body.classList.contains('playing');
+ if(!ph&&pl&&sc){// a computer screen: use the whole width; the view widens (up to about 2.3:1) to fill it
+  const fs=!!document.fullscreenElement||document.documentElement.classList.contains('fillwin'),aw=(sc.parentElement&&sc.parentElement.clientWidth)||innerWidth,ah=Math.max(220,innerHeight-(fs?62:104));
+  w=Math.round(clamp(240*aw/ah,320,560)/2)*2;h=240;sc.style.aspectRatio=w+' / '+h;sc.style.width='min(100%, '+Math.floor(ah*w/h)+'px)'}
+ else if(sc&&sc.style.width){sc.style.width='';sc.style.aspectRatio=''}
  if(ph&&wideQ.matches){h=240;w=Math.round(clamp(h*ar,320,528)/2)*2}
  else if(ph&&tallQ.matches){w=208;h=Math.round(clamp(w/ar,240,480)/2)*2}
  if(w===VW&&h===VH)return;VW=w;VH=h;cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;dkc.width=VW*RS;dkc.height=VH*RS;if(typeof V3!=='undefined')V3.dirty=true}
@@ -3677,7 +3734,7 @@ function updateSplit(){const L=splitHumans(),win=!!L&&SPLIT==='win'&&L.slice(1).
  const s=n===2?.85:.72;let kbUsed=false;
  // each player's own lane: a strip on the outer side of their view (left for the left-hand views, right for the others)
  // holding their map and their health and score, so nobody has to look across the screen for theirs
- const twoCols=cells.some(c=>c[0]>0),lanes=SPLITMAP?cells.map(c=>{const sw=Math.round(clamp(c[2]*.25,46,150)),left=twoCols&&c[0]===0;return{lane:[left?c[0]:c[0]+c[2]-sw,c[1],sw,c[3]],cell:[left?c[0]+sw:c[0],c[1],c[2]-sw,c[3]]}}):null;
+ const twoCols=cells.some(c=>c[0]>0),lanes=false&&SPLITMAP?cells.map(c=>{const sw=Math.round(clamp(c[2]*.25,46,150)),left=twoCols&&c[0]===0;return{lane:[left?c[0]:c[0]+c[2]-sw,c[1],sw,c[3]],cell:[left?c[0]+sw:c[0],c[1],c[2]-sw,c[3]]}}):null;
  if(lanes){for(let i=0;i<n;i++)cells[i]=lanes[i].cell}document.body.classList.toggle('lanes',!!lanes);
  SV=L.map((p,i)=>{const c=cells[i],st=SVS[p.i]||(SVS[p.i]={v3:null,cam:{x:0,y:0}}),W=Math.round(c[2]/s),H=Math.round(c[3]/s),t=splitTarget(p);
   Object.assign(st.cam,{x:clamp(t.x-W/2,0,Math.max(0,MW*T-W)),y:clamp(t.y-H/2,0,Math.max(0,MH*T-H)),fx:t.x,fy:t.y});
@@ -3721,9 +3778,10 @@ function openPlayerWindow(i){const p=players[i];if(!p)return;if(winOpen(i)){try{
  const col=p.h.col,nm='P'+(i+1)+' '+(p.nick||p.h.name);
  w.document.open();w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DarkBarrow · ${nm}</title><style>
 html,body{margin:0;height:100%;background:#07050c;color:#e8e8f4;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
-.w{display:flex;height:100%;gap:14px;padding:14px;box-sizing:border-box}
-.g{flex:1;min-width:0;min-height:0;display:flex}
-.g canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000;border-radius:8px}
+.w{height:100%}.g{position:fixed;inset:0;display:flex}
+.g canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000}
+.side{position:fixed;top:8px;right:8px;display:flex;gap:6px;opacity:.35;transition:opacity .2s}.side:hover,.side:focus-within{opacity:1}
+.side h1,.side .info,.side #map,.side p{display:none}
 .side{width:clamp(240px,26vw,460px);display:flex;flex-direction:column;gap:12px;min-height:0}
 h1{margin:0;font-size:20px;color:${col};letter-spacing:.02em}
 .info{display:flex;gap:18px;font-size:15px;color:#b8aacb}.info b{display:block;font-size:22px;color:#fff}
@@ -3736,10 +3794,10 @@ p{margin:0;font-size:13px;color:#8a7ea0}
 </style></head><body><div class="w"><div class="g"><canvas id="c" aria-label="${nm}'s view"></canvas></div><div class="side"><h1>${nm}</h1>
 <div class="info"><span>Health<b id="hp">0</b></span><span>Score<b id="sc">0</b></span><span>Keys<b id="ky">0</b></span><span>Potions<b id="pt">0</b></span></div>
 <canvas id="map" width="640" height="480" aria-label="${nm}'s map"></canvas>
-<button id="vw" type="button">Switch 2D / 3D view</button><button id="fs" type="button">Full screen</button><p>Drag this window to the other monitor and make it fill the screen (on a Mac, hold Option and click the green button), or choose Full screen. Keep the main DarkBarrow window open and visible: it runs the game.</p></div></div></body></html>`);w.document.close();
+<button id="mp" type="button">Map</button><button id="vw" type="button">2D / 3D</button><button id="fs" type="button">Full screen</button><p>Drag this window to the other monitor and make it fill the screen (on a Mac, hold Option and click the green button), or choose Full screen. Keep the main DarkBarrow window open and visible: it runs the game.</p></div></div></body></html>`);w.document.close();
  const d=w.document,W={w,c:d.getElementById('c'),mc:d.getElementById('map'),i};W.g=W.c.getContext('2d');WINS[i]=W;
- d.getElementById('fs').onclick=()=>{try{d.documentElement.requestFullscreen()}catch(e){}};d.getElementById('vw').onclick=()=>{if(state==='play')toggleView(i)};
- const fwd=t=>e=>{if(e.code==='F11')return;if(GAMEKEYS.has(e.code)||e.code.startsWith('Arrow')||e.code==='Space'||e.code==='Tab')e.preventDefault();window.dispatchEvent(new KeyboardEvent(t,{code:e.code,key:e.key,repeat:e.repeat}))};
+ d.getElementById('fs').onclick=()=>{try{d.documentElement.requestFullscreen()}catch(e){}};d.getElementById('vw').onclick=()=>{if(state==='play')toggleView(i)};d.getElementById('mp').onclick=()=>toggleMap(i);
+ const fwd=t=>e=>{if(e.code==='F11')return;if(t==='keydown'&&e.code==='KeyN'&&!e.repeat){toggleMap(i);return}if(GAMEKEYS.has(e.code)||e.code.startsWith('Arrow')||e.code==='Space'||e.code==='Tab')e.preventDefault();window.dispatchEvent(new KeyboardEvent(t,{code:e.code,key:e.key,repeat:e.repeat}))};
  w.addEventListener('keydown',fwd('keydown'));w.addEventListener('keyup',fwd('keyup'));w.addEventListener('blur',()=>down.clear());
  SPLIT='win';store.set('crypt-split','win');showSplitBtn();winBtnUpd();placeWin(w)}
 async function placeWin(w){try{if(!window.getScreenDetails)return;const sd=await window.getScreenDetails(),cur=sd.currentScreen,used=Object.values(WINS).filter(W=>W.w!==w&&!W.w.closed).map(W=>W.w.screenLeft);
@@ -3754,7 +3812,7 @@ function blankMap(c){if(frame%6)return;const g=c.getContext('2d'),w=c.width,h=c.
  if(!DISC||DISC[exitIdx]){g.fillStyle='#ffd23b';g.fillRect(mx+((exitIdx%MW)*T+3)*sc,my+(((exitIdx/MW)|0)*T+3)*sc,Math.max(3,10*sc),Math.max(3,10*sc))}
  for(const p of players)if(p.alive&&!p.inExit){const r=Math.max(3,5*sc);g.fillStyle='#000';g.fillRect(mx+p.x*sc-r-1,my+p.y*sc-r-1,2*r+2,2*r+2);g.fillStyle=p.h.col;g.fillRect(mx+p.x*sc-r,my+p.y*sc-r,2*r,2*r)}}
 /* the top-bar button: opens the next missing player screen (browsers allow one new window per click) */
-function winBtnUpd(){const b=$('winBtn');if(!b)return;{const f=$('fillBtn');const on=SPLIT==='win'&&state==='play';if(f&&f.hidden===on)f.hidden=!on}const L=state==='play'&&NET.role==='off'&&players?players.filter(p=>p.joined&&!p.ai):[],miss=L.slice(1).find(p=>!winOpen(p.i));
+function winBtnUpd(){const b=$('winBtn');if(!b)return;{const m=$('mapBtn');if(m&&m.hidden===(state==='play'))m.hidden=state!=='play'}{const f=$('fillBtn');const on=SPLIT==='win'&&state==='play';if(f&&f.hidden===on)f.hidden=!on}const L=state==='play'&&NET.role==='off'&&players?players.filter(p=>p.joined&&!p.ai):[],miss=L.slice(1).find(p=>!winOpen(p.i));
  b.hidden=!miss;if(miss){const t='P'+(miss.i+1)+' screen';if(b.textContent!==t)b.textContent=t;b.title='Open a separate window for player '+(miss.i+1)+' to put on another monitor';b.dataset.i=miss.i}}
 addEventListener('beforeunload',()=>{for(const k in WINS)try{WINS[k].w.close()}catch(e){}});
 /* each player's card, in the lane beside their own view: level, name, health, score, what they carry, and their map */
@@ -3790,13 +3848,14 @@ function renderSplit(){let g3=false;splitMapsPrep();
  for(const v of (SV.win?[...SV.slice(1),SV[0]]:SV)){if(SV.win){if(g3){const gl=V3.gl;gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,glc.width,glc.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height)}
  v.ok3=false;v.mapC=SV.win?(v===SV[0]?mini:(WINS[v.p.i]&&WINS[v.p.i].mc)):null;
  withView(v,()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.beginPath();ctx.rect(v.lx*RS,v.ly*RS,v.lw*RS,v.lh*RS);ctx.clip();
-  try{let ok=false;if(g3&&V3.on){V3.lr=null;V3.dsh=0;V3.d3=false;V3.spr=false;ok=render3D()}if(!ok){V3.proj=null;render2D()}else if((SPLITMAP||v.mapC)&&state==='play'&&v.p.joined){v.ok3=true;V3.dsh=0;V3.d3=false;V3.spr=false;if(SMC[v.p.i]&&!v.mapC)SMC[v.p.i].dataset.used='1';splitPip(v)}if(!v.ok3&&v.mapC)blankMap(v.mapC)
+  try{let ok=false;if(g3&&V3.on){V3.lr=null;V3.dsh=0;V3.d3=false;V3.spr=false;ok=render3D()}if(!ok){V3.proj=null;render2D()}else if(false&&(SPLITMAP||v.mapC)&&state==='play'&&v.p.joined){v.ok3=true;V3.dsh=0;V3.d3=false;V3.spr=false;if(SMC[v.p.i]&&!v.mapC)SMC[v.p.i].dataset.used='1';splitPip(v)}
    // whose view this is: a strip in the hero's colour and their name
    ctx.setTransform(RS,0,0,RS,v.lx*RS,v.ly*RS);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=v.p.h.col;ctx.fillRect(0,0,v.lw,1.5);
    ctx.font='6px "Press Start 2P",monospace';ctx.textAlign='left';const nm=('P'+(v.p.i+1)+' '+pname(v.p)).toUpperCase().slice(0,16),tw=ctx.measureText(nm).width,vb=V3.on?'3D':'2D',bw=ctx.measureText(vb).width+6;
    ctx.fillStyle='#000a';ctx.fillRect(2,3,tw+6,10);ctx.fillStyle=v.p.h.col;ctx.fillText(nm,5,11);
    // the view button: tap or click it to switch this player's screen between flat and 3D
    v.st.vb=[tw+10,3,bw,10];ctx.fillStyle='#2b2038';ctx.fillRect(tw+10,3,bw,10);ctx.strokeStyle=v.p.h.col;ctx.lineWidth=.6;ctx.strokeRect(tw+10.3,3.3,bw-.6,9.4);ctx.fillStyle='#fff';ctx.fillText(vb,tw+13,11);
+   if(state==='play'){if(v.st.map){ctx.save();drawMapOverlay(v.p,v.lw,v.lh);ctx.restore()}ctx.font='6px "Press Start 2P",monospace';drawStatsNoName(v.p,tw+bw+16,11)}
    if(!v.p.alive&&v.p.joined&&!v.p.inExit){ctx.textAlign='center';ctx.font='8px "Press Start 2P",monospace';const m=v.p.down?(v.p.rv>0?'BEING REVIVED '+Math.round(v.p.rv/REVIVE_T*100)+'%':'WAITING TO BE REVIVED'):'PRESS FIRE TO REJOIN';ctx.fillStyle='#000c';ctx.fillRect(v.lw/2-ctx.measureText(m).width/2-6,v.lh/2-10,ctx.measureText(m).width+12,16);ctx.fillStyle='#ffd23b';ctx.fillText(m,v.lw/2,v.lh/2+2)}}
   finally{ctx.restore()}});if(SV.win&&v!==SV[0])winCopy(v)}
  if(!SV.win)for(const v of SV)if(v.lane)drawLane(v);
@@ -4031,6 +4090,7 @@ function camLabel(){return 'Camera: '+({follow:'Adventure',drive:'Adventure',cla
 $('v3Btn').onclick=()=>{unlockAudio();toggleView(null)};$('camBtn').textContent=camLabel();
 for(const [id,dz] of [['zIn',-1],['zOut',1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();V3.zb=dz});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{V3.zb=0;store.set(zKey(),V3.z.toFixed(2))})}
 addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!GAMEKEYS.has('KeyV')&&!(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))&&state==='play')toggleView(null);
+  if(e.code==='KeyN'&&!e.repeat&&!GAMEKEYS.has('KeyN')&&!(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))&&state==='play')toggleMap(null);
   if(e.code==='KeyB'&&!e.repeat&&!GAMEKEYS.has('KeyB')&&!(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))&&state==='play')toggleLock(null);
  if((e.code==='Minus'||e.code==='Equal'||e.code==='NumpadAdd'||e.code==='NumpadSubtract')&&state==='play'&&V3.on)e.preventDefault()});
 set3D(store.get('crypt-3d','0')==='1'&&!!window.WebGLRenderingContext);
@@ -4051,6 +4111,7 @@ function camPanel(el,only){el.innerHTML='';for(let i=0;i<4;i++){if(only&&!only.i
 camPanel($('sensRow'));
 function showSplitBtn(){const b=$('splitBtn');if(b)b.textContent='Split screen: '+({off:'Off',win:'A screen each'}[SPLIT]||'Auto')}
 {const b=$('splitBtn');showSplitBtn();b.onclick=()=>{SPLIT={auto:'win',win:'off',off:'auto'}[SPLIT]||'auto';store.set('crypt-split',SPLIT);showSplitBtn()}}
+$('mapBtn').onclick=()=>{$('mapBtn').blur();toggleMap(touchSlot>=0?touchSlot:null)};
 $('winBtn').onclick=()=>{const i=+$('winBtn').dataset.i;if(Number.isInteger(i))openPlayerWindow(i)};
 {const b=$('splitMapBtn'),show=()=>{b.textContent='Split screen maps: '+(SPLITMAP?'On':'Off');b.setAttribute('aria-pressed',SPLITMAP?'true':'false')};show();b.onclick=()=>{SPLITMAP=!SPLITMAP;store.set('crypt-splitmap',SPLITMAP?'1':'0');show()}}
 {const b=$('diffBtn'),show=()=>{b.textContent='Difficulty: '+DF().n};show();b.onclick=()=>{DIFF={easy:'normal',normal:'hard',hard:'easy'}[DIFF];store.set('crypt-diff',DIFF);show()}}

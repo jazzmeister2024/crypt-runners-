@@ -652,7 +652,7 @@ const dirOf=(fx,fy)=>(Math.round(Math.atan2(fx,-fy)/(Math.PI/4))+8)%8;
    keys, treasure and generators. Each model is traced at 2 pixels per game pixel, outlined and shadowed. */
 const RSP=2,CW=24,CH=28;
 const LOOK={
- warrior:{skin:'#e8a46a',top:'#6e5232',arm:'skin',legs:'#4a3a2a',boots:'#2a1a10',belt:'#c06020',hair:'#c8481a',beard:'#c8481a',acc:'none',wide:1.14,weapon:'axe'},
+ warrior:{skin:'#e8a46a',top:'#6e5232',arm:'skin',legs:'#4a3a2a',boots:'#2a1a10',belt:'#c06020',hair:'#c8481a',beard:'#c8481a',acc:'none',wide:1.14,weapon:'axe',v2:1,v2bare:1},
  valkyrie:{skin:'#f6c49a',top:'#1f9a8e',arm:'#9aa0b0',legs:'#2a5a54',boots:'#4a3020',belt:'#b07a3a',hair:'#8a8e9e',acc:'helm',locks:'#e8c890',shield:'#c87a30',weapon:'sword'},
  wizard:{robe:1,skin:'#f6c49a',top:'#6a3ec8',arm:'#5530a8',belt:'#e0b030',boots:'#3a2a4a',hair:'#5530a8',acc:'hat',beard:'#f4f4f4',staff:'#8a5a2a',orb:'#7ef0ff',weapon:'staff'},
  elf:{skin:'#e8c09a',top:'#7a5a2a',arm:'#6a4a22',legs:'#5a4a2a',boots:'#3a2a14',belt:'#a8d040',hair:'#4a6a2a',acc:'hood',bow:'#8a5a2a',weapon:'bow'},
@@ -667,10 +667,86 @@ const LOOK={
  death:{robe:1,skin:'#f0eef6',top:'#3a2458',arm:'#3a2458',boots:'#1a0c28',hair:'#33204e',acc:'cowl',skull:1,eyes:'#ff3030',scythe:1}
 };
 // model builder: E = ellipsoid, B = box, C = chain of spheres; x = right, y = forward, z = up, 1 unit ~ 1 game pixel
+/* ---------- new model shapes (v70) ----------
+   F(a,b,r0,r1,col,em): a tapered rod from point a to point b (radius r0 at a, r1 at b) – limbs, hafts, necks.
+   S(pts,th,col,em): a flat plate of thickness th through a convex outline of points – blades, plates, buckles.
+   Stored as parts with ty 2 and 3 (centre and bounding radii first, so the old code can still sort and cull them).
+   The 3D mesh builds them as real tapered cylinders and flat slabs; the 2D sprite tracer fills them with small balls
+   (with the plate's flat normal for shading), which reads the same at sprite size. */
+function partF(a,b,r0,r1,col,em){const c=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2+Math.max(r0,r1);
+ return[c[0],c[1],c[2],L,L,L,col,em?1:0,2,a[0],a[1],a[2],b[0],b[1],b[2],r0,r1]}
+function partS(pts,th,col,em){let c=[0,0,0];for(const p of pts){c[0]+=p[0];c[1]+=p[1];c[2]+=p[2]}c=c.map(v=>v/pts.length);let R=0;for(const p of pts)R=Math.max(R,Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]));R+=th;
+ return[c[0],c[1],c[2],R,R,R,col,em?1:0,3,th,pts.map(p=>p.slice())]}
+const v3sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v3add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],v3cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],v3n=a=>{const m=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/m,a[1]/m,a[2]/m]},v3dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+/* for the sprite tracer: rods become chains of balls, plates become a sheet of balls carrying the plate's normal (part[9]) */
+function expandParts(M){if(!M.some(p=>p[8]>=2))return M;const out=[];
+ for(const p of M){if(p[8]===2){const a=[p[9],p[10],p[11]],b=[p[12],p[13],p[14]],r0=p[15],r1=p[16],L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.max(2,Math.ceil(L/(Math.min(r0,r1)*.6+.05)));
+   for(let i=0;i<=n;i++){const t=i/n,r=r0+(r1-r0)*t;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,r,r,r,p[6],p[7],0])}}
+  else if(p[8]===3){const P=p[10],nrm=v3n(v3cross(v3sub(P[1],P[0]),v3sub(P[2],P[0]))),e1=v3n(v3sub(P[1],P[0])),e2=v3cross(nrm,e1),o=P[0];
+   const uv=P.map(q=>{const d=v3sub(q,o);return[v3dot(d,e1),v3dot(d,e2)]}),inside=(u,v)=>{let s=0;for(let i=0;i<uv.length;i++){const a=uv[i],b=uv[(i+1)%uv.length],c=(b[0]-a[0])*(v-a[1])-(b[1]-a[1])*(u-a[0]);if(c!==0){if(s===0)s=Math.sign(c);else if(Math.sign(c)!==s)return false}}return true};
+   let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const q of uv){u0=Math.min(u0,q[0]);u1=Math.max(u1,q[0]);v0=Math.min(v0,q[1]);v1=Math.max(v1,q[1])}const st=Math.max(.32,p[9]*.8),r=Math.max(st*.72,p[9]/2);
+   for(let u=u0;u<=u1+1e-6;u+=st)for(let v=v0;v<=v1+1e-6;v+=st)if(inside(u,v)){const q=v3add(v3add(o,e1,u),e2,v);out.push([q[0],q[1],q[2],r,r,r,p[6],p[7],0,nrm])}}
+  else out.push(p)}return out}
+/* for the 3D mesh: real tapered cylinders (10 sides, flat ends) and flat slabs with sides */
+function tessExtra(p,P0,c,em){// every triangle is wound to face along its normal (outward), like the balls
+ const P=(()=>{let buf=[];return(x,y,z,nx,ny,nz)=>{buf.push([x,y,z,nx,ny,nz]);if(buf.length===3){const [a,b,d]=buf;buf=[];const cr=v3cross(v3sub(b,a),v3sub(d,a)),n=[a[3]+b[3]+d[3],a[4]+b[4]+d[4],a[5]+b[5]+d[5]];const o=v3dot(cr,n)>=0?[a,b,d]:[a,d,b];for(const q of o)P0(q[0],q[1],q[2],q[3],q[4],q[5],c,em)}}})();
+ if(p[8]===2){const a=[p[9],p[10],p[11]],b=[p[12],p[13],p[14]],r0=p[15],r1=p[16],ax=v3n(v3sub(b,a)),L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);let u=v3cross(ax,[0,0,1]);if(Math.hypot(...u)<.2)u=v3cross(ax,[1,0,0]);u=v3n(u);const w=v3cross(ax,u),N=10,sl=(r0-r1)/(L||1);
+  const ring=(cen,r,i)=>{const t=i/N*Math.PI*2,d=v3add(v3add([0,0,0],u,Math.cos(t)),w,Math.sin(t));return[v3add(cen,d,r),v3n(v3add(d,ax,sl))]};
+  for(let i=0;i<N;i++){const [p0,n0]=ring(a,r0,i),[p1,n1]=ring(a,r0,i+1),[q0,m0]=ring(b,r1,i),[q1,m1]=ring(b,r1,i+1);
+   for(const [q,n] of [[p0,n0],[q0,m0],[q1,m1],[p0,n0],[q1,m1],[p1,n1]])P(q[0],q[1],q[2],n[0],n[1],n[2],c,em);
+   for(const [q,n] of [[a,v3n(v3sub([0,0,0],ax))],[p1,v3n(v3sub([0,0,0],ax))],[p0,v3n(v3sub([0,0,0],ax))],[b,ax],[q0,ax],[q1,ax]])P(q[0],q[1],q[2],n[0],n[1],n[2],c,em)}}
+ else if(p[8]===3){const Pt=p[10],th=p[9]/2,n=v3n(v3cross(v3sub(Pt[1],Pt[0]),v3sub(Pt[2],Pt[0]))),top=Pt.map(q=>v3add(q,n,th)),bot=Pt.map(q=>v3add(q,n,-th)),nn=v3sub([0,0,0],n);
+  let cen=[0,0,0];for(const q of Pt)cen=v3add(cen,q,1/Pt.length);
+  for(let i=1;i<Pt.length-1;i++){for(const q of [top[0],top[i],top[i+1]])P(q[0],q[1],q[2],n[0],n[1],n[2],c,em);for(const q of [bot[0],bot[i+1],bot[i]])P(q[0],q[1],q[2],nn[0],nn[1],nn[2],c,em)}
+  for(let i=0;i<Pt.length;i++){const j=(i+1)%Pt.length;let sn=v3n(v3cross(v3sub(Pt[j],Pt[i]),n));if(v3dot(sn,v3sub(Pt[i],cen))<0)sn=v3sub([0,0,0],sn);
+   for(const q of [top[i],bot[i],bot[j],top[i],bot[j],top[j]])P(q[0],q[1],q[2],sn[0],sn[1],sn[2],c,em)}}}
+/* ---------- heroes, new style (v70): proper proportions and joints, tapered limbs, a real face, solid weapons ----------
+   Same frames as charModel (fr 0 stand, 1/2 stride; sw 0..2 swing poses) and the same look settings, so it slots straight in.
+   Turned on per look with v2:1 (the Barbarian first). */
+function charModelV2(o,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(partF(a,b,r0,r1,c,em)),S=(pts,th,c,em)=>M.push(partS(pts,th,c,em));
+ const st=fr===1?1:fr===2?-1:0,w=o.wide||1,sk=o.skin,arm=o.arm==='skin'?o.skin:o.arm,hz=14.4;
+ // legs: thigh, knee, shin, a boot with a turned-down cuff and a foot
+ for(const s of [-1,1]){const ly=s*st*2,hip=[s*1.6*w,0,6.4],kn=[s*1.72*w,ly*.45+.45,3.45],an=[s*1.78*w,ly,1.05];
+  F(hip,kn,1.5*w,1.12,o.legs);E(kn[0],kn[1],kn[2],1.12,1.12,1.05,o.legs);F(kn,an,1.1,.88,o.legs);
+  F([an[0],an[1],2.9],[an[0],an[1],.55],1.08,1.12,o.boots);E(an[0],an[1],2.95,1.22,1.22,.42,shade(o.boots,1.2));B(an[0],an[1]+.85,.55,.95*Math.min(w,1.15),1.75,.55,o.boots)}
+ // hips and belt with a buckle
+ E(0,0,6.7,3.05*w,2.05,1.35,o.legs);F([0,0,7.05],[0,0,7.55],3.15*w,3.1*w,o.belt);B(0,2.05,7.3,.75,.25,.6,'#ffd23b');B(0,2.12,7.3,.35,.25,.28,shade(o.belt,.6));
+ // torso: waist into a broad chest, with shoulders; the Barbarian's chest is bare under an open fur vest
+ const bare=o.v2bare;E(0,.1,8.7,2.75*w,1.95,1.7,bare?sk:o.top);E(0,.2,10.4,3.5*w,2.2,1.95,bare?sk:o.top);
+ if(bare){for(const s of [-1,1]){E(s*1.35*w,1.55,10.55,1.45,.85,1.05,shade(sk,1.06));E(s*2.75*w,-.1,9.7,1.35*w,2.1,2.7,o.top);E(s*3.05*w,-.4,11.9,1.6,1.6,.85,shade(o.top,1.35))}E(0,-1.1,9.9,3.2*w,1.2,2.5,o.top);for(const z of [8.3,9.1])E(0,1.75,z,.9,.35,.3,shade(sk,.9))}
+ for(const s of [-1,1])E(s*3.85*w,0,11.35,1.5,1.5,1.4,arm===sk?shade(sk,1.04):arm);
+ // neck and head: skull, jaw, brow, nose, ears, eyes
+ F([0,.15,11.7],[0,.35,12.85],1.05,.95,sk);
+ E(0,.15,hz+.25,2.4,2.6,2.55,sk);E(0,.95,hz-1.25,2,1.75,1.35,sk);E(0,2.3,hz+.55,1.95,.5,.45,shade(sk,.82));E(0,2.65,hz-.15,.42,.55,.75,shade(sk,1.03));
+ for(const s of [-1,1]){E(s*2.35,.05,hz,.42,.65,.78,shade(sk,.95));E(s*.82,2.35,hz+.1,.36,.18,.28,'#14101a')}
+ if(o.beard){E(0,1.55,hz-1.85,1.95,1.45,1.55,o.beard);E(0,2.5,hz-.85,1.2,.42,.33,o.beard);E(0,2.1,hz-3,1,1,.8,shade(o.beard,.9))}
+ if(o.v2hair){E(0,-.35,hz+.9,2.5,2.5,2.2,o.v2hair);F([0,-1.6,hz+1.2],[0,-2.9,hz-1.8],.8,.5,o.v2hair)}
+ // arms: shoulder, elbow, forearm with a leather bracer, a hand; the weapon arm reaches its weapon
+ const limb=(sh,hand,s,out)=>{const mid=v3add(v3add(sh,hand,1),[0,0,0],0).map(x=>x/2),el=v3add(mid,[s*out,-.55,-.4]);F(sh,el,1.28,1.02,arm);E(el[0],el[1],el[2],1.02,1.02,1.02,arm);F(el,hand,1.0,.82,arm);
+  const br=v3add(el,v3sub(hand,el),.35);F(br,v3add(el,v3sub(hand,el),.92),1.12,.98,'#5a3a1a');E(hand[0],hand[1],hand[2],.95,.95,1.0,sk)};
+ const old=!!o.wv||o.weapon==='gun',wp=!old&&(o.weapon==='axe'||o.weapon==='sword');
+ for(const s of [-1,1]){const sh=[s*4.05*w,0,11.15];if(s===1&&(wp||old))continue;if(s===-1&&o.weapon==='gun')continue;const ay=-s*st*1.5;limb(sh,[s*4.45*w,ay,6.1],s,.55)}
+ if(wp)heldWeapon2(M,E,F,S,o,w,st,sw,limb);else if(old)heldWeapon(E,C,o,arm,w,st,sw);
+ return M}
+/* the weapon in the right hand: a double-bladed battle axe (two flat crescent blades with bright edges, a collar and a spike)
+   or a sword (blade with a ridge, crossguard, wrapped grip, pommel). Hand positions and swing angles as before. */
+function heldWeapon2(M,E,F,S,o,w,st,sw,limb){const axe=o.weapon==='axe',k=sw>=0?sw+1:0;
+ const HP=[[5.0,1.4,7.0],[4.4,-.2,12.8],[2.4,4.6,9.8],[-1.6,4.4,7.6]][k].slice();if(!k)HP[1]-=st*.5;
+ const d=v3n(axe?[[.2,.3,.93],[.3,-.4,.87],[0,.85,.5],[-.66,.72,-.05]][k]:[[.05,.72,.69],[.22,-.32,.92],[0,.9,.42],[-.68,.72,0]][k]);
+ let pp=v3cross(d,[0,0,1]);if(Math.hypot(...pp)<.3)pp=v3cross(d,[0,1,0]);pp=v3n(pp);
+ limb([4.05*w,0,11.15],HP,1,.7);
+ const at=(t,s=0)=>v3add(v3add(HP,d,t),pp,s);
+ if(axe){F(at(-3.2),at(10.6),.4,.36,'#6a4020');for(const t of [-1.5,-.7,.1])F(at(t),at(t+.5),.47,.47,'#3a2a1a');F(at(-3.4),at(-3),.55,.4,'#5a5e6e');
+  const hc=10;F(at(hc-1.3),at(hc+1.3),.72,.72,'#4a4e5a');
+  for(const s of [-1,1]){const P=[[.65,1.5],[2.2,2.4],[4,3.6],[4.9,2.2],[5.15,0],[4.9,-2.2],[4,-3.6],[2.2,-2.4],[.65,-1.5]].map(([a,b])=>at(hc+b,s*a));S(P,.45,'#9aa0ae');
+   const E2=[[3.9,3.4],[4.75,2.1],[5.15,0],[4.75,-2.1],[3.9,-3.4],[4.4,-2],[4.65,0],[4.4,2]].map(([a,b])=>at(hc+b,s*(a+.06)));S(E2,.5,'#eef2fa')}
+  F(at(hc+1.2),at(hc+3.2),.48,.06,'#c8ccd8')}
+ else{F(at(-1.6),at(1.3),.42,.42,'#6a4020');E(...at(-2),.62,.62,.62,'#ffd23b');F(at(1.5,-2.4),at(1.5,2.4),.42,.42,'#ffd23b');
+  S([at(1.8,-.75),at(1.8,.75),at(11.2,.62),at(12.8,0),at(11.2,-.62)],.32,'#d8dce8');F(at(2,0),at(11.4,0),.18,.12,'#f4f6fc')}}
 function mkModel(M=[]){const E=(x,y,z,rx,ry,rz,c,em)=>M.push([x,y,z,rx,ry,rz,c,em?1:0,0]),B=(x,y,z,rx,ry,rz,c,em)=>M.push([x,y,z,rx,ry,rz,c,em?1:0,1]),
  C=(a,b,r,c,em)=>{const n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/(r*.5)));for(let i=0;i<=n;i++){const t=i/n;E(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,r,r,r,c,em)}};
  return{M,E,B,C}}
-function charModel(o,fr,sw=-1){if(o.cu)return cuModel(o,fr,sw);
+function charModel(o,fr,sw=-1){if(o.cu)return cuModel(o,fr,sw);if(o.v2)return charModelV2(o,fr,sw);
  const {M,E,C}=mkModel(),st=fr===1?1:fr===2?-1:0;
  if(o.ghost){const b=fr?.7:0,g1='#dde2f2',g2='#c2c8e0';
   E(0,0,9+b,4.8,4.4,5.4,g1);E(0,-.9,4.2+b,3.7,3.3,3.2,g2);E(0,-2,2+b,2.3,2,1.8,'#a8b0ce');
@@ -917,7 +993,7 @@ const CAM=52*Math.PI/180,CAMF=[0,Math.cos(CAM),-Math.sin(CAM)],CAMU=[0,Math.sin(
  LIGHT=(()=>{const v=[-.55,-.5,.72],m=Math.hypot(...v);return v.map(a=>a/m)})();
 // trace a model into a grid of gw x gh game pixels (2 samples each way); ground line at gy, centre at gw/2
 let TC={F:CAMF,U:CAMU};
-function traceModel(M,K,d,gw,gh,gy){
+function traceModel(M,K,d,gw,gh,gy){M=expandParts(M);
  const a=d*Math.PI/4,fx=Math.sin(a),fy=Math.cos(a),R=[fy,-fx,0],F=[fx,fy,0],dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],
   dl=[dot(TC.F,R)/K,dot(TC.F,F)/K,TC.F[2]/K],W=gw*RSP,H=gh*RSP,G=[];
  const PS=M.map(p=>{const wx=(p[0]*R[0]+p[1]*F[0])*K,wy=(p[0]*R[1]+p[1]*F[1])*K,wz=p[2]*K;return[wx,wy*TC.U[1]+wz*TC.U[2],Math.max(p[3],p[4],p[5])*K*(p[8]?1.8:1.02)+.6]});
@@ -933,7 +1009,7 @@ function traceModel(M,K,d,gw,gh,gy){
     const t=(-Bq-Math.sqrt(D))/(2*A);if(t>0&&t<best){best=t;hit=p;hn=null}}
    if(!hit){row.push(null);continue}
    if(hit[7]){row.push(hit[6]);continue}
-   let nx,ny,nz;if(hn){[nx,ny,nz]=hn}else{const px=ol[0]+dl[0]*best,py=ol[1]+dl[1]*best,pz=ol[2]+dl[2]*best;nx=(px-hit[0])/(hit[3]*hit[3]);ny=(py-hit[1])/(hit[4]*hit[4]);nz=(pz-hit[2])/(hit[5]*hit[5])}
+   let nx,ny,nz;if(hn){[nx,ny,nz]=hn}else if(hit[9]){let n=hit[9];if(n[0]*dl[0]+n[1]*dl[1]+n[2]*dl[2]>0)n=[-n[0],-n[1],-n[2]];[nx,ny,nz]=n}else{const px=ol[0]+dl[0]*best,py=ol[1]+dl[1]*best,pz=ol[2]+dl[2]*best;nx=(px-hit[0])/(hit[3]*hit[3]);ny=(py-hit[1])/(hit[4]*hit[4]);nz=(pz-hit[2])/(hit[5]*hit[5])}
    const wx=nx*R[0]+ny*F[0],wy=nx*R[1]+ny*F[1],wz=nz,nm=Math.hypot(wx,wy,wz)||1,l=(wx*LIGHT[0]+wy*LIGHT[1]+wz*LIGHT[2])/nm;
    row.push(shade(hit[6],l>.86?1.36:l>.6?1.14:l>.3?1:l>0?.8:l>-.3?.64:.5))}}
  return G}
@@ -3750,6 +3826,7 @@ const MESH={};
 function g3tess(M){const v=[];
  const P=(x,y,z,nx,ny,nz,c,em)=>v.push(x,y,z,nx,ny,nz,c[0],c[1],c[2],em);
  for(const p of M){const [x,y,z,rx,ry,rz,col,em,ty]=p,c=col4(col);
+  if(ty>=2){tessExtra(p,P,c,em);continue}
   if(ty===1){for(let ax=0;ax<3;ax++)for(const sg of [-1,1]){const n=[0,0,0];n[ax]=sg;const u=(ax+1)%3,w=(ax+2)%3,r=[rx,ry,rz],cc=[x,y,z];
     const pt=(a,b)=>{const q=cc.slice();q[ax]+=sg*r[ax];q[u]+=a*r[u];q[w]+=b*r[w];return q};
     const A=pt(-1,-1),B=pt(1,-1),C=pt(1,1),D=pt(-1,1),tri=sg>0?[A,B,C,A,C,D]:[A,C,B,A,D,C];for(const q of tri)P(q[0],q[1],q[2],n[0],n[1],n[2],c,em)}continue}

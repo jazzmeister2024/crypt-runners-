@@ -1971,9 +1971,15 @@ function spawn(g){
 const mc=document.createElement('canvas');mc.width=MW*T*RS;mc.height=MH*T*RS;const mg=mc.getContext('2d');mg.setTransform(RS,0,0,RS,0,0);
 const isW=(x,y)=>x<0||y<0||x>=MW||y>=MH||tiles[x+y*MW]===1;
 const FONT={E:['111','100','110','100','111'],X:['101','101','010','101','101'],I:['111','010','010','010','111'],T:['111','010','010','010','010']};
+/* the flat view's round column: a shadow, a wider base ring, then the shaft seen from above with light from the top left */
+function drawColumn2D(g,th,x,y){g.save();g.setTransform(1,0,0,1,0,0);const X=x*TP+TP/2,Y=y*TP+TP/2,k=TP/32;
+ g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(X+3*k,Y+5*k,14*k,11*k,0,0,7);g.fill();
+ g.fillStyle=shade(th.lo||th.wl,.9);g.beginPath();g.arc(X,Y,14*k,0,7);g.fill();
+ const gr=g.createRadialGradient(X-4*k,Y-4*k,1,X,Y,12*k);gr.addColorStop(0,shade(th.hi||th.wl,1.05));gr.addColorStop(.7,th.wl);gr.addColorStop(1,shade(th.lo||th.wl,.8));g.fillStyle=gr;g.beginPath();g.arc(X,Y,11.5*k,0,7);g.fill();
+ g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1.5*k;g.beginPath();g.arc(X,Y,11.5*k,0,7);g.stroke();g.restore()}
 function drawTile(x,y){V3.dirty=true;
  const g=mg,th=theme,v=tiles[x+y*MW],px=x*T,py=y*T,h=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;
- if(v===1){drawWallTile(g,th,x,y,px,py,h);return}
+ if(v===1){if(isPillar(x,y)){drawFloorTile(g,th,x,y,px,py,h);drawColumn2D(g,th,x,y);return}drawWallTile(g,th,x,y,px,py,h);return}
  drawFloorTile(g,th,x,y,px,py,h);
  if(v>=2)hdOverlay(g,v,x,y,h)}
 const isT=(x,y,set)=>x>=0&&y>=0&&x<MW&&y<MH&&set.includes(tiles[x+y*MW]);
@@ -2973,7 +2979,8 @@ function decorModel(k,v,st){const {M,E,C,B}=mkModel(),th=STHEME[st]||{},stone=sh
  else if(k==='curtain'){C([-6.5,1.4,17],[6.5,1.4,17],.4,'#c89a20');for(let i=-5;i<=5;i++)E(i*1.15,1+(i&1)*.4,9.6,.75,.55,7.6,i&1?cur:shade(cur,1.2));E(-5,1.6,9,1,.6,.6,'#c89a20');E(5,1.6,9,1,.6,.6,'#c89a20')}
  else if(k==='window'){B(0,.2,10.5,3.4,.25,5,'#2a2a32');B(0,.32,10.5,2.7,.25,4.3,'#06060c');E(0,.3,14.6,2.7,.25,1.5,'#06060c');B(0,.4,10.3,2.4,.12,3.8,'#4a6ab0',1);E(0,.42,14,2.2,.1,1.2,'#5a7ac8',1);
   for(const x of [-1.2,0,1.2])C([x,.6,6.2],[x,.6,15],.22,'#1a1a22');C([-2.4,.6,10.5],[2.4,.6,10.5],.2,'#1a1a22');B(0,.9,5.4,3.6,.9,.45,stone)}
- else if(k==='pillar'){B(0,2.4,.8,3.1,2.8,.8,shade(stone,1.1));for(let z=2.4;z<16.5;z+=1.9)E(0,2.4,z,2.15,2.15,1.15,z%3.8<1.9?stone:shade(stone,1.08));B(0,2.4,17.2,3.1,2.8,.8,shade(stone,1.1));B(0,2.4,18.2,3.5,3.1,.4,shade(stone,.9))}
+ else if(k==='pillar'){// a flat pilaster against the wall: plinth, fluted shaft, capital
+  B(0,1.4,1.1,3.6,1.5,1.1,shade(stone,1.05));B(0,1.1,11,2.6,1.1,9,shade(stone,1.12));for(const x of [-1.3,0,1.3])B(x,2.1,11,.35,.15,8.6,shade(stone,.82));B(0,1.5,20.6,3.4,1.6,.7,shade(stone,1.05));B(0,1.8,21.6,3.9,1.9,.4,shade(stone,.9))}
  else if(k==='ivy'){for(let i=0;i<16;i++){const q=hsh(i,v,7),x=((q%120)/10-6),z=2+((q>>7)%150)/10;E(x,.35,z,1.1,.35,1,['#2a6a2a','#3a8a3a','#1f5a24'][q%3])}C([-2+v,.3,1],[1+v,.3,17],.25,'#3a4a1a')}
  else if(k==='moss'||k==='algae'){const cs=k==='algae'?['#1a6a5a','#2a8a6a','#0f4a40']:['#2a4a1a','#3a5a24','#4a5a2a'];for(let i=0;i<10;i++){const q=hsh(i,v,13),x=((q%130)/10-6.5),z=.6+((q>>7)%(k==='algae'?140:70))/10;E(x,.3,z,1.6,.3,1.1,cs[q%3])}
   if(k==='algae')for(let i=0;i<3;i++)C([-4+i*4,.35,14],[-4.4+i*4,.35,7],.25,'#1a6a5a')}
@@ -3488,7 +3495,7 @@ async function recordName(show){const stream=await navigator.mediaDevices.getUse
      eight angles and turned to face the camera (like DOOM), with real shadows on the floor.
    - The 2D lighting is drawn into a light map that the scene samples. Heroes hidden behind walls show as an outline, and
      walls between the camera and a hero sink smoothly out of the way. A turning sign marks the exit. ---------- */
-const G3={WH:18,BH:16,DH:34,CEIL:50,PIT:-22,EXH:-14,GH3:36,GY3:30};
+const G3={WH:18,BH:16,DH:34,CEIL:50,WALL:24,PIT:-22,EXH:-14,GH3:36,GY3:30};
 /* quality steps, chosen automatically from how fast frames are drawn: resolution, ground-layer detail, how often the
    lighting is redrawn, how far you see, and how much sprite tracing happens per frame. Phones start one step down. */
 const G3Q=[{res:.8,dpr:1,ds:1,le:2,far:.7,bud:2,pts:180},{res:1,dpr:1,ds:1,le:2,far:.85,bud:3,pts:400},{res:1,dpr:1.5,ds:2,le:1,far:1,bud:5,pts:1e4},{res:1,dpr:3,ds:2,le:1,far:1,bud:6,pts:1e4}];
@@ -3558,23 +3565,24 @@ function g3init(){if(V3.gl)return true;if(V3.failed)return false;
  try{const opt={antialias:false,alpha:false,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:true};let gl=glc.getContext('webgl2',opt),gl2=!!gl;if(!gl)gl=glc.getContext('webgl',opt);if(!gl)throw new Error('no WebGL');
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const prog=(vs,fs,at,un)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));at.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
-   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uPm','uH','uCut','uYaw','uPass','uFd','uFdN','uCeil'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uPm','uH','uCut','uYaw','uPass','uFd','uFdN','uCeil','uMat','uGrow'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
   // aS: shade (0..1.3); +2 marks floor (gets the ground layer); +4 marks glowing (ignores darkness); negative marks a tunnel roof
-  V3.W=prog(`attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;uniform vec4 uR;uniform vec4 uH[6];uniform vec2 uCut;uniform vec2 uYaw;uniform vec4 uRL;uniform float uCeil;
-varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;varying vec2 vC;varying float vWl;varying float vUp;
-void main(){vec3 p=aP;vWl=0.0;vC=aC;vUp=0.0;float w=0.0,wr=0.0;vec2 fw=vec2(uYaw.x,-uYaw.y),rt=vec2(uYaw.y,uYaw.x);
+  V3.W=prog(`attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;uniform vec4 uR;uniform vec4 uH[6];uniform vec2 uCut;uniform vec2 uYaw;uniform vec4 uRL;uniform float uCeil;uniform vec3 uGrow;
+varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;varying vec2 vC;varying float vWl;varying float vUp;varying float vMat;
+void main(){vec3 p=aP;vWl=0.0;vC=aC;vUp=0.0;vMat=0.0;float sA=aS;vec2 tT=aT;
+ if(sA>99.5){float m=floor((sA-100.0)/40.0);vMat=m+1.0;sA=sA-100.0-m*40.0;if((m<0.5||(m>1.5&&m<2.5))&&abs(p.y-uGrow.x)<0.05)p.y=mix(uGrow.x,uGrow.y,uGrow.z);if(m<0.5)tT=vec2(aT.x,p.y);}float w=0.0,wr=0.0;vec2 fw=vec2(uYaw.x,-uYaw.y),rt=vec2(uYaw.y,uYaw.x);
  float wb=0.0;for(int i=0;i<6;i++){if(uH[i].z>1.5){wb=max(wb,1.0-step(uH[i].w,length(aC-uH[i].xy)));}else if(uH[i].z>0.0){vec2 d=aC-uH[i].xy;float lat=abs(dot(d,rt)),tow=-dot(d,fw),L=max(aP.y,uCut.x)*uCut.y+40.0;
   w=max(w,(1.0-smoothstep(12.0,26.0,lat))*smoothstep(-12.0,-2.0,tow)*(1.0-smoothstep(L-24.0,L,tow)));wr=max(wr,1.0-smoothstep(24.0,40.0,length(d)));}}
- float s=aS,fd=0.0;if(s>11.5){s-=12.0;vUp=1.0;}if(s<0.0){fd=wb>0.5?2.0:max(w,wr);s=-s;}else if(s>5.5){fd=0.0;s-=6.0;vWl=1.0;}vW=fd;
+ float s=sA,fd=0.0;if(s>11.5){s-=12.0;vUp=1.0;}if(s<0.0){fd=wb>0.5?2.0:max(w,wr);s=-s;}else if(s>5.5){fd=0.0;s-=6.0;vWl=1.0;}vW=fd;
  vF=s>3.5?2.0:(s>1.5?1.0:0.0);vS=s>3.5?s-4.0:(s>1.5?s-2.0:s);
- gl_Position=uM*vec4(p,1.0);vT=aT;vL=(aL-uR.xy)*uR.zw;vL2=(aL-uRL.xy)*uRL.zw;}`,
+ gl_Position=uM*vec4(p,1.0);vT=tT;vL=(aL-uR.xy)*uR.zw;vL2=(aL-uRL.xy)*uRL.zw;}`,
 `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;uniform float uPass;uniform sampler2D uFd;uniform vec2 uFdN;uniform float uCeil;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;varying vec2 vC;varying float vWl;varying float vUp;
-void main(){if(vUp>0.5&&uCeil<0.5)discard;bool fp=uPass>0.5&&uPass<1.5;float W=vW;if(vWl>0.5)W=texture2D(uFd,(floor(vC/16.0)+0.5)/uFdN).a;if(W>1.2||(fp?W<=0.05:W>0.05))discard;vec4 c=texture2D(uTex,vT);if(c.a<0.04)discard;
+uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;uniform float uPass;uniform sampler2D uFd;uniform vec2 uFdN;uniform float uCeil;uniform sampler2D uMat;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;varying vec2 vC;varying float vWl;varying float vUp;varying float vMat;
+void main(){if(vUp>0.5&&uCeil<0.5)discard;bool fp=uPass>0.5&&uPass<1.5;float W=vW;if(vWl>0.5)W=texture2D(uFd,(floor(vC/16.0)+0.5)/uFdN).a;if(W>1.2||(fp?W<=0.05:W>0.05))discard;vec4 c;if(vMat>0.5){float m=vMat-1.0;vec2 t=fract(vT/32.0);if(m<0.5&&vT.y<3.0){m=3.0;t=vec2(t.x,vT.y/3.0);}c=texture2D(uMat,vec2((m+clamp(t.x,0.004,0.996))/4.0,1.0-clamp(t.y,0.004,0.996)));}else c=texture2D(uTex,vT);if(c.a<0.04)discard;
  if(uSil.a>0.0){if(c.a<0.5)discard;gl_FragColor=uSil;return;}
  vec2 q=clamp(vL,vec2(0.0),uE);
  if(vF>0.5&&vF<1.5){vec4 g=texture2D(uDy,q);c.rgb=mix(c.rgb*vS,g.rgb,g.a);}else c.rgb*=vS;
@@ -3597,7 +3605,7 @@ varying vec4 vC;void main(){gl_FragColor=vC;}`,['aP','aCol','aZ']);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t};
   // the map art is mip-mapped (WebGL 2) so distant walls and floors don't shimmer; close up it stays crisp pixel art
   V3.tMap=tex(gl.NEAREST,gl2?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(gl2&&an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-  V3.tDyn=tex(gl.NEAREST,gl.LINEAR);V3.tAtl=tex(gl.NEAREST,gl.LINEAR);V3.tDk=tex(gl.LINEAR,gl.LINEAR);V3.tTn=tex(gl.LINEAR,gl.LINEAR);V3.tSign=tex(gl.NEAREST,gl.LINEAR);V3.tFd=tex(gl.NEAREST,gl.NEAREST);
+  V3.tDyn=tex(gl.NEAREST,gl.LINEAR);V3.tAtl=tex(gl.NEAREST,gl.LINEAR);V3.tDk=tex(gl.LINEAR,gl.LINEAR);V3.tTn=tex(gl.LINEAR,gl.LINEAR);V3.tSign=tex(gl.NEAREST,gl.LINEAR);V3.tFd=tex(gl.NEAREST,gl.NEAREST);V3.tMat=tex(gl.NEAREST,gl.LINEAR);
   V3.bStat=gl.createBuffer();V3.bDyn=gl.createBuffer();V3.bPt=gl.createBuffer();V3.nStat=0;V3.gl2=gl2;
   {const g=sgc.getContext('2d');g.fillStyle='#1a0a06';g.fillRect(0,0,128,64);g.fillStyle='#5a2a10';g.fillRect(3,3,122,58);g.fillStyle='#8a1a10';g.fillRect(7,7,114,50);
    g.fillStyle='#ffd23b';g.fillRect(0,0,128,3);g.fillRect(0,61,128,3);g.fillRect(0,0,3,64);g.fillRect(125,0,3,64);
@@ -3618,28 +3626,87 @@ function g3heights(){V3.rsrc={};const H=new Float32Array(MW*MH),d=new Uint8Array
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=x+y*MW;if(tiles[t]!==1)continue;
   const n=vn(x/4.5,y/4.5),n2=vn(x/1.7+40,y/1.7),dd=Math.min(d[t],4),edge=x===0||y===0||x===MW-1||y===MH-1;
   let b=1+Math.floor((n*1.4+n2*.6)*rug*(dd>1?1.6:.9)+(dd-1)*.55*n*rug);if(dd===1&&hsh(x,y,sd)%9===0)b++;if(edge)b=Math.max(b,4);
-  H[t]=G3.WH+(Math.min(6,Math.max(1,b))-1)*G3.BH}
+  H[t]=G3.WALL}
  // tunnels: stretches of one- or two-wide corridor get a rock roof; it opens up around the heroes as they walk through
  const roof=new Float32Array(MW*MH),ex=EXR,fl=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&tiles[x+y*MW]!==1;
  const span=(x,y,dx,dy)=>{let a=1;while(a<=2&&fl(x-dx*a,y-dy*a))a++;let b=1;while(b<=2&&fl(x+dx*b,y+dy*b))b++;return a<=2&&b<=2&&a+b-1<=2?[(x-dx*a)+(y-dy*a)*MW,(x+dx*b)+(y+dy*b)*MW]:null};
  const cand=(x,y)=>{const t=x+y*MW;if(tiles[t]!==0||(ex&&x>=ex.x-1&&x<=ex.x+ex.w&&y>=ex.y-1&&y<=ex.y+ex.h))return null;
   const h=span(x,y,0,1);if(h&&fl(x-1,y)&&fl(x+1,y))return[1,...h];const v=span(x,y,1,0);if(v&&fl(x,y-1)&&fl(x,y+1))return[2,...v];return null};
  const pick=(x,y)=>vn(x/5+90,y/5+90)>=.48,C=new Array(MW*MH);for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++)C[x+y*MW]=cand(x,y);
- if(level>=2)for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const c=C[x+y*MW];if(!c||!pick(x,y))continue;
+ if(false)for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const c=C[x+y*MW];if(!c||!pick(x,y))continue;
   const [ax,ay]=c[0]===1?[1,0]:[0,1],same=(i,j)=>{const q=C[i+j*MW];return q&&q[0]===c[0]&&pick(i,j)};let run=1;
   for(let k=1;k<4&&same(x+ax*k,y+ay*k);k++)run++;for(let k=1;k<4&&same(x-ax*k,y-ay*k);k++)run++;if(run<3)continue;
   const lift=G3.WH+G3.BH;H[c[1]]=Math.max(H[c[1]],lift);H[c[2]]=Math.max(H[c[2]],lift);roof[x+y*MW]=1}
  for(let t=0;t<MW*MH;t++)if(roof[t]){const c=C[t];roof[t]=Math.max(G3.WH+G3.BH,Math.min(H[c[1]],H[c[2]]));V3.rsrc[t]=c[1]}
  V3.roof=roof;return H}
 /* floor, walls, doors, gates, the exit hole and chasms from the map, with texture coordinates into the 2D map art */
-function g3build(){const gl=V3.gl,v=[],W=MW*T,H=MH*T,ex=.5/(RS*W),ey=.5/(RS*H),WHT=g3heights(),RF=V3.roof;V3.wht=WHT;
- const hgt=(x,y)=>{if(x<0||y<0||x>=MW||y>=MH)return G3.WH+5*G3.BH;const t=x+y*MW,k=tiles[t];return k===1?WHT[t]:k===6?G3.DH:k===8?G3.PIT:k===3?G3.EXH:0};
+/* ---------- 3D materials (v69): sharp tiling textures for walls, floors, wall tops/ceiling and the plinth at the foot of walls,
+   painted fresh for each level's colours and style at 4 texels per world unit (twice the map art). One 512x128 strip:
+   [wall | floor | cap (wall tops and ceiling) | trim (the plinth)], each region 128x128 = 32 world units square. ---------- */
+const matc=document.createElement('canvas');matc.width=512;matc.height=128;
+function paintMaterials(){const g=matc.getContext('2d'),th=theme||THEMES[0],st=(STY&&STY.k)||'crypt';let sd=(level*7919+13)>>>0;
+ const rnd2=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296},P=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const speck=(x0,y0,w,h,base,n,a=.12)=>{for(let k=0;k<n;k++){const x=x0+rnd2()*w|0,y=y0+rnd2()*h|0;P(shade(base,1+(rnd2()-.5)*a*2),x,y,1+(rnd2()<.3),1)}};
+ g.clearRect(0,0,512,128);
+ // --- wall ---
+ {const X=0,mort=shade(th.mo||th.lo,.55);P(mort,X,0,128,128);
+  if(th.ws==='rock'){// rough-cut stone: rows of uneven blocks, each shaded like a rounded face
+   let y=0;while(y<128){const rh=Math.min(128-y,18+rnd2()*14|0);let x=-(rnd2()*20|0);while(x<128){const bw=22+rnd2()*30|0,base=shade(th.wl,.82+rnd2()*.3);
+     for(let yy=1;yy<rh-1;yy++){const f=1.12-.3*(yy/rh);P(shade(base,f),X+Math.max(0,x+1),y+yy,Math.min(bw-2,128-Math.max(0,x+1)-(x<0?0:0)),1)}
+     P(shade(base,1.3),X+Math.max(0,x+1),y+1,Math.max(0,Math.min(bw-2,128-x-1)),1);speck(X+Math.max(0,x+2),y+2,Math.max(1,Math.min(bw-4,126-x)),rh-4,base,10,.16);x+=bw}y+=rh}}
+  else{// dressed stone blocks in courses, joints staggered, worn and stained
+   for(let r=0;r<8;r++){const y=r*16,off=r&1?16:0;for(let c=-1;c<4;c++){const x=c*32+off,base=shade(th.wl,.86+rnd2()*.24);
+     const x0=Math.max(0,x+1),x1=Math.min(128,x+31);if(x1<=x0)continue;P(base,X+x0,y+1,x1-x0,14);P(shade(base,1.22),X+x0,y+1,x1-x0,1);P(shade(base,1.1),X+x0,y+1,1,14);P(shade(base,.74),X+x0,y+14,x1-x0,1);P(shade(base,.8),X+x1-1,y+1,1,14);
+     speck(X+x0+1,y+2,x1-x0-2,11,base,16,.14);if(rnd2()<.18){const cx=X+x0+4+rnd2()*(x1-x0-8)|0;for(let k=0;k<6;k++)P(shade(base,.6),cx+(k&1),y+3+k*2,1,2)}
+     if(rnd2()<.12)P(shade(base,.78),X+x0+2,y+10,x1-x0-4,3)}}}
+  // stains that suit the place: green damp low down in caves and the flooded levels, soot in lairs and canyons
+  const stain=st==='caves'||st==='drowned'?'#2a5a2a':st==='lair'||st==='canyon'?'#140c08':null;
+  if(stain)for(let k=0;k<70;k++){const x=rnd2()*128|0,y=(st==='drowned'||st==='caves'?96:0)+rnd2()*32|0;g.globalAlpha=.25;P(stain,X+x,y,2+rnd2()*4|0,1+rnd2()*3|0);g.globalAlpha=1}}
+ // --- floor ---
+ {const X=128,gr=th.gr||'#1a1420',fl=th.fl,f2=th.f2||th.fl,fs=th.fs||'flag';P(gr,X,0,128,128);
+  if(fs==='wood'){for(let i=0;i<8;i++){const base=shade(i&1?fl:f2,.9+rnd2()*.2),x=X+i*16;P(base,x+1,0,14,128);P(shade(base,1.18),x+1,0,1,128);P(shade(base,.75),x+14,0,1,128);
+    const cut=rnd2()*128|0;P(gr,x+1,cut,14,1);for(let k=0;k<10;k++)P(shade(base,.85),x+3+rnd2()*10|0,rnd2()*128|0,1,4+rnd2()*8|0);P('#1a1208',x+3,cut+3,1,1);P('#1a1208',x+12,cut+3,1,1)}}
+  else if(fs==='cobble'){for(let k=0;k<70;k++){const cx=rnd2()*128,cy=rnd2()*128,r=6+rnd2()*4,base=shade(rnd2()<.5?fl:f2,.85+rnd2()*.3);
+    for(const ox of [0,-128,128])for(const oy of [0,-128,128]){g.save();g.beginPath();g.rect(X,0,128,128);g.clip();g.fillStyle=base;g.beginPath();g.ellipse(X+cx+ox,cy+oy,r,r*.85,0,0,7);g.fill();g.fillStyle=shade(base,1.2);g.beginPath();g.ellipse(X+cx+ox-1,cy+oy-1.5,r*.6,r*.4,0,0,7);g.fill();g.restore()}}}
+  else if(fs==='brick'){for(let r=0;r<16;r++)for(let c=-1;c<5;c++){const y=r*8,x=c*32+(r&1?16:0),base=shade(r&2?fl:f2,.88+rnd2()*.24),x0=Math.max(0,x+1),x1=Math.min(128,x+31);if(x1>x0){P(base,X+x0,y+1,x1-x0,6);P(shade(base,1.15),X+x0,y+1,x1-x0,1);speck(X+x0,y+2,x1-x0,4,base,5)}}}
+  else if(fs==='rock'){P(fl,X,0,128,128);for(let k=0;k<900;k++){const x=rnd2()*128|0,y=rnd2()*128|0;P(shade(rnd2()<.5?fl:f2,.8+rnd2()*.4),X+x,y,2,2)}for(let k=0;k<6;k++){let x=rnd2()*128,y=rnd2()*128;for(let s2=0;s2<18;s2++){P(gr,X+(x|0),y|0,1,1);x+=(rnd2()-.5)*3;y+=rnd2()*2;if(x<0||x>127||y>127)break}}}
+  else{// flagstones: big slabs of different sizes
+   const rows=[0,40,72,104,128];for(let r=0;r<4;r++){let x=-(rnd2()*24|0);while(x<128){const w=28+rnd2()*28|0,y0=rows[r],h=rows[r+1]-y0,base=shade(rnd2()<.5?fl:f2,.86+rnd2()*.26),x0=Math.max(0,x+1),x1=Math.min(128,x+w-1);
+     if(x1>x0){P(base,X+x0,y0+1,x1-x0,h-2);P(shade(base,1.16),X+x0,y0+1,x1-x0,1);P(shade(base,.8),X+x0,y0+h-2,x1-x0,1);speck(X+x0,y0+2,x1-x0,h-4,base,22,.15);if(rnd2()<.2){let cx=X+x0+5,cy=y0+3;for(let k=0;k<10;k++){P(shade(base,.62),cx|0,cy|0,1,1);cx+=rnd2()*2;cy+=rnd2()*2.4}}}x+=w}}}}
+ // --- cap: the tops of walls and the ceiling ---
+ {const X=256,base=shade(th.lo||th.wl,.95);P(base,X,0,128,128);for(let k=0;k<1400;k++){const x=rnd2()*128|0,y=rnd2()*128|0;P(shade(base,.75+rnd2()*.5),X+x,y,2,2)}
+  for(let k=0;k<8;k++){let x=rnd2()*128,y=rnd2()*128;for(let s2=0;s2<22;s2++){P(shade(base,.55),X+(x|0),y|0,1,1);x+=(rnd2()-.5)*3;y+=(rnd2()-.3)*2.5;if(x<0||x>127||y<0||y>127)break}}}
+ // --- trim: the plinth along the foot of every wall and column (bottom = floor level) ---
+ {const X=384,base=shade(th.lo||th.wl,.8);for(let y=0;y<128;y++){const f=y<10?1.35:y<16?1.1:.85-y/128*.15;P(shade(base,f),X,y,128,1)}P(shade(base,.5),X,0,128,3);for(let k=0;k<16;k++)P(shade(base,.6),X+k*8,16,1,112);speck(X,18,128,108,base,200,.18)}
+ return matc}
+/* a lone wall block standing in open ground (four open sides) is built as a round column instead of a cube */
+const isPillar=(x,y)=>x>0&&y>0&&x<MW-1&&y<MH-1&&tiles&&tiles[x+y*MW]===1&&[1,-1,MW,-MW].every(o=>{const k=tiles[x+y*MW+o];return k!==1&&k!==6});
+function g3build(){const gl=V3.gl,v=[],W=MW*T,H=MH*T,ex=.5/(RS*W),ey=.5/(RS*H),WHT=g3heights(),RF=V3.roof;V3.wht=WHT;V3.matWant=level+':'+(STY&&STY.k)+':'+(theme&&theme.wl);
+ const hgt=(x,y)=>{if(x<0||y<0||x>=MW||y>=MH)return G3.WALL;const t=x+y*MW,k=tiles[t];return k===1?WHT[t]:k===6?G3.DH:k===8?G3.PIT:k===3?G3.EXH:0};
  const solidT=k=>k===1||k===6;
  const tr=(tx,ty,r0,r1)=>[tx*T/W+ex,(ty*T+r0*T)/H+ey,(tx+1)*T/W-ex,(ty*T+r1*T)/H-ey];
  let cx=0,cz=0;
  let fadeT=false;const Q=(P,t,l,sh)=>{if(fadeT&&sh>0)sh+=6;const uv=[[t[0],t[1]],[t[2],t[1]],[t[2],t[3]],[t[0],t[3]]];for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],uv[i][0],uv[i][1],l?l[0]:p[0],l?l[1]:p[2],sh,cx,cz)}};
  const floorSrc=(x,y)=>{for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=tiles[(x+a)+(y+b)*MW];if(k===0)return[x+a,y+b]}return[x,y]};
+ // material faces: uv is world position (u along the face, or x/z on the flat); mat 0 wall, 1 floor, 2 cap/ceiling
+ const QM=(P,UV,l,sh,mat)=>{if(fadeT&&sh>0)sh+=6;sh+=100+mat*40;for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],UV[i][0],UV[i][1],l?l[0]:p[0],l?l[1]:p[2],sh,cx,cz)}};
+ const flatUV=P=>P.map(p=>[p[0],p[2]]);
+ const column=(x,y)=>{const X=x*T+8,Z=y*T+8,N=16,Hh=G3.WALL,ring=(r,y0,y1,cap)=>{for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2,am=(a0+a1)/2,sh=.58+.34*(.5+.5*Math.cos(am-2.2));
+    const p0=[X+Math.cos(a0)*r,Z+Math.sin(a0)*r],p1=[X+Math.cos(a1)*r,Z+Math.sin(a1)*r];QM([[p0[0],y1,p0[1]],[p1[0],y1,p1[1]],[p1[0],y0,p1[1]],[p0[0],y0,p0[1]]],[[a0*r,0],[a1*r,0],[a1*r,0],[a0*r,0]],[X+Math.cos(am)*11,Z+Math.sin(am)*11],sh,0);
+    if(cap)QM([[X,y1,Z],[X,y1,Z],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]]],[[X,Z],[X,Z],p1,p0],null,.95,2)}};
+  ring(7.2,0,2.6,true);ring(6.1,2.6,Hh,true)};
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const k=tiles[x+y*MW],h=hgt(x,y),X=x*T,Z=y*T;cx=X+8;cz=Z+8;
+  if(k===1&&isPillar(x,y)){fadeT=false;QM([[X,0,Z],[X+T,0,Z],[X+T,0,Z+T],[X,0,Z+T]],[[X,Z],[X+T,Z],[X+T,Z+T],[X,Z+T]],null,3,1);fadeT=true;column(x,y);fadeT=false;continue}
+  // plain walls: a sharp stone face from the plinth up, and a rough cap on top
+  if(k===1){fadeT=false;QM([[X,0,Z],[X+T,0,Z],[X+T,0,Z+T],[X,0,Z+T]],[[X,Z],[X+T,Z],[X+T,Z+T],[X,Z+T]],null,.55,1);fadeT=true;
+   const P=[[X,h,Z],[X+T,h,Z],[X+T,h,Z+T],[X,h,Z+T]];QM(P,flatUV(P),null,.9,2);
+   for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){let nh=hgt(x+dx,y+dy);const nx=x+dx,ny=y+dy,inb=nx>=0&&ny>=0&&nx<MW&&ny<MH;if(inb&&solidT(tiles[nx+ny*MW])&&!isPillar(nx,ny))nh=0;if(nh>=h)continue;
+    const a=Math.max(nh,0),b2=h;let F,U;if(dy>0){const z=Z+T;F=[[X,b2,z],[X+T,b2,z],[X+T,a,z],[X,a,z]];U=[X,X+T,X+T,X]}else if(dy<0){F=[[X+T,b2,Z],[X,b2,Z],[X,a,Z],[X+T,a,Z]];U=[X+T,X,X,X+T]}else if(dx>0){const xx=X+T;F=[[xx,b2,Z],[xx,b2,Z+T],[xx,a,Z+T],[xx,a,Z]];U=[Z,Z+T,Z+T,Z]}else{F=[[X,b2,Z+T],[X,b2,Z],[X,a,Z],[X,a,Z+T]];U=[Z+T,Z,Z,Z+T]}
+    QM(F,U.map(u=>[u,0]),[X+8+dx*11,Z+8+dy*11],dy>0?.9:dy<0?.6:.72,0);
+    if(nh<0){const lo=nh;let F2;if(dy>0){const z=Z+T;F2=[[X,0,z],[X+T,0,z],[X+T,lo,z],[X,lo,z]]}else if(dy<0)F2=[[X+T,0,Z],[X,0,Z],[X,lo,Z],[X+T,lo,Z]];else if(dx>0){const xx=X+T;F2=[[xx,0,Z],[xx,0,Z+T],[xx,lo,Z+T],[xx,lo,Z]]}else F2=[[X,0,Z+T],[X,0,Z],[X,lo,Z],[X,lo,Z+T]];QM(F2,U.map(u=>[u,0]),[X+8+dx*11,Z+8+dy*11],.5,0)}}
+   fadeT=false;continue}
+  // plain floor (and the floor of doorways, rope posts and crystals) uses the floor material
+  if(k===0||k===2){fadeT=false;const P=[[X,0,Z],[X+T,0,Z],[X+T,0,Z+T],[X,0,Z+T]];QM(P,flatUV(P),null,3,1);continue}
   const [sx,sy]=(k===10||k===11||k===2)?floorSrc(x,y):[x,y],fb=k===1&&hgt(x,y+1)<G3.WH;fadeT=solidT(k);
   if(solidT(k)){fadeT=false;const [fx,fy]=floorSrc(x,y);Q([[X,0,Z],[X+T,0,Z],[X+T,0,Z+T],[X,0,Z+T]],tr(fx,fy,0,1),null,.55);fadeT=true}// floor under the block, seen when it fades
   Q([[X,h,Z],[X+T,h,Z],[X+T,h,Z+T],[X,h,Z+T]],tr(sx,sy,0,fb?19/32:1),null,k===1?1-Math.min(.25,(h-G3.WH)/G3.BH*.05):solidT(k)?1:3);
@@ -3660,16 +3727,13 @@ function g3build(){const gl=V3.gl,v=[],W=MW*T,H=MH*T,ex=.5/(RS*W),ey=.5/(RS*H),W
    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]])if(!RF[(x+dx)+(y+dy)*MW]&&!solidT(tiles[(x+dx)+(y+dy)*MW])){let P;
     if(dy>0)P=[[X,rh,Z+T],[X+T,rh,Z+T],[X+T,rh-9,Z+T],[X,rh-9,Z+T]];else if(dy<0)P=[[X+T,rh,Z],[X,rh,Z],[X,rh-9,Z],[X+T,rh-9,Z]];else if(dx>0)P=[[X+T,rh,Z],[X+T,rh,Z+T],[X+T,rh-9,Z+T],[X+T,rh-9,Z]];else P=[[X,rh,Z+T],[X,rh,Z],[X,rh-9,Z],[X,rh-9,Z+T]];
     Q(P,tr(wx,wy,0,.4),[X+8+dx*11,Z+8+dy*11],-.75)}}}
- // close in, the dungeon has a roof: every wall is carried up to the ceiling (repeating its own stonework) and a dark stone
- // ceiling covers every open tile. These are marked "upper" (+12 on the shade) and only drawn while the camera is below it.
- {const CE=G3.CEIL;let ws=-1;for(let t=MW;t<MW*MH&&ws<0;t++)if(tiles[t]===1&&tiles[t-MW]===1&&tiles[t+1]===1)ws=t;if(ws<0)ws=0;
-  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=x+y*MW,k=tiles[t],X=x*T,Z=y*T;cx=X+8;cz=Z+8;
-  if(solidT(k)){const h=Math.max(hgt(x,y),0);if(h>=CE)continue;for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH||solidT(tiles[nx+ny*MW]))continue;
-    for(let a=h;a<CE-.5;a+=G3.BH){const b=Math.min(CE,a+G3.BH),tx=tr(x,y,0,(b-a)/G3.BH);let P;
-     if(dy>0){const z=Z+T;P=[[X,b,z],[X+T,b,z],[X+T,a,z],[X,a,z]]}else if(dy<0)P=[[X+T,b,Z],[X,b,Z],[X,a,Z],[X+T,a,Z]];else if(dx>0){const xx=X+T;P=[[xx,b,Z],[xx,b,Z+T],[xx,a,Z+T],[xx,a,Z]]}else P=[[X,b,Z+T],[X,b,Z],[X,a,Z],[X,a,Z+T]];
-     const sh=(dy>0?.9:dy<0?.6:.72)*.85;const uv=[[tx[0],tx[1]],[tx[2],tx[1]],[tx[2],tx[3]],[tx[0],tx[3]]];for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],uv[i][0],uv[i][1],X+8+dx*11,Z+8+dy*11,sh+18,cx,cz)}}}}
-  else{const tx=tr(ws%MW,(ws/MW)|0,0,1),P=[[X,CE,Z+T],[X+T,CE,Z+T],[X+T,CE,Z],[X,CE,Z]],uv=[[tx[0],tx[1]],[tx[2],tx[1]],[tx[2],tx[3]],[tx[0],tx[3]]];
-   for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],uv[i][0],uv[i][1],X+8,Z+8,.32+12,cx,cz)}}}}
+ // close in, the dungeon has a roof: a stone ceiling over every open tile (shown only while the camera is under it), with heavy
+ // timber beams across the rooms in the built places (crypts, lairs, temples, the drowned vaults)
+ {const CE=G3.CEIL,beams=['crypt','lair','temple','drowned'].includes(STY&&STY.k||'crypt');fadeT=false;
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=x+y*MW,k=tiles[t],X=x*T,Z=y*T;if(k===1&&!isPillar(x,y))continue;cx=X+8;cz=Z+8;
+   const P=[[X,CE,Z+T],[X+T,CE,Z+T],[X+T,CE,Z],[X,CE,Z]];QM(P,flatUV(P),[X+8,Z+8],.32+12,2);
+   if(beams&&x%4===1){const b0=CE-4,x0=X+5,x1=X+11;QM([[x0,b0,Z+T],[x1,b0,Z+T],[x1,b0,Z],[x0,b0,Z]],[[x0,Z+T],[x1,Z+T],[x1,Z],[x0,Z]],[X+8,Z+8],.22+12,2);
+    QM([[x0,CE,Z],[x0,CE,Z+T],[x0,b0,Z+T],[x0,b0,Z]],[[Z,50],[Z+T,50],[Z+T,46],[Z,46]],[X+8,Z+8],.18+12,2);QM([[x1,CE,Z+T],[x1,CE,Z],[x1,b0,Z],[x1,b0,Z+T]],[[Z+T,50],[Z,50],[Z,46],[Z+T,46]],[X+8,Z+8],.26+12,2)}}}
  gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);V3.nStat=v.length/10}
 /* standing art drawn fresh for the 3D view: the rope posts and crystals that the flat map paints on the floor */
 function drawPost(x,y){const c=ctx;c.save();c.translate(x,y);c.scale(.5,.5);const P=(col,a,b,w,h)=>{c.fillStyle=col;c.fillRect(a,b,w,h)};
@@ -4077,13 +4141,14 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  {const hp=new Float32Array(24);let j=0;for(const e of players)if(e.alive&&!e.inExit&&j<4&&inR(e.x,e.y,0)){hp[j*4]=e.x;hp[j*4+1]=e.y;hp[j*4+2]=1;j++}
   // tall guardians: the tunnel roof above and around them is left out, so they never poke through it
   for(const m of mons)if(m.t==='boss'&&!m.dead&&j<6&&inR(m.x,m.y,40)&&(BK[BOSSES[m.bt].k]||1)>1.5){hp[j*4]=m.x;hp[j*4+1]=m.y;hp[j*4+2]=2;hp[j*4+3]=m.r+22;j++}gl.uniform4fv(W.U.uH,hp);gl.uniform2f(W.U.uCut,7,1/Math.tan(Math.max(pe,.12)))}
- V3.ceil=!!(V3.eye&&V3.eye[1]<G3.CEIL-5);gl.uniform1f(W.U.uCeil,V3.ceil?1:0);
+ // close in, the walls rise smoothly to the ceiling (fully by the time the camera is under it), and the ceiling appears
+ {const ey=V3.eye?V3.eye[1]:999;V3.growT=clamp((110-ey)/65,0,1);V3.ceil=ey<G3.CEIL-5&&V3.growT>.999}gl.uniform1f(W.U.uCeil,V3.ceil?1:0);gl.uniform3f(W.U.uGrow,G3.WALL,G3.CEIL,V3.growT);
  /* walls that really hide a hero fade away, and only those: trace from the camera to each hero's head and middle; if both are
     cut off, every block either line passes through below its top fades. Blocks beside or in front of the hero stay solid.
     Each block eases in and out (and holds briefly) so a line grazing a corner doesn't make it flicker. */
  {const N=MW*MH;if(!V3.fdA||V3.fdA.length!==N){V3.fdA=new Float32Array(N);V3.fdB=new Uint8Array(N*4);V3.fdH=new Uint8Array(N)}
   const A=V3.fdA,B=V3.fdB,Hd=V3.fdH,WHh=V3.wht,ey=V3.eye,tg=new Uint8Array(N);
-  const hAt=t=>{const k=tiles[t];return k===1?Math.max(WHh?WHh[t]:G3.WH,V3.ceil?G3.CEIL:0):k===6?Math.max(G3.DH,V3.ceil?G3.CEIL:0):0};
+  const wallNow=G3.WALL+(V3.growT||0)*(G3.CEIL-G3.WALL),hAt=t=>{const k=tiles[t];return k===1?wallNow:k===6?Math.max(G3.DH,V3.ceil?G3.CEIL:0):0};
   const ray=(x0,h0,z0,mark)=>{const dx=ey[0]-x0,dy=ey[1]-h0,dz=ey[2]-z0,n=Math.ceil(Math.hypot(dx,dz)/3),own=tAt(x0,z0);let hit=0;
    for(let i=1;i<=n;i++){const f=i/n,x=x0+dx*f,z=z0+dz*f;if(x<0||z<0||x>=MW*T||z>=MH*T)break;const t=((z/T)|0)*MW+((x/T)|0);if(t===own)continue;
     if(hAt(t)>h0+dy*f){hit++;if(mark)tg[t]=1}}return hit};
@@ -4094,6 +4159,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   for(let t=0;t<N;t++){let g=tg[t];if(g)Hd[t]=10;else if(Hd[t]){Hd[t]--;g=1}const a=A[t]+(g-A[t])*(g?.25:.12);A[t]=a<.01?0:a;B[t*4+3]=Math.round(A[t]*255)}
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,V3.tFd);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,MW,MH,0,gl.RGBA,gl.UNSIGNED_BYTE,B);gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(W.U.uFd,4);gl.uniform2f(W.U.uFdN,MW,MH)}
+ gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,V3.tMat);if(V3.matK!==V3.matWant){V3.matK=V3.matWant;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paintMaterials())}gl.uniform1i(W.U.uMat,5);
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,V3.tDk);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,V3.tTn);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,V3.tDyn);gl.activeTexture(gl.TEXTURE0);
  const attrs=()=>{gl.enableVertexAttribArray(3);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(1,2,gl.FLOAT,false,40,12);gl.vertexAttribPointer(2,2,gl.FLOAT,false,40,20);gl.vertexAttribPointer(3,1,gl.FLOAT,false,40,28);gl.vertexAttribPointer(4,2,gl.FLOAT,false,40,32)};
  for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);

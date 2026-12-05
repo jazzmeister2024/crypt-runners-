@@ -262,6 +262,134 @@ body.playing #iosTip:not(.show){display:none}
  .top{padding:10px 12px 6px;flex-wrap:wrap}h1{font-size:14px;text-shadow:2px 2px 0 var(--acc),4px 4px 0 #000}
  .meta{gap:6px;font-size:17px;flex-wrap:nowrap;width:100%;justify-content:flex-end}.meta #lvl{margin-right:auto}.meta button{padding:4px 10px;min-height:40px}#lvlwrap{display:none}
 }
+
+/* ===== UI refresh (v61): the barrow entrance =====
+   One loud thing: the torch-lit logo on the opening screen. Everything else is quiet stone.
+   Type: Press Start 2P for the logo, hero names and buttons; VT323 for reading.
+   Title screen: logo, one-line promise, heroes, one big way in, then extras, settings, online, help.
+   In play: the screen takes the space, the header gets out of the way. Phone play layouts are untouched. */
+:root{--crypt:#0d0812;--stone2:#231a2f;--torch:#ff9a3c}
+/* ---------- header ---------- */
+.top{max-width:1100px;transition:none}
+.meta button{font-size:19px;line-height:1;background:transparent;border-color:#3d2e4f;color:var(--dim)}
+.meta button:hover{color:var(--ink);border-color:#6a568a}
+body:not(.playing) #pz,body:not(.playing) #lvl{display:none}
+/* the opening screen: a big torch-lit marquee */
+body:not(.playing) .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:4px 12px;padding:18px 16px 0}
+body:not(.playing) .top .meta{grid-column:3;grid-row:1;justify-self:end;flex-wrap:nowrap}
+body:not(.playing) .top h1{grid-column:2;grid-row:1;position:relative;margin:clamp(28px,6vh,64px) 0 0;
+ font-size:clamp(30px,7.2vw,76px);letter-spacing:2px;text-align:center;white-space:nowrap;
+ text-shadow:.06em .06em 0 var(--acc),.12em .12em 0 #000}
+body:not(.playing) .top h1::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:420%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+ background:radial-gradient(closest-side,#ff9a3c40,#ff3e5518 45%,#0000 75%);animation:torch 3.2s steps(9) infinite}
+@keyframes torch{0%,100%{opacity:.85}20%{opacity:1}35%{opacity:.7}50%{opacity:.95}70%{opacity:.78}85%{opacity:1}}
+.cab{max-width:1100px}
+/* ---------- intro ---------- */
+.sel{padding:6px 0 4px}
+.intro{text-align:center;margin:10px auto 26px;max-width:62ch}
+.intro .tag{margin:0 0 6px;font-size:clamp(22px,2.6vw,28px);color:var(--ink)}
+.sel .intro .lede{margin:0 auto;color:var(--dim);font-size:20px;max-width:52ch}
+.hint{text-align:center;color:var(--dim);font-size:18px;margin:0 auto 12px;max-width:60ch}
+/* ---------- hero cards ---------- */
+.cards{gap:12px}
+.card{background:linear-gradient(#251b32,#1a1224 60%);border:3px solid #33263f;border-radius:12px;padding:16px 12px 12px;gap:8px;align-content:start;box-shadow:0 6px 0 #07040a}
+.card:hover{border-color:color-mix(in srgb,var(--c) 55%,#33263f)}
+.card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.card img{width:96px;height:96px}
+.card .nm{font-size:14px;margin-top:2px}
+.card .wp{font-size:19px;color:var(--dim);min-height:2.3em;display:flex;align-items:center}
+.stats{font-size:18px;color:var(--dim);padding:8px 0 2px;border-top:2px solid #ffffff0d}
+.stats div{grid-template-columns:4.4em 1fr}
+.pips i{height:9px}
+.keys{font-size:16px;opacity:.85}
+body.touch .card .keys{display:none}
+.chip{margin-top:2px;font-size:18px;padding:4px 12px;border:2px solid #ffffff14;background:#0004;width:100%}
+.card.on{transform:translateY(-6px);background:linear-gradient(color-mix(in srgb,var(--c) 16%,#251b32),#1a1224 70%)}
+.card.on .chip{border-color:transparent}
+.card.addc{background:transparent;box-shadow:none;border:3px dashed #3d2e4f;gap:6px}
+.card.addc:hover{border-color:var(--gold)}
+.card.addc .wp{min-height:0;justify-content:center;text-align:center}
+.cupick{margin:14px 0 0}
+.cuch{background:transparent;border-color:#33263f;font-size:17px}
+/* ---------- the way in ---------- */
+.go{display:grid;justify-items:center;gap:14px;margin:30px auto 6px;max-width:760px;text-align:center}
+.go-main{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#startBtn{font-size:clamp(15px,1.7vw,19px);padding:20px 44px;min-height:66px;border-radius:10px;letter-spacing:1px;box-shadow:0 6px 0 #8e1428,0 0 0 3px #00000040,0 10px 34px #ff3e5540}
+#startBtn:hover{filter:brightness(1.08)}
+#contBtn{font-size:clamp(13px,1.4vw,16px);padding:18px 28px;min-height:66px;border-radius:10px}
+.go .sub{margin:-4px 0 4px;font-size:18px;color:var(--dim)}
+body.touch .go .sub{display:none}
+.go-more,.go-set{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.go-more .big,.go-set .big{background:transparent;border:2px solid #3d2e4f;box-shadow:none;font-size:11px;padding:12px 16px;min-height:46px;color:var(--ink)}
+.go-more .big:hover,.go-set .big:hover{border-color:var(--gold);color:var(--gold)}
+.go-more .big:active,.go-set .big:active{transform:translateY(1px)}
+.go-set .big{color:var(--dim);border-style:dotted}
+/* ---------- online and help ---------- */
+.online{margin:34px 0 0;background:#160f1e;border:2px solid #2f2340;border-radius:12px;padding:16px 18px}
+.online h2{font-size:13px;margin:0 0 8px}
+.orow .big{font-size:11px}
+.help{margin-top:12px;background:#160f1e;border:2px solid #2f2340;border-radius:12px;padding:6px 18px}
+.help[open]{padding-bottom:14px}
+.help summary{list-style:none;justify-content:space-between;font-size:22px;min-height:48px}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"+";font:400 14px "Press Start 2P",monospace;color:var(--dim)}
+.help[open] summary::after{content:"−";color:var(--gold)}
+.help summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:4px}
+.online+.help{margin-top:34px}
+/* ---------- in play: give the screen the room ---------- */
+body.playing .top,body.playing .cab{max-width:1500px}
+body.playing .top{padding:10px 16px 8px}
+body.playing .meta button{min-height:40px;padding:4px 12px}
+@media(min-width:1000px) and (min-aspect-ratio:5/4){
+ body.playing .arena{grid-template-columns:minmax(0,1fr) 260px;justify-content:center}
+ body.playing .arena .screen{width:min(100%,calc((100svh - 110px)*4/3));justify-self:end}
+ body.playing .hud{border-color:#231a2f}
+ body.playing.v3 .arena{grid-template-rows:auto 1fr}
+ body.playing.v3 #mini{align-self:start}
+}
+/* upright tablets and narrow windows while playing: no side panel, so the screen takes the full width
+   (the full-screen rule above assumes a side panel and would leave the game a small box) */
+@media(min-width:601px) and (max-aspect-ratio:5/4){
+ body.playing.touch .screen,:root:fullscreen body.playing .arena .screen{width:min(100%,calc((100svh - 340px)*4/3))}
+}
+/* the + card: a full-width strip under the heroes */
+@media(min-width:761px){
+ #cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .card.addc{grid-column:1/-1;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:4px 14px;padding:12px;box-shadow:none}
+ .card.addc .plus{grid-row:1/3;font-size:26px}
+ .card.addc .nm{font-size:12px;align-self:end}.card.addc .wp{font-size:18px;align-self:start;justify-content:flex-start}
+}
+/* phones held sideways on the title screen: stack the buttons above the logo */
+@media(max-height:560px) and (orientation:landscape){
+ body:not(.playing) .top{grid-template-columns:1fr}
+ body:not(.playing) .top .meta{grid-column:1;grid-row:1;justify-self:end}
+ body:not(.playing) .top h1{grid-column:1;grid-row:2;justify-self:center;margin:6px 0 0;font-size:clamp(28px,6.5vw,52px)}
+}
+/* ---------- phones ---------- */
+@media(max-width:760px){
+ body:not(.playing) .top{grid-template-columns:1fr;padding:10px 12px 0}
+ body:not(.playing) .top .meta{grid-column:1;grid-row:1;width:auto}
+ body:not(.playing) .top h1{grid-column:1;grid-row:2;justify-self:center;margin:18px 0 0;font-size:clamp(26px,9.4vw,52px)}
+ .intro{margin:8px auto 18px}
+ .card{padding:12px 8px 10px}
+ .card img{width:72px;height:72px}
+ .card .wp{font-size:17px}
+ #startBtn{width:100%;max-width:420px}
+ .go{margin-top:24px}
+ .go-main{width:100%}
+}
+@media(max-width:600px){
+ .cupick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cupick .cuch{width:100%;font-size:15px;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:not(.playing) .top .meta{justify-content:flex-end}
+ body:not(.playing) .top h1{text-shadow:.06em .06em 0 var(--acc),.12em .12em 0 #000}
+ .go-more .big,.go-set .big{flex:1 1 40%;font-size:10px;padding:12px 8px}
+ .help summary{font-size:20px}
+}
+/* phones in split screen: each view draws its own name label at the top, so the score panels sit just below it */
+@media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:600px){
+ body.touch.playing.split .hud{top:calc(max(4px,env(safe-area-inset-top)) + 26px)}
+}
+@media(prefers-reduced-motion:reduce){body:not(.playing) .top h1::before{animation:none}}
 </style></head><body>
 <header class="top">
  <h1>Dark<span>Barrow</span></h1>
@@ -269,10 +397,17 @@ body.playing #iosTip:not(.show){display:none}
 </header>
 <main class="cab">
  <section class="sel" id="sel">
-  <p class="lede">Choose one to four heroes and descend. Tap a hero once to play them yourself, twice to have the computer play them as your companion, and a third time to remove them. Health drains every second, so eat what you find, smash the monster generators, and grab keys for the locked doors. Each hero has their own keys on one keyboard, or plug in up to four gamepads. On a computer you can also use the mouse: hold the left button to walk toward the pointer, the right button (or Shift and click) to attack toward it, and the middle button for a potion.</p>
+  <div class="intro"><p class="tag">A dungeon crawl for one to four heroes</p>
+  <p class="lede">Pick your heroes, then go down. Eat to stay alive, smash the monster generators and find the keys to the locked doors.</p></div>
+  <p class="hint">Tap or press a hero's key to play them. Tap again for a computer companion, once more to remove them.</p>
   <div class="cards" id="cards"></div>
    <div class="cupick" id="cuPick"></div>
-  <div class="go"><button id="startBtn" class="big" type="button">Enter the crypt</button><button id="contBtn" class="big alt" type="button" hidden>Continue</button><button id="cpuBtn" class="big alt" type="button">Add computer helpers</button><button id="hcBtn" class="big alt" type="button">Hero Creator</button><button id="armBtn" class="big alt" type="button">Armoury</button><button id="diffBtn" class="big alt" type="button" title="Easy, Normal or Hard. Online, the host's setting is used.">Difficulty: Normal</button><button id="splitBtn" class="big alt" type="button" title="Two or more heroes played on this device each get their own part of the screen.">Split screen: Auto</button><span class="sub" id="startSub">or press Enter · gamepad Start</span></div>
+  <div class="go">
+   <div class="go-main"><button id="startBtn" class="big" type="button">Enter the crypt</button><button id="contBtn" class="big alt" type="button" hidden>Continue</button></div>
+   <p class="sub" id="startSub">or press Enter, or Start on a gamepad</p>
+   <div class="go-more"><button id="hcBtn" class="big alt" type="button">Hero Creator</button><button id="armBtn" class="big alt" type="button">Armoury</button><button id="cpuBtn" class="big alt" type="button">Add computer helpers</button></div>
+   <div class="go-set"><button id="diffBtn" class="big alt" type="button" title="Easy, Normal or Hard. Online, the host's setting is used.">Difficulty: Normal</button><button id="splitBtn" class="big alt" type="button" title="Two or more heroes played on this device each get their own part of the screen.">Split screen: Auto</button></div>
+  </div>
   <section class="online" id="online">
    <h2>Play online</h2>
    <p class="ostat" id="onStat">Connecting…</p>
@@ -319,6 +454,7 @@ body.playing #iosTip:not(.show){display:none}
  <details class="help">
   <summary>How to play</summary>
   <ul>
+   <li><b>Getting started</b>: Choose one to four heroes and descend. Tap a hero once to play them yourself, twice to have the computer play them as your companion, and a third time to remove them. Health drains every second, so eat what you find, smash the monster generators, and grab keys for the locked doors. Each hero has their own keys on one keyboard, or plug in up to four gamepads. On a computer you can also use the mouse: hold the left button to walk toward the pointer, the right button (or Shift and click) to attack toward it, and the middle button for a potion.</li>
    <li><b>Barbarian</b> swings a double-bladed axe that cleaves everything in front of him. <b>Shieldmaiden</b> slashes fast with her sword behind a sturdy shield. Both fight hand to hand and strike back automatically when monsters close in.</li>
    <li><b>Wizard</b> casts spells that burn through two monsters. <b>Wood Elf</b> looses arrows faster than anyone.</li>
    <li><b>Hold attack</b> to stand your ground and fight in the direction you aim.</li>
@@ -2059,7 +2195,7 @@ function refreshCards(){const cl=NET.role==='client',mineS=cl?NET.own.indexOf(NE
  [...cardsEl.children].slice(0,4).forEach((c,i)=>{const p=players[i],o=NET.own[i],mine=cl&&(NET.want>=0?NET.want===i:(mineS>=0&&players[mineS].cls===i)),busy=players.some(q=>q.cls===i&&((q.joined&&!q.ai)||!!NET.own[q.i]));
  c.classList.toggle('on',p.joined||mine);c.classList.toggle('taken',cl&&!mine&&busy&&!anyFree);
  c.querySelector('.chip').textContent=cl?(mine?(mineS===i?'You':'You · new colours'):(busy?(anyFree&&mineS<0?'Taken · tap to play in new colours':'Taken'):(p.ai?'Computer · tap to take over':'Tap to play'))):
-  (o?'Online player'+(p.cls!==i?' · '+HEROES[p.cls].name+' in new colours':''):(p.joined?(p.ai?'Computer':(touchSlot===i?'You · touch':'You')):`Press ${HEROES[i].fk} or tap`));
+  (o?'Online player'+(p.cls!==i?' · '+HEROES[p.cls].name+' in new colours':''):(p.joined?(p.ai?'Computer':(touchSlot===i?'You · touch':'You')):(document.body.classList.contains('touch')?'Tap to play':`Press ${HEROES[i].fk} or tap`)));
  c.classList.toggle('cpu',p.joined&&p.ai&&!o)});
  const anyCpu=players.some(p=>p.joined&&p.ai);$('cpuBtn').textContent=anyCpu?'Remove computer helpers':'Add computer helpers';$('cpuBtn').hidden=NET.role==='client'}
 function cardClick(i){if(NET.role==='client'){netWant(i);return}if(NET.own[i])return;const p=players[i];

@@ -1870,7 +1870,7 @@ function rotGrid(src,N,SZ,d,shadeF){const c=document.createElement('canvas');c.w
 const BLOOK={
  ogre:{wide:1.4,skin:'#a8a060',top:'#6a4a2a',arm:'skin',legs:'#5a3a1a',boots:'#3a2410',belt:'#4a3018',hair:'#a8a060',acc:'none',eyes:'#ffe040',club:'#7a5a3a'},
  troll:{wide:1.35,skin:'#5a8a4a',top:'#6a5030',arm:'skin',legs:'#5a8a4a',boots:'#3a5a2a',belt:'#4a3a20',hair:'#3a5a2a',acc:'none',eyes:'#ff4a2a'},
- werewolf:{wide:1.15,skin:'#7a7a8a',top:'#6a6a7a',arm:'#6a6a7a',legs:'#5a5a6a',boots:'#3a3a46',hair:'#6a6a7a',acc:'none',eyes:'#ffe040'},
+ werewolf:{wide:1.15,skin:'#9a7452',top:'#6a4e36',arm:'#6a4e36',legs:'#563e2c',boots:'#2e2218',hair:'#3e2c20',acc:'none',eyes:'#ffe040'},
  minotaur:{wide:1.3,skin:'#8a4e22',top:'#8a4e22',arm:'skin',legs:'#4a2a14',boots:'#1a1008',belt:'#c89a20',hair:'#5a3010',acc:'none',eyes:'#ff3030'},
  lich:{robe:1,skin:'#e8e2d0',top:'#4a2a7a',arm:'#4a2a7a',boots:'#2a1040',belt:'#c89a20',hair:'#3a1a5a',acc:'cowl',skull:1,eyes:'#7ef0ff',staff:'#5a3a2a',orb:'#c080ff'},
  cyclops:{wide:1.4,skin:'#9a9aba',top:'#7a5a3a',arm:'skin',legs:'#9a9aba',boots:'#4a4a5a',belt:'#5a3a1a',hair:'#9a9aba',acc:'none',noEyes:1,club:'#6a4a2a'},
@@ -1898,7 +1898,7 @@ function bossModel(k,f,P){const hz=14.6;
   if(k==='werewolf')Q.foot='paws',Q.legs=o.legs;if(k==='troll')Q.foot='bare';if(k==='ogre'||k==='cyclops')Q.foot='bare',Q.loin=o.top,Q.top=sk,Q.bare=1;
   if(k==='minotaur'||k==='troll'||k==='frostgiant')Q.bare=1,Q.loin=o.top;
   if(k==='fiend'||k==='colossus'||k==='cyclops'||k==='deathknight')Q.noFace=1;if(k==='deathknight')Q.noEars=1,Q.am='plate',Q.metal='#4a4a5a';
-  if(k==='werewolf'||k==='minotaur'||k==='fiend')Q.noEars=1;if(k==='ogre'||k==='troll')Q.jaw=1;
+  if(k==='werewolf'||k==='minotaur'||k==='fiend')Q.noEars=1;if(k==='werewolf')Q.noFace=1;if(k==='ogre'||k==='troll')Q.jaw=1;
   if(k==='frostgiant')Q.face='longbeard',Q.hairC='#e8f0ff';
   const M=figV2(Q,0,-1),{E,C}=mkModel(M),F=(a,b,r0,r1,c,em)=>M.push(partF(a,b,r0,r1,c,em)),S=(pts,th,c,em)=>M.push(partS(pts,th,c,em));
   // arms: shoulder, upper arm, elbow, forearm and hand on tapered rods; claws for the beasts
@@ -1928,12 +1928,23 @@ function bossModel(k,f,P){const hz=14.6;
     q=[a[0]*rs+b[0]*P.r+c[0]*P.s,a[1]*rs+b[1]*P.r+c[1]*P.s,a[2]*rs+b[2]*P.r+c[2]*P.s];F(pv,q,.55-t*.2,.5-t*.2,i%3?o0.whip:'#ffe080',1);pv=q}}
   if(P.rock){const h=Rh.h;E(h[0],h[1]+.6,h[2]+1.4,2.3,2.3,2.1,'#8a8a8a');E(h[0]+.6,h[1]+1.2,h[2]+2.2,1,.8,.7,'#b0b0b0')}
   // faces and heads, on the new head (centre about (0,.15,14.65), face front about y 2.6, eyes at z 14.5)
+  const tube=(pts,rad,colf)=>{for(let i=0;i<pts.length-1;i++){F(pts[i],pts[i+1],rad(i),rad(i+1),colf(i));if(i>0)E(pts[i][0],pts[i][1],pts[i][2],rad(i),rad(i),rad(i),colf(i))}};
   const hz=14.4,HK=Q.headScale,HD=fn=>{const j=M.length;fn();xfFrom(M,j,headScaleF(HK),[HK,HK,HK])};
   if(k==='ogre'){HD(()=>{for(const s of [-1,1]){F([s*1,2.45,12.8],[s*1.25,2.85,14.1],.4,.1,'#f4f0e0');S([[s*2.3,.3,15],[s*2.3,-.3,13.8],[s*3.4,-.2,14.9]],.4,sk)}});E(0,2.4,8.2,3.4,1.5,2.6,shade(sk,1.05))}
   if(k==='troll')HD(()=>{F([0,2.5,14.3],[0,3.9,13.6],.75,.35,sk);E(0,-.3,16.9,1.9,1.8,.9,'#3a5a2a');for(const s of [-1,1]){F([s*.8,2.5,12.6],[s*.95,2.8,13.7],.3,.06,'#f4f0e0');F([s*2.3,0,14.6],[s*3.8,-.6,15.6],.5,.08,sk)}});
-  if(k==='werewolf'){HD(()=>{F([0,1.6,14.2],[0,4.8,13.8],1.35,.8,sk);E(0,5,14,.48,.36,.36,'#1a1a1a');F([0,1.6,13.2],[0,4.2,13.1],.95,.5,shade(sk,.85));
-   for(const s of [-1,1]){F([s*.5,4,13.6],[s*.5,4.05,13],.16,.04,'#ffffff');F([s*1.3,0,16.3],[s*1.9,.2,18.6],.65,.08,o.hair)}});
-   for(const z of [12.4,11.6])E(0,1.6,z,2.2,1,.6,o.hair);F([0,-2.4,6.2],[0,-5.6-P.st*.8,4.6+Math.abs(P.st)*.6],1.1,.45,o.hair)}
+  if(k==='werewolf'){const fur=o.top,dk=o.hair,mz='#a89880';
+   // a wolf's head: furred skull, a tapering muzzle with a black nose, a lower jaw that drops to snarl, fangs, burning eyes under a heavy brow, tall pointed ears and a ruff
+   HD(()=>{E(0,.1,14.75,2.75,2.85,2.8,fur);for(let i=0;i<5;i++){const x=(i-2)*.7;F([x,-1.4,16],[x*1.3,-2.6,13.2-(i%2)*.5],.75,.06,i%2?fur:dk)}F([0,1.5,14.3],[0,4.6,13.7],1.25,.55,mz);E(0,4.75,13.85,.5,.38,.38,'#141010');E(0,2.6,14.9,1.1,1.2,.45,fur);
+    const jw=.3+P.s*.8+P.r*.3;F([0,1.4,13.2],[0,4,13.1-jw],.85,.42,shade(mz,.85));E(0,2.8,13.4-jw*.4,.7,1.1,.35,'#5a0a10');
+    for(const sd of [-1,1]){E(sd*.95,2.15,15.2,.5,.3,.36,'#14101a');E(sd*.95,2.3,15.2,.4,.22,.28,'#ffe040',1);F([sd*.4,2,15.75],[sd*1.6,2.1,15.55],.42,.3,dk);
+     F([sd*.45,3.9,13.6],[sd*.45,4,12.9],.17,.04,'#ffffff');F([sd*.4,3.6,13.1-jw],[sd*.4,3.65,13.7-jw],.14,.04,'#ffffff');
+     F([sd*1.5,-.1,16.2],[sd*2.1,-.4,19.2],.95,.08,dk);F([sd*1.5,.35,16.4],[sd*2,.1,18.4],.5,.05,'#7a5a50');
+     for(let i=0;i<4;i++){const z=13.2+i*.7;F([sd*1.9,.6,z],[sd*3.3,-.2,z-.8],.6,.06,i%2?fur:dk)}}});
+   // shaggy fur: a ruff over the chest and shoulders, tufts down the back and arms, a bushy tail
+   for(let i=0;i<9;i++){const a=(i/8-.5)*2.6,c=[Math.sin(a)*3.2,Math.cos(a)*1.4+.4,11.8];F(c,[c[0]*1.25,c[1]+.6,9.6-(i%2)*.8],1,.06,i%2?fur:dk)}
+   for(let i=0;i<6;i++){const y=-1.4,z=12.2-i*1.1;for(const sd of [-1,1])F([sd*.9,y,z],[sd*1.5,y-1.6,z-.6],.7,.05,i%2?dk:fur)}
+   for(const sd of [-1,1])for(let i=0;i<3;i++){const z=10.6-i*1.2;F([sd*4.6,-.6,z],[sd*5.6,-1.4,z-.9],.55,.05,dk)}
+   const tp=[[0,-2.2,6.4],[0,-4.4-P.st*.6,5.6+Math.abs(P.st)*.4],[Math.sin(P.ph)*.8,-6.2-P.st*.8,5.2+Math.abs(P.st)*.6],[Math.sin(P.ph)*1.2,-7.6-P.st*.8,4]];tube(tp,i=>[1.2,1.5,1.3,.5][i],i=>i%2?fur:dk)}
   if(k==='minotaur')HD(()=>{for(const s of [-1,1]){F([s*2,.1,15.9],[s*4.6,1,16.9],.85,.6,'#f4f0e0');F([s*4.6,1,16.9],[s*5.1,1.6,18.9],.6,.08,'#f4f0e0');S([[s*2.3,.3,15.2],[s*2.3,-.2,14.2],[s*3.6,0,14.6]],.4,sk)}
    F([0,1.8,13.9],[0,3.4,13.5],1.5,1.25,'#b07a4a');for(const s of [-1,1])E(s*.55,3.55,13.6,.25,.15,.25,'#1a1008');F([-.4,3.45,12.9],[.4,3.45,12.9],.2,.2,gold)});
   if(k==='lich')HD(()=>{E(0,-.3,17.95,2.25,2.15,.3,gold);for(let i=0;i<7;i++){const a=i/7*Math.PI*2-Math.PI/2+.45;F([Math.cos(a)*2.1,Math.sin(a)*2-.3,18.1],[Math.cos(a)*2.2,Math.sin(a)*2.1-.3,19.3],.38,.08,gold)}E(0,1.8,18.2,.35,.2,.35,'#c080ff',1)});

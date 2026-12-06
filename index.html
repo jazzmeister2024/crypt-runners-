@@ -4057,6 +4057,9 @@ function g3build(){const gl=V3.gl,v=[],W=MW*T,H=MH*T,ex=.5/(RS*W),ey=.5/(RS*H),W
     const X=x*T,Z=y*T,ax=dy!==0,c0=ax?X+8:Z+8,face=dy>0?Z+T:dy<0?Z:dx>0?X+T:X,o=dy+dx;cx=X+8;cz=Z+8;fadeT=true;
     const pier=(w,dep,y0,y1,sd)=>{const b0=o>0?face:face-dep,b1=o>0?face+dep:face;SB(ax,c0-w,c0+w,y0,y1,b0,b1,sd)};
     const sd=o>0?'sewt':'newt';pier(3.6,4.4,0,3,sd);pier(2.7,3.2,3,WL-6,sd);pier(2.3,2.2,WL-6,WL,sd);fadeT=false;break}}}
+ // the solid rock all round the dungeon, level with the wall tops, so looking out past the edge of the map shows stone, not a void
+ {fadeT=false;const W2=MW*T,H2=MH*T,E2=320,WL=G3.WALL,rock=(x0,z0,x1,z1)=>{cx=(x0+x1)/2;cz=(z0+z1)/2;const P=[[x0,WL,z0],[x1,WL,z0],[x1,WL,z1],[x0,WL,z1]];QM(P,flatUV(P),null,.9,2)};
+  rock(-E2,-E2,W2+E2,0);rock(-E2,H2,W2+E2,H2+E2);rock(-E2,0,0,H2);rock(W2,0,W2+E2,H2)}
  // close in, the dungeon has a roof: a stone ceiling over every open tile (shown only while the camera is under it), with heavy
  // timber beams across the rooms in the built places (crypts, lairs, temples, the drowned vaults)
  {const CE=G3.CEIL,beams=['crypt','lair','temple','drowned'].includes(STY&&STY.k||'crypt');fadeT=false;
@@ -4417,9 +4420,9 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   V3.lpMin=-Math.PI/4-a0;const va=Math.max(-Math.PI/4,p2+k0),vc=Math.cos(va),vsn=Math.sin(va);look=[eye[0]+fw[0]*60*vc,eye[1]-60*vsn,eye[2]+fw[1]*60*vc];pe=Math.max(.12,va)}
  V3.eye=eye;V3.dsh=((Math.round(V3.yaw/(Math.PI/4))%8)+8)%8;
  // the patch of ground the camera sees (its corners, turned with the camera), with room for tall things just off screen
- let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;if(lpOn){const F=Math.min(300,C.far*Q.far);x0=z0=-F;x1=z1=F}else{const u=[Math.cos(p),-Math.sin(p)],f=[-Math.sin(p),-Math.cos(p)];
+ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;if(lpOn){const F=Math.min(300,C.far*Q.far*(asp<1?Math.min(3.2,1.35/asp):1));x0=z0=-F;x1=z1=F}else{const u=[Math.cos(p),-Math.sin(p)],f=[-Math.sin(p),-Math.cos(p)];
   for(const sx of [-1,1])for(const sy2 of [-1,1]){const lx=sx*th,ly=f[0]+u[0]*sy2*tv,lz=f[1]+u[1]*sy2*tv;let t=ly<-.02?-eye[1]/ly:1e9,X=t*lx,Z=dcp+t*lz;
-   const dist=Math.hypot(X,Z),far=C.far*Q.far;if(dist>far){const k=far/dist;X*=k;Z*=k}const wx=X*cy-Z*sy,wz=X*sy+Z*cy;x0=Math.min(x0,wx);x1=Math.max(x1,wx);z0=Math.min(z0,wz);z1=Math.max(z1,wz)}}
+   const dist=Math.hypot(X,Z),far=C.far*Q.far*(asp<1?Math.min(3.2,1.35/asp):1);if(dist>far){const k=far/dist;X*=k;Z*=k}const wx=X*cy-Z*sy,wz=X*sy+Z*cy;x0=Math.min(x0,wx);x1=Math.max(x1,wx);z0=Math.min(z0,wz);z1=Math.max(z1,wz)}}
  const rx0=Math.floor(tx+x0-44),rz0=Math.floor(tz+z0-44),RW=Math.ceil(x1-x0+88),RH=Math.ceil(z1-z0+88);
  if(RW>V3.cw||RH>V3.ch||V3.ds!==Q.ds){V3.cw=Math.max(V3.cw,RW+32);V3.ch=Math.max(V3.ch,RH+32);V3.ds=Q.ds;dyc.width=V3.cw*Q.ds;dyc.height=V3.ch*Q.ds;if(lmc.width!==V3.cw||lmc.height!==V3.ch){lmc.width=tnc.width=V3.cw;lmc.height=tnc.height=V3.ch;V3.lr=null}}
  if(V3.dirty||V3.tv!==tiles){V3.dirty=false;V3.tv=tiles;g3up(V3.tMap,mc,V3.gl2);g3build()}

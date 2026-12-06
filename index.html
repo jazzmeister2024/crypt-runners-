@@ -2556,6 +2556,14 @@ let mouseOn=false;
    if(dt<260&&Math.hypot(mx,my)<14){if(tapLock(touchSlot,e.clientX,e.clientY))tapT=0;else if(performance.now()-tapT<350){tapT=0;toggleLock(touchSlot)}else tapT=performance.now()}
    else if(dt<350&&Math.abs(mx)>45&&Math.abs(mx)>Math.abs(my)*1.5)lockSwipe(touchSlot,Math.sign(mx))}
   if(!T.delete(e.pointerId))return;if(T.size<2&&pd0){pd0=0;store.set(zKey(),V3.z.toFixed(2))}})}
+{let t2=null,tap2=0;
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||state!=='play'||(SV?(splitV3(touchSlot)||V3).on:V3.on))return;t2={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}});
+ cv.addEventListener('pointerup',e=>{if(!t2||e.pointerId!==t2.id)return;const q=t2;t2=null;if(performance.now()-q.t>300||Math.hypot(e.clientX-q.x,e.clientY-q.y)>14)return;
+  if(tapLock2(e.clientX,e.clientY)){tap2=0;return}if(performance.now()-tap2<350){tap2=0;toggleLock(touchSlot)}else tap2=performance.now()})}
+function tapLock2(cx,cy){if(SV||VS.on||!mons)return false;const r=cv.getBoundingClientRect();if(!r.width)return false;const fx=(cx-r.left)/r.width*VW+cam.x,fy=(cy-r.top)/r.height*VH+cam.y;
+ const fol=touchSlot>=0&&players[touchSlot]&&players[touchSlot].alive?players[touchSlot]:players.find(p=>p.alive&&!p.ai&&!NET.own[p.i]);if(!fol)return false;let best=null;
+ for(const m of mons){if(m.dead)continue;const rr=m.t==='boss'?(m.r||12)+6:13,d=Math.min(Math.hypot(m.x-fx,m.y-fy),Math.hypot(m.x-fx,m.y-8-fy));if(d<rr&&(!best||d<best.d))best={m,d}}
+ if(!best)return false;if(V3.lock===best.m.id){V3.lock=null;tone(300,.05,'square',.03,200);return true}V3.lock=best.m.id;V3.lockP=fol.i;V3.lkF=1;tone(900,.05,'square',.04,1300);return true}
 cv.addEventListener('mouseup',e=>{if(e.button===3||e.button===4)e.preventDefault()});
 function mouseSync(e){mouse.x=e.clientX;mouse.y=e.clientY;const b=e.buttons|0;if(!b)mouseOn=false;if(!mouseOn){mouse.move=mouse.fire=mouse.magic=mouse.dg=false;return}
  mouse.move=!!(b&1)&&!e.shiftKey;mouse.fire=!!(b&2)||(!!(b&1)&&e.shiftKey);mouse.magic=!!(b&4);mouse.dg=!!(b&24)}
@@ -3797,9 +3805,9 @@ const G3={WH:18,BH:16,DH:34,CEIL:50,WALL:24,PIT:-22,EXH:-14,GH3:36,GY3:30};
 /* quality steps, chosen automatically from how fast frames are drawn: resolution, ground-layer detail, how often the
    lighting is redrawn, how far you see, and how much sprite tracing happens per frame. Phones start one step down. */
 const G3Q=[{res:.8,dpr:1,ds:1,le:2,far:.7,bud:2,pts:180},{res:1,dpr:1,ds:1,le:2,far:.85,bud:3,pts:400},{res:1,dpr:1.5,ds:2,le:1,far:1,bud:5,pts:1e4},{res:1,dpr:3,ds:2,le:1,far:1,bud:6,pts:1e4}];
-V3.q=matchMedia('(pointer:coarse)').matches?1:3;V3.fc=0;
+V3.q=matchMedia('(pointer:coarse)').matches?(Math.min(screen.width,screen.height)>=700?2:1):3;V3.fc=0;
 function g3quality(){const now=performance.now();if(V3.lt&&now-V3.lt<250){const dt=now-V3.lt;V3.ema=V3.ema?V3.ema*.94+dt*.06:dt;
-  if(now-(V3.qT||0)>2500){V3.qT=now;if(V3.ema>26&&V3.q>0){V3.q--;V3.qUp=now+9000}else if(V3.ema<15.5&&V3.q<3&&now>(V3.qUp||0))V3.q++}}V3.lt=now;return G3Q[V3.q]}
+  if(now-(V3.qT||0)>2500){V3.qT=now;if(V3.ema>26&&V3.q>0){V3.q--;V3.qUp=now+9000}else if(V3.ema<18.5&&V3.q<3&&now>(V3.qUp||0))V3.q++}}V3.lt=now;return G3Q[V3.q]}
 V3.cm='follow';const zKey=()=>'crypt-3dz2-'+V3.cm;V3.z=clamp(+store.get(zKey(),'.45')||.5,0,1);V3.yaw=0;V3.yawT=0;V3.cw=0;V3.ch=0;
 function g3cam(){const z=V3.z,tall=clamp(1-VW/VH,0,.5);return{pitch:(17+40*z+tall*24)*Math.PI/180,fov:2*Math.atan(Math.tan((56-10*z)*Math.PI/360)*(1-tall*.7)),zoom:.46+.78*z,aheadF:.485-.335*z,far:240+140*z}}
 const glc=document.createElement('canvas');glc.width=VW*RS;glc.height=VH*RS;glc.id='gl3';glc.style.visibility='hidden';cv.parentNode.insertBefore(glc,cv);

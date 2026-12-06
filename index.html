@@ -514,7 +514,7 @@ body.playing.split.lanes:not(.touch) .arena .screen{grid-column:1;justify-self:c
    <label for="voiceSel">Narrator voice</label>
    <div class="vrow"><select id="voiceSel"></select><button id="vTest" class="big alt" type="button">Test</button></div>
   </div>
-  <p class="note">The arcade narrator is built into the game, encoded like 1980s arcade speech chips, so it plays anywhere the sound effects do. You can switch to one of your device's own voices instead; some browsers don't allow those inside this page.</p>
+  <p class="note">The narrator uses the clearest voice your device has, a deep steady one where there is one. You can pick a different device voice, or the gritty Arcade narrator, which is built into the game and sounds like a 1980s arcade speech chip (it is also used on devices without voices of their own).</p>
  </details>
  <details class="help">
   <summary>How to play</summary>
@@ -1541,22 +1541,24 @@ SFX.mdie_sorc=()=>{tone(1300,.2,'sine',.035,200);vocal(160,.25,'aw',.07,.5,{form
 SFX.mdie_death=()=>{vocal(62,.8,'oh',.12,.6,{formant:.8,rough:.15,breath:.6});tone(220,.8,'sine',.04,55)};
 SFX.bhurt=()=>{vocal(70+Math.random()*30,.22,'aw',.1,.75,{formant:.8,rough:.15})};
 SFX.bdie=()=>{vocal(58,1.5,'ah',.2,.45,{formant:.75,rough:.22,vib:11,breath:.6});nz(1.2,.2,700,80,'lowpass')};
-let voice=null,voices=[],voiceMode=store.get('crypt-voice','__arcade');
-const VPREF=['Aaron','Evan','Nathan','Tom','Arthur','Daniel','Microsoft Guy','Microsoft Christopher','Microsoft David','Google UK English Male','Google US English','Alex','Reed'];
+/* narrator: by default the clearest voice this device has (a deep, steady male voice where there is one), with the built-in
+   arcade speech-chip voice kept as a choice and used when the device has no voices of its own */
+let voice=null,voices=[],voiceMode=store.get('crypt-voice','__auto');if(store.get('crypt-voice2','')!=='1'){if(voiceMode==='__arcade')voiceMode='__auto';store.set('crypt-voice2','1')}
+const VPREF=[/(Guy|Ryan|Christopher|Eric|Roger|Steffan|Thomas|Andrew|Brian|Davis).*(Natural|Online)/,/Google UK English Male/,/Daniel/,/Arthur/,/Microsoft (Guy|Ryan|George|David|Mark)/,/Aaron|Evan|Nathan|Tom\b|Reed|Alex/,/(Natural|Online)/,/Google (UK|US) English/];
 function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
  voice=voices.find(v=>v.name===voiceMode)||null;
- if(!voice)for(const n of VPREF){const v=voices.find(v=>v.name.includes(n));if(v){voice=v;break}}
+ if(!voice)for(const re of VPREF){const v=voices.find(v=>re.test(v.name));if(v){voice=v;break}}
  if(!voice)voice=voices.find(v=>/en-GB/i.test(v.lang))||voices[0]||null;fillVoiceList()}catch(e){}}
 if('speechSynthesis' in window){setTimeout(loadVoices,0);speechSynthesis.onvoiceschanged=loadVoices}
 const spoke={};
 function deviceVoice(t,prio){if(!('speechSynthesis' in window))return;
  try{if(prio<2&&speechSynthesis.pending)return;if(prio>=3)speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.82;u.pitch=.5;speechSynthesis.speak(u)}catch(e){}}
+  const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.9;u.pitch=.78;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;
- if(voiceMode==='__arcade'){const q=toSeq(t);if(q&&playSeq(q,prio))return;if(ttsSentence(t,prio))return;if(hybridSay(t,prio))return}
+ if(voiceMode==='__arcade'||(voiceMode==='__auto'&&!(voices.length&&'speechSynthesis' in window))){const q=toSeq(t);if(q&&playSeq(q,prio))return;if(ttsSentence(t,prio))return;if(hybridSay(t,prio))return}
  deviceVoice(t,prio)}
 function ttsSentence(t,prio){if(!ac)return false;const key='s:'+t;if(!(key in TTSBUF)){let b=null;try{const x=TTS.b64(t.replace(/[!,.?]/g,' '));if(x)b=decName(x)}catch(e){}TTSBUF[key]=b}return TTSBUF[key]?playSeq(['tts:'+key],prio):false}
-function sayName(n,prio,then){if(!('speechSynthesis' in window)){then&&then();return false}try{if(prio>=3)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(n);if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.9;u.pitch=.45;
+function sayName(n,prio,then){if(!('speechSynthesis' in window)){then&&then();return false}try{if(prio>=3)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(n);if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.92;u.pitch=.78;
  let done=false;const go=()=>{if(done)return;done=true;then&&then()};u.onend=go;u.onerror=go;setTimeout(go,700+n.length*140);speechSynthesis.speak(u);return true}catch(e){then&&then();return false}}
 function hybridSay(t,prio){let m;if(!ok())return false;
  for(const [re,id] of VPAT)if((m=re.exec(t))){const n=m[1],pc=phraseClip(id);if(!pc)return false;if(!('speechSynthesis' in window)){const c=CUFALL[n]&&VN[CUFALL[n]];return c?playSeq([c,pc],prio):false}
@@ -3385,8 +3387,8 @@ function edgeArrow(x,y,col,label){const mx=VW/2,my=VH/2,dx=x-mx,dy=y-my,k=Math.m
 
 function fillVoiceList(){const sel=$('voiceSel');if(!sel)return;sel.innerHTML='';
  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===voiceMode)o.selected=true;sel.append(o)};
- add('__arcade','Arcade narrator (built in)');for(const v of voices)add(v.name,'Device: '+v.name+' · '+v.lang)}
-$('voiceSel').addEventListener('change',e=>{voiceMode=e.target.value;store.set('crypt-voice',voiceMode);if(voiceMode!=='__arcade')voice=voices.find(v=>v.name===voiceMode)||voice});
+ add('__auto','Clear voice (best on this device)');add('__arcade','Arcade narrator (retro, gritty)');for(const v of voices)add(v.name,'Device: '+v.name+' · '+v.lang)}
+$('voiceSel').addEventListener('change',e=>{voiceMode=e.target.value;store.set('crypt-voice',voiceMode);if(voiceMode!=='__arcade'&&voiceMode!=='__auto')voice=voices.find(v=>v.name===voiceMode)||voice;if(voiceMode==='__auto')loadVoices()});
 $('vTest').addEventListener('click',()=>{unlockAudio();const t=['Wood Elf is starving!','Barbarian destroyed the food!',"Wizard is at death's door!",'Shieldmaiden needs resurrecting'][rnd(4)];delete spoke[t];speak(t,3)});
 $('musSel').value=musMode;$('musSel').addEventListener('change',e=>{musMode=e.target.value;store.set('crypt-music',musMode);unlockAudio();updateMusic()});
 fillVoiceList();

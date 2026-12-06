@@ -769,7 +769,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
   const G=itemModel('w_'+Q.gun),k=.82;for(const q of G){if(q[8]>=2){const p=JSON.parse(JSON.stringify(q));xfPart(p,v=>[.8+v[1]*k,HP[1]+2+v[0]*k,HP[2]+(v[2]-2)*k],[k,k,k]);M.push(p)}else E(.8+q[1]*k,HP[1]+2+q[0]*k,HP[2]+(q[2]-2)*k,q[4]*k,q[3]*k,q[5]*k,q[6],q[7])}}
  else if(posed){if(wp==='bow')bowPose2(M,E,F,S,Q,w,sw,limb,SH);else staffPose2(M,E,F,Q,sw,limb,SH)}
  if(Q.rock){for(const s of [-1,1])limb(SH(s),[s*2.4,.9,16.6],s,1.2)}
- else if(!swing&&wp!=='gun'&&!posed)for(const s of [-1,1]){if(s===-1&&Q.shield)continue;limb(SH(s),rest(s),s,.55)}
+ else if(wp!=='gun'&&!posed)for(const s of [-1,1]){if(s===-1&&Q.shield)continue;if(s===1&&swing)continue;limb(SH(s),rest(s),s,.55)}
  // things carried at rest
  if(!posed&&!Q.rock){const h=rest(1),l=rest(-1);
   if(wp==='staff'){F([h[0],h[1]+.4,.6],[h[0],h[1]+.4,20.3],.44,.38,Q.staff);F([h[0],h[1]+.4,20.1],[h[0],h[1]+.4,20.9],.55,.7,shade(Q.staff,.8));E(h[0],h[1]+.4,21.9,1.35,1.35,1.35,Q.orb,1);E(h[0]-.3,h[1]+.8,22.3,.5,.4,.5,'#ffffff',1)}

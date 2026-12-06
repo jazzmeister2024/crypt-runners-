@@ -450,6 +450,7 @@ body.playing.split.lanes:not(.touch) .arena .screen{grid-column:1;justify-self:c
 .slots .slot[aria-checked="true"]{border-color:#ffd23b;background:#21160c}.slots .slot[aria-checked="true"] b{color:#ffd23b}
 .slots .slot:hover,.slots .slot:focus-visible{border-color:#ffd23b;outline:none}
 .padnav{outline:3px solid #ffd23b!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,210,59,.28)!important}
+.meta button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 </style></head><body>
 <header class="top">
  <h1>Dark<span>Barrow</span></h1>
@@ -2766,7 +2767,7 @@ function startGame(from=1,save=null){startGame0(from,save);if(state==='play')app
 function startGame0(from=1,save=null){applyNames();applyCustoms();if(typeof from!=='number')from=1;if(state==='play'||NET.role==='client')return;unlockAudio();
  if(!players.some(p=>p.joined&&!p.ai)){let i=touchSlot>=0?touchSlot:players.findIndex(p=>!NET.own[p.i]);if(i<0)i=0;players[i].joined=true;players[i].ai=false;players[i].src=i;if(document.body.classList.contains('touch'))touchSlot=i}
  level=Math.max(0,from-1);gameOverPending=false;players.forEach(q=>q.rsp=0);exiting=null;descend=null;players.forEach(q=>{q.inExit=false;q.torch=0;q.wlight=0});for(const k in told)delete told[k];
- players.forEach((p,i)=>{const sh=save&&save.heroes[i];Object.assign(p,{alive:p.joined,hp:sh&&sh.hp>0?Math.min(2000,sh.hp):800,score:sh?sh.score|0:0,keys:sh?Math.min(9,sh.keys|0):0,potions:sh&&sh.potions!=null?Math.min(9,sh.potions|0):from>1?1:0,warn:0,cd:0,dt:0,flash:0,pm:true,swing:null,slow:0})});
+ players.forEach((p,i)=>{const sh=save&&save.heroes[i];Object.assign(p,{alive:p.joined,down:false,rv:0,fall:null,hp:sh&&sh.hp>0?Math.min(2000,sh.hp):800,score:sh?sh.score|0:0,keys:sh?Math.min(9,sh.keys|0):0,potions:sh&&sh.potions!=null?Math.min(9,sh.potions|0):from>1?1:0,warn:0,cd:0,dt:0,flash:0,pm:true,swing:null,slow:0})});
  state='play';paused=false;$('msg').hidden=true;document.body.classList.add('playing');nextLevel();hud();updateMusic();
  const names=players.filter(p=>p.joined).map(p=>pname(p));if(from>1)say('Welcome back, adventurers',3);else say('Welcome, '+names.join(' and '),3);
  document.querySelector('.screen').scrollIntoView({block:'nearest'})}
@@ -3215,10 +3216,13 @@ const dkc=document.createElement('canvas');dkc.width=VW*RS;dkc.height=VH*RS;cons
 const wideQ=matchMedia('(orientation:landscape) and (max-height:560px)');
 const tallQ=matchMedia('(orientation:portrait) and (max-width:600px)');
 function fitView(){let w=VW0,h=VH0;const ph=document.body.classList.contains('touch')&&document.body.classList.contains('playing'),ar=innerWidth/Math.max(1,innerHeight),sc=$('screen'),pl=document.body.classList.contains('playing');
- if(!ph&&pl&&sc){// a computer screen: use the whole width; the view widens (up to about 2.3:1) to fill it
-  const fs=!!document.fullscreenElement||document.documentElement.classList.contains('fillwin'),aw=(sc.parentElement&&sc.parentElement.clientWidth)||innerWidth,ah=Math.max(220,innerHeight-(fs?62:104));
-  w=Math.round(clamp(240*aw/ah,320,560)/2)*2;h=240;sc.style.aspectRatio=w+' / '+h;sc.style.width='min(100%, '+Math.floor(ah*w/h)+'px)'}
- else if(sc&&sc.style.width){sc.style.width='';sc.style.aspectRatio=''}
+ // a tablet on its side (iPad and the like): the touch controls sit under the view, so the view widens to fill the width that is left
+ const tab=ph&&pl&&sc&&!wideQ.matches&&!tallQ.matches&&ar>1.1;
+ if((!ph||tab)&&pl&&sc){// a computer screen: use the whole width; the view widens (up to about 2.3:1) to fill it
+  const fs=!!document.fullscreenElement||document.documentElement.classList.contains('fillwin'),aw=tab?innerWidth-24:(sc.parentElement&&sc.parentElement.clientWidth)||innerWidth,
+   bt=document.querySelector('.btns'),ah=tab?Math.max(220,innerHeight-(sc.getBoundingClientRect().top+scrollY)-((bt&&bt.offsetHeight)||104)-14):Math.max(220,innerHeight-(fs?62:104));
+  w=Math.round(clamp(240*aw/ah,320,560)/2)*2;h=240;sc.style.aspectRatio=w+' / '+h;sc.style.width=tab?Math.floor(Math.min(aw,ah*w/h))+'px':'min(100%, '+Math.floor(ah*w/h)+'px)';const ar2=sc.parentElement;if(ar2&&ar2.classList.contains('arena'))ar2.style.gridTemplateColumns=tab?'minmax(0,1fr)':''}
+ else if(sc&&sc.style.width){sc.style.width='';sc.style.aspectRatio='';if(sc.parentElement)sc.parentElement.style.gridTemplateColumns=''}
  if(ph&&wideQ.matches){h=240;w=Math.round(clamp(h*ar,320,528)/2)*2}
  else if(ph&&tallQ.matches){w=208;h=Math.round(clamp(w/ar,240,480)/2)*2}
  if(w===VW&&h===VH)return;VW=w;VH=h;cv.width=VW*RS;cv.height=VH*RS;ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;dkc.width=VW*RS;dkc.height=VH*RS;if(typeof V3!=='undefined')V3.dirty=true}
@@ -3513,8 +3517,12 @@ for(const t of MT)if(!SFX['mwarn_'+t]&&SFX['matk_'+t])SFX['mwarn_'+t]=SFX['matk_
 for(const k of Object.keys(SFX)){const f=SFX[k];SFX[k]=(...a)=>{f(...a);netEv('s',k)}}
 function encDark(){if(NET.dkVer!==tilesVer||!NET.dkStr){NET.dkVer=tilesVer;let o='';for(let i=0;i<MW*MH;i+=6){let v=0;for(let k=0;k<6;k++)if(dark[i+k])v|=1<<k;o+=B64[v]}NET.dkStr=o}return NET.dkStr}
 function encTiles(){let o='';for(let i=0;i<MW*MH;i+=3){const v=tiles[i]|(tiles[i+1]<<4)|(tiles[i+2]<<8);o+=B64[v>>6]+B64[v&63]}return o}
-function decTiles(str){tiles=new Uint8Array(MW*MH);for(let j=0,i=0;j+1<str.length;j+=2,i+=3){const v=(B64.indexOf(str[j])<<6)|B64.indexOf(str[j+1]);tiles[i]=v&15;tiles[i+1]=(v>>4)&15;tiles[i+2]=(v>>8)&15}
+function decTiles(str){const r=decTiles0(str);roomsFromTiles();return r}
+function decTiles0(str){tiles=new Uint8Array(MW*MH);for(let j=0,i=0;j+1<str.length;j+=2,i+=3){const v=(B64.indexOf(str[j])<<6)|B64.indexOf(str[j+1]);tiles[i]=v&15;tiles[i+1]=(v>>4)&15;tiles[i+2]=(v>>8)&15}
  exitIdx=tiles.indexOf(3);gmap=new Uint8Array(MW*MH)}
+/* players who join online get the map but not the room plan, so work one out from the map: open ground that is open all
+   round is room floor (ways between rooms are narrower). Used for arches and buttresses in 3D. */
+function roomsFromTiles(){roomOf=new Int16Array(MW*MH).fill(-1);const op=t=>tiles[t]!==1&&tiles[t]!==6;for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const t=x+y*MW;if(!op(t))continue;let ok=true;for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++)if(!op(t+dx+dy*MW)){ok=false;break}if(ok)roomOf[t]=0}}
 function buildSnap(){
  if(NET.mapVer!==tilesVer&&tiles){NET.mapVer=tilesVer;NET.mapStr=encTiles()}
  const P=players.map(p=>[p.joined?1:0,p.alive?1:0,Math.round(p.x),Math.round(p.y),dirOf(p.fx,p.fy),p.mv?1:0,Math.max(0,Math.ceil(p.hp)),p.score,p.keys,p.potions,p.flash>0?1:0,p.swing?Math.round(p.swing.t/p.swing.dur*20):-1,p.ai?1:0,p.cls,p.h.v||0,p.inExit?1:0,Math.ceil((p.torch||0)/60),Math.ceil((p.wlight||0)/60),p.digs||0,...['speed','ward','cloak','fury'].map(k=>Math.ceil(((p.pw||{})[k]||0)/60)),p.fall?p.fall.t:0,Math.round(p.rz||0),(p.weps||[]).map(w=>WKEYS.indexOf(w.k)+':'+w.ammo).join(' '),p.wi??-1,p.nick||'',frame-(p.shotT??-99)<16?frame-(p.shotT??-99):-1,p.dodge?p.dodge.t+(p.dodge.k==='step'?100:0):-1,p.down?1:0,Math.round((p.rv||0)/3)]);
@@ -4040,7 +4048,8 @@ function g3build(){const gl=V3.gl,v=[],W=MW*T,H=MH*T,ex=.5/(RS*W),ey=.5/(RS*H),W
   const D=doorsNow(),isDoor=t=>D.has(t),open=t=>tiles[t]===0||tiles[t]===2||isDoor(t);
   // openings: a run of 1-3 open tiles in a room's outer ring, walled at both ends, with the room on one side and a way on
   const done=new Set();
-  for(let t=0;t<MW*MH;t++){if(done.has(t)||!open(t)||!roomOf||roomOf[t]>=0)continue;const x=t%MW,y=(t/MW)|0;
+  if(!roomOf||roomOf.length!==MW*MH)roomsFromTiles();
+  for(let t=0;t<MW*MH;t++){if(done.has(t)||!open(t)||roomOf[t]>=0)continue;const x=t%MW,y=(t/MW)|0;
    for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){const n=(x+dx)+(y+dy)*MW;if(x+dx<0||y+dy<0||x+dx>=MW||y+dy>=MH||roomOf[n]<0||tiles[n]===1)continue;
     const ax=dy!==0,px=ax?1:0,py=ax?0:1;let x0=x,y0=y;while(open((x0-px)+(y0-py)*MW)&&roomOf[(x0-px)+(y0-py)*MW]<0&&roomOf[(x0-px+dx)+(y0-py+dy)*MW]>=0)x0-=px,y0-=py;
     const seg=[];let xx=x0,yy=y0;while(seg.length<4&&open(xx+yy*MW)&&roomOf[xx+yy*MW]<0&&roomOf[(xx+dx)+(yy+dy)*MW]>=0){seg.push(xx+yy*MW);xx+=px;yy+=py}
@@ -4317,6 +4326,12 @@ function blankMap(c){if(frame%6)return;const g=c.getContext('2d'),w=c.width,h=c.
  if(!DISC||DISC[exitIdx]){g.fillStyle='#ffd23b';g.fillRect(mx+((exitIdx%MW)*T+3)*sc,my+(((exitIdx/MW)|0)*T+3)*sc,Math.max(3,10*sc),Math.max(3,10*sc))}
  for(const p of players)if(p.alive&&!p.inExit){const r=Math.max(3,5*sc);g.fillStyle='#000';g.fillRect(mx+p.x*sc-r-1,my+p.y*sc-r-1,2*r+2,2*r+2);g.fillStyle=p.h.col;g.fillRect(mx+p.x*sc-r,my+p.y*sc-r,2*r,2*r)}}
 /* the top-bar button: opens the next missing player screen (browsers allow one new window per click) */
+/* the buttons along the top respond on the finger lifting (not on the browser's later click, which iPads sometimes drop while
+   the game is drawing), so one tap is always enough; the browser's own click that may follow is ignored */
+{const FT=new WeakMap();let supp=0;const top=e=>e.target&&e.target.closest&&e.target.closest('.meta button');
+ document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const b=top(e);if(!b||b.id==='zIn'||b.id==='zOut')return;FT.set(b,{x:e.clientX,y:e.clientY,t:performance.now()})},true);
+ document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;const b=top(e);if(!b)return;const s0=FT.get(b);FT.delete(b);if(!s0||b.disabled||performance.now()-s0.t>800||Math.hypot(e.clientX-s0.x,e.clientY-s0.y)>16)return;supp=performance.now();b.click()},true);
+ document.addEventListener('click',e=>{if(e.isTrusted&&performance.now()-supp<700&&top(e)){e.stopPropagation();e.preventDefault()}},true)}
 function winBtnUpd(){const b=$('winBtn');if(!b)return;{const m=$('mapBtn');if(m&&m.hidden===(state==='play'))m.hidden=state!=='play'}{const f=$('fillBtn');const on=SPLIT==='win'&&state==='play';if(f&&f.hidden===on)f.hidden=!on}const L=state==='play'&&NET.role==='off'&&players?players.filter(p=>p.joined&&!p.ai):[],miss=L.slice(1).find(p=>!winOpen(p.i));
  b.hidden=!miss;if(miss){const t='P'+(miss.i+1)+' screen';if(b.textContent!==t)b.textContent=t;b.title='Open a separate window for player '+(miss.i+1)+' to put on another monitor';b.dataset.i=miss.i}}
 addEventListener('beforeunload',()=>{for(const k in WINS)try{WINS[k].w.close()}catch(e){}});
@@ -4610,10 +4625,18 @@ addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!GAMEKEYS.has('Key
 set3D(store.get('crypt-3d','0')==='1'&&!!window.WebGLRenderingContext);
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0,hudT=0,netT=0;
-function loop(now){acc+=Math.min(100,now-last);last=now;pollPads();
- while(acc>=1000/60){if(NET.role==='client')clientFrame();else if(state==='play'&&!paused)step();acc-=1000/60}
- if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}
- render();if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud();requestAnimationFrame(loop)}
+/* the loop keeps going whatever happens: an error in one frame is logged and the game carries on (an error drawing 3D twice
+   in a row switches that screen to 2D), so a fault can never freeze a player with a black screen */
+let loopErr=0;
+function loop(now){requestAnimationFrame(loop);acc+=Math.min(100,now-last);last=now;
+ try{pollPads();
+  while(acc>=1000/60){if(NET.role==='client')clientFrame();else if(state==='play'&&!paused)step();acc-=1000/60}
+  if(NET.role==='host'&&++netT%3===0){if(netT%12===0)hostManage();hostSend()}}catch(e){acc=0;if(loopErr++<5)console.error(e)}
+ // a hero who is alive is never also lying down (a restart or a loaded save could leave the old body flag set, which drew a
+ // body stuck to the hero's feet asking to be revived)
+ if(players)for(const p of players)if(p&&p.alive&&p.down){p.down=false;p.rv=0;p.rsp=0}
+ try{render();loopErr=Math.max(0,loopErr-1)}catch(e){console.error(e);if(V3.on&&++V3.errs>=2){V3.errs=0;try{set3D(false)}catch(_){}banner={t:'3D VIEW HAD A PROBLEM - SHOWING 2D',n:200}}}
+ try{if((state==='play'||NET.role==='client')&&++hudT%6===0&&state!=='title')hud()}catch(e){}}
 /* camera settings panel: one row per player; used on the opening screen and in the pause screen */
 function camPanel(el,only){el.innerHTML='';for(let i=0;i<4;i++){if(only&&!only.includes(i))continue;const c=CAMP[i],row=document.createElement('div');row.className='camrow';
   const nm=(players&&players[i]&&players[i].h&&players[i].h.name)||HEROES[i].name;

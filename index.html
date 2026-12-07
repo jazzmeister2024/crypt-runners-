@@ -906,7 +906,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
  if(fc==='moustache')for(const s of [-1,1])F([s*.15,2.75,hz-.55],[s*1.35,2.6,hz-1.1],.36,.18,hr);
  for(let q=i1;q<M.length;q++)M[q].g='f';
  if(Q.headAcc){const j=M.length;Q.headAcc(M,E,C,B);headXf(M,j,hz);if(!Q.square&&!bone)headWelts(M,j,[0,.15,hcz],[2.4*ha,2.6*hb,2.55*hc],sk)}
- if(Q.headAcc2)Q.headAcc2(M,E,F,S,hz);for(let q=i1;q<M.length;q++)M[q].r=1;
+ for(let q=i1;q<M.length;q++)M[q].r=1;if(Q.headAcc2)Q.headAcc2(M,E,F,S,hz);
  if(Q.headScale)xfFrom(M,i1,headScaleF(Q.headScale),[Q.headScale,Q.headScale,Q.headScale]);
  // lift everything above the hips by the extra leg length, then the overall size
  if(dz)xfFrom(M,i0,q=>[q[0],q[1],q[2]+dz],[1,1,1]);
@@ -3610,11 +3610,12 @@ function guardPosts(L){if(L.postF===frame)return L.posts;L.postF=frame;
  const comp=players.filter(q=>q.alive&&q.ai&&!q.inExit&&leaderOf(q)===L).sort((a,b)=>a.i-b.i),n=comp.length;
  if(L.mv||L.postA===undefined||Math.hypot(L.x-L.postX,L.y-L.postY)>12){L.postA=Math.atan2(-L.fy,-L.fx);L.postX=L.x;L.postY=L.y}
  const offs=n<=1?[0]:n===2?[-.85,.85]:[-1.3,0,1.3],R0=L.mv?34:48,taken=[],posts={};
- const ok=(x,y)=>!boxHit(x,y,6)&&!hazardAt(x,y)&&los(L,{x,y})&&taken.every(([a,b])=>Math.hypot(a-x,b-y)>=18)&&Math.hypot(x-L.x,y-L.y)>=14;
+ const ok=(x,y)=>!boxHit(x,y,6)&&!hazardAt(x,y)&&los(L,{x,y})&&taken.every(([a,b])=>Math.hypot(a-x,b-y)>=22)&&Math.hypot(x-L.x,y-L.y)>=18;
  comp.forEach((q,k)=>{const want=L.postA+(offs[k]||0),sd=offs[k]<0?-1:1;let got=null;
-  for(const [da,rr] of [[0,R0],[.4,R0],[-.4,R0],[.8,R0],[-.8,R0],[0,22],[.4,22],[-.4,22],[1.3,R0],[-1.3,R0],[1.9,26],[-1.9,26],[2.6,24],[-2.6,24],[Math.PI,22]]){
+  for(const [da,rr] of [[0,R0],[.4,R0],[-.4,R0],[.8,R0],[-.8,R0],[0,26],[.4,26],[-.4,26],[1.3,R0],[-1.3,R0],[1.9,28],[-1.9,28],[2.6,26],[-2.6,26],[Math.PI,26],[1.1,40],[-1.1,40],[1.6,36],[-1.6,36],[2.2,40],[-2.2,40],[Math.PI,40]]){
    const a=want+da*sd,x=L.x+Math.cos(a)*rr,y=L.y+Math.sin(a)*rr;if(ok(x,y)){got=[x,y];break}}
-  if(!got)got=[L.x-L.fx*16,L.y-L.fy*16];taken.push(got);posts[q.i]=got});
+  if(!got){for(let j=0;j<12&&!got;j++){const a=want+(k+1)*.9+j*.52,x=L.x+Math.cos(a)*24,y=L.y+Math.sin(a)*24;if(!boxHit(x,y,6)&&!hazardAt(x,y)&&taken.every(([a2,b2])=>Math.hypot(a2-x,b2-y)>=20))got=[x,y]}}
+  if(!got)got=[L.x-L.fx*16+(k-1)*14*L.fy,L.y-L.fy*16-(k-1)*14*L.fx];taken.push(got);posts[q.i]=got});
  return L.posts=posts}
 function aiInput(p){const o=aiInput0(p);{const b=players.filter(q=>q.down&&q.joined).sort((a,c)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(c.x-p.x,c.y-p.y))[0];
   if(b&&Math.hypot(b.x-p.x,b.y-p.y)<240&&!mons.some(m=>!m.dead&&Math.hypot(m.x-p.x,m.y-p.y)<44)){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);if(d>10){o.dx=dx/d;o.dy=dy/d;o.fire=false;o.magic=false}else{o.dx=o.dy=0;o.fire=false;o.magic=true}return o}}if(!p.dodge&&!(p.dgCd>0)&&p.hp<2000){const th=shots.find(s=>!s.o&&s.life>0&&s.k!=='rock'&&Math.abs(s.x-p.x)<30&&Math.abs(s.y-p.y)<30&&((p.x-s.x)*s.vx+(p.y-s.y)*s.vy)>0);
@@ -3657,9 +3658,13 @@ function aiInput0(p){const h=p.h,melee=h.atk==='axe'||h.atk==='sword';let dx=0,d
    else v=unit(Math.abs(ax)>Math.abs(ay)?0:ax,Math.abs(ax)>Math.abs(ay)?ay:0)}}
  else if(L&&dl<150&&(()=>{let bd=150,best=null;for(const [ti,t] of items)if(t==='treasure'||t==='hoard'){const x=(ti%MW)*T+8,y=((ti/MW)|0)*T+8,d=Math.hypot(x-p.x,y-p.y);if(d<bd&&Math.hypot(x-L.x,y-L.y)<170&&!hazardAt(x,y)&&los(p,{x,y})){bd=d;best=[x,y]}}if(best){v=unit(best[0]-p.x,best[1]-p.y);mode='loot'}return !!best})()){}
  else if(L){if(dl>120||(dl>48&&!los(p,L))){v=flowStep(p,L);mode='follow'}
-  else{const ds=Math.hypot(post[0]-p.x,post[1]-p.y);if(ds>(p.atPost?9:4)){v=unit(post[0]-p.x,post[1]-p.y);p.atPost=false}else{p.atPost=true;v=[0,0]}}}
+  else{const ds=Math.hypot(post[0]-p.x,post[1]-p.y);
+   /* can't get to the spot (a wall corner, another hero in the way)? then settle where you are, near enough, until the leader moves on */
+   if(p.rest&&(Math.hypot(L.x-p.rest[0],L.y-p.rest[1])>6||ds>48))p.rest=null;
+   if(p.rest){p.atPost=true;v=[0,0]}
+   else if(ds>(p.atPost?14:5)){v=unit(post[0]-p.x,post[1]-p.y);p.atPost=false;if(ds<46&&(p.stuck>8||Math.abs(p.x-p.lx)+Math.abs(p.y-p.ly)<.15&&++p.slow>14)){p.rest=[L.x,L.y];p.slow=0}}else{p.atPost=true;p.slow=0;v=[0,0]}}}
  // keep personal space: from the party always, from monsters when not trading blows
- if(mode!=='flee'&&!fire){let sx=0,sy=0;for(const q of players)if(q!==p&&q.alive&&!q.inExit){const ox=p.x-q.x,oy=p.y-q.y,d=Math.hypot(ox,oy);if(d<16&&d>0){sx+=ox/d*(1-d/16);sy+=oy/d*(1-d/16)}else if(d===0){sx+=R()-.5;sy+=R()-.5}}
+ if(mode!=='flee'&&!fire){let sx=0,sy=0;const PS=p.atPost&&mode==='post'?11:20;for(const q of players)if(q!==p&&q.alive&&!q.inExit){const ox=p.x-q.x,oy=p.y-q.y,d=Math.hypot(ox,oy);if(d<PS&&d>0){sx+=ox/d*(1-d/PS);sy+=oy/d*(1-d/PS)}else if(d===0){sx+=R()-.5;sy+=R()-.5}}
   if(!melee&&mode!=='fight'){sx+=rx*.8;sy+=ry*.8}
   if(sx||sy){if(!v[0]&&!v[1]){if(Math.hypot(sx,sy)>.15)v=unit(sx,sy)}else v=unit(v[0]*2+sx*1.5,v[1]*2+sy*1.5)}}
  [dx,dy]=v;p.aiMode=mode;
@@ -4459,10 +4464,10 @@ void main(){vec3 p=aP+aN*uX.x,nn=aN;vMP=aP;
  if(uId.y>0.0){float hz=p.z/max(uId.w,1.0),br=sin(uId.x)*uId.y*smoothstep(0.38,0.5,hz)*(1.0-smoothstep(0.62,0.72,hz));p.x*=1.0+br;p.y*=1.0+br*1.3;}
  /* the body as jointed parts: arms turn at the shoulders, the head at the neck, the upper body at the hips; knees bend to crouch and the weight shifts from leg to leg */
  if(uPv.w>0.0){float rg=floor(floor(aC.a+0.001)/20.0+0.001);
-  if(rg>1.5&&rg<3.5){float sd=rg<2.5?1.0:-1.0;vec3 pv=vec3(sd*uPv.x,0.0,uPv.y);float pa=rg<2.5?uA3.x:uA3.z,ra=-(rg<2.5?uA3.y:uA3.w)*sd;p=pv+rY(rX(p-pv,-pa),ra);nn=rY(rX(nn,-pa),ra);}
-  if(rg>0.5&&rg<1.5){vec3 pv=vec3(0.0,0.0,uPv.z);p=pv+rZ(rX(p-pv,uA2.y),uA2.x);nn=rZ(rX(nn,uA2.y),uA2.x);}
-  if(rg<3.5){float wt=smoothstep(uPv.w-1.5,uPv.w+2.0,p.z);vec3 pv=vec3(0.0,0.0,uPv.w);p=pv+rZ(rX(rY(p-pv,uA1.z*wt),uA1.y*wt),uA1.x*wt);if(wt>0.5)nn=rZ(rX(rY(nn,uA1.z),uA1.y),uA1.x);p.z-=uA1.w;p.x+=uA2.z;}
-  else{float f=clamp(p.z/max(uPv.w,1.0),0.0,1.0);p.z-=uA1.w*f;p.x+=uA2.z*f;p.y+=uA2.w*f*(rg<4.5?1.0:-1.0);}}
+  if(rg>1.5&&rg<3.5){float sd=rg<2.5?1.0:-1.0;vec3 pv=vec3(sd*uPv.x,0.0,uPv.y);float aw=smoothstep(0.5,2.8,length(p-pv)*min(1.0,6.4/max(uPv.w,0.1))),pa=(rg<2.5?uA3.x:uA3.z)*aw,ra=-(rg<2.5?uA3.y:uA3.w)*sd*aw;p=pv+rY(rX(p-pv,-pa),ra);nn=rY(rX(nn,-pa),ra);}
+  if(rg>0.5&&rg<1.5){vec3 pv=vec3(0.0,0.0,uPv.z);float hw=smoothstep(uPv.z-0.6*uPv.w/6.4,uPv.z+1.4*uPv.w/6.4,p.z);p=pv+rZ(rX(p-pv,uA2.y*hw),uA2.x*hw);nn=rZ(rX(nn,uA2.y*hw),uA2.x*hw);}
+  if(rg<3.5){float wt=smoothstep(uPv.w-1.5,uPv.w+2.0,p.z);vec3 pv=vec3(0.0,0.0,uPv.w);p=pv+rZ(rX(rY(p-pv,uA1.z*wt),uA1.y*wt),uA1.x*wt);if(wt>0.5)nn=rZ(rX(rY(nn,uA1.z),uA1.y),uA1.x);float f0=clamp(p.z/max(uPv.w,1.0),0.0,1.0);p.z-=uA1.w*f0;p.x+=uA2.z*f0;}
+  else{float f=clamp(p.z/max(uPv.w,1.0),0.0,1.0);p.z-=uA1.w*f;p.x+=uA2.z*f;p.y+=uA2.w*(1.0-f)*(rg<4.5?1.0:-1.0);}}
  float cs=cos(uX.z),sn=sin(uX.z);vec2 xy=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs),nxy=vec2(nn.x*cs-nn.y*sn,nn.x*sn+nn.y*cs);
  vec2 R=vec2(-uF.y,uF.x),F=uF;float pz=p.z*uX.y,ct=cos(uX.w),st=sin(uX.w);vec2 yz=vec2(xy.y*ct-pz*st,xy.y*st+pz*ct),nyz=vec2(nxy.y*ct-nn.z*st,nxy.y*st+nn.z*ct);
  vec3 w=vec3(xy.x*R.x+yz.x*F.x,yz.y,xy.x*R.y+yz.x*F.y)*uPos.w;w.xz+=uPos.xz;w.y+=uPos.y;

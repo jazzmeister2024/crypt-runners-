@@ -659,7 +659,7 @@ const LOOK={
  wizard:{ft:{brow:-.2,browT:1.7,droop:1,nose:'long',wrinkles:1,iris:'#6a5ab0'},v2:1,robe:1,skin:'#f6c49a',top:'#6a3ec8',arm:'#5530a8',belt:'#e0b030',boots:'#3a2a4a',hair:'#5530a8',acc:'hat',beard:'#f4f4f4',staff:'#8a5a2a',orb:'#7ef0ff',weapon:'staff'},
  elf:{ft:{brow:.15,browT:.7,nose:'hooked',mouth:'smile',cheek:.85,iris:'#4a9a3a'},brow:'#5a4020',v2:1,skin:'#e8c09a',top:'#7a5a2a',arm:'#6a4a22',legs:'#5a4a2a',boots:'#3a2a14',belt:'#a8d040',hair:'#4a6a2a',acc:'hood',bow:'#8a5a2a',weapon:'bow'},
  ghost:{ghost:1},
- grunt:{ft:{brow:1.3,browT:1.5,nose:'big',mouth:'snarl'},brow:'#3a2010',v2:1,wide:1.25,skin:'#d08040',top:'#6a3a1a',arm:'skin',legs:'#a8602c',boots:'#2a1a10',belt:'#3a2a1a',hair:'#6a6a7a',acc:'helm',club:'#9a6a3a',eyes:'#ff2a2a'},
+ grunt:{ft:{brow:1.2,browT:1.1,nose:'big',mouth:'snarl'},brow:'#3a2010',v2:1,wide:1.25,skin:'#d08040',top:'#6a3a1a',arm:'skin',legs:'#a8602c',boots:'#2a1a10',belt:'#3a2a1a',hair:'#6a6a7a',acc:'helm',club:'#9a6a3a',eyes:'#ff2a2a'},
  demon:{v2:1,skin:'#e03a2a',top:'#c82a20',arm:'skin',legs:'#a82018',boots:'#4a0806',hair:'#e03a2a',acc:'dhorns',wings:'#7a1a14',eyes:'#ffe040'},
  lobber:{v2:1,small:1,skin:'#8aaac4',top:'#4a7a3a',arm:'skin',legs:'#7a9ab4',boots:'#1a1a2a',hair:'#5a7a94',acc:'rock'},
  sorc:{v2:1,robe:1,skin:'#101018',top:'#2aa08e',arm:'#2aa08e',boots:'#0a0a12',hair:'#23907f',acc:'cowl',eyes:'#ff3030',staff:'#7a5a3a',orb:'#ff70ff'},
@@ -828,7 +828,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
   const nt=ft.nose||(Q.bigNose?'big':''),nc=sk,nr=sy(0,hz+.15)-.2;
   if(nt==='big'||nt==='broken'){const tx=nt==='broken'?.22:0,tp=[tx,sy(tx,hz-.6)+.45,hz-.6];F([0,nr,hz+.2],tp,.42,.38,nc);E(...tp,.48,.4,.4,nc);for(const s of [-1,1])E(tx+s*.36,tp[1]-.14,hz-.78,.24,.2,.16,dsk)}
   else if(nt==='long'){const tp=[0,sy(0,hz-.75)+.45,hz-.75];F([0,nr,hz+.25],tp,.3,.24,nc);E(...tp,.28,.26,.24,nc)}
-  else if(nt==='hooked'){const m1=[0,sy(0,hz-.2)+.38,hz-.2],tp=[0,sy(0,hz-.75)+.25,hz-.8];F([0,nr,hz+.25],m1,.3,.34,nc);F(m1,tp,.34,.14,nc)}
+  else if(nt==='hooked'){const m1=[0,sy(0,hz-.2)+.38,hz-.2],tp=[0,sy(0,hz-.75)+.25,hz-.8];F([0,nr,hz+.25],m1,.3,.34,nc);E(...m1,.34,.34,.34,nc);F(m1,tp,.34,.16,nc);E(...tp,.17,.17,.17,nc)}
   else if(nt==='button')E(0,sy(0,hz-.35)+.12,hz-.35,.38,.36,.34,nc);
   else E(0,2.65*hb,hz-.15,.42,.55,.75,nc);
   for(const s of [-1,1]){const ex=s*.84,ey=sy(ex,hz+.1);
@@ -838,14 +838,14 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
    const z0=hz+.72-bt*.2,z1=hz+.84+bt*.14-(ft.droop||0)*.4,zm=(z0+z1)/2+.06,b0=[s*.28,sy(s*.28,z0)+.06,z0],bm=[s*.9,sy(s*.9,zm)+.08,zm],b1=[s*1.55*ha,sy(s*1.5,z1)+.04,z1];{const r0=.17*Math.min(bth,1.45),a0=v3add(b0,[0,.1+r0*.3,0]),a1=v3add(b1,[0,.12,0]);F(a0,a1,r0,.05,bc)}
    }
   const bearded=fc0==='beard'||fc0==='longbeard',mt2=ft.mouth||'grim',lc=shade(sk,.6),my=sy(0,hz-1.12)+.02;
-  const mp=(x,z)=>[x,sy(x,z)+.01,z];if(!bearded){if(mt2==='smile'){F(mp(-.6,hz-1.0),mp(-.25,hz-1.15),.1,.1,lc);F(mp(-.25,hz-1.15),mp(.25,hz-1.15),.1,.1,lc);F(mp(.25,hz-1.15),mp(.6,hz-1.0),.1,.1,lc)}
+  const mk=(x,z,rx,rz,c,dep=.05)=>E(x,sy(x,z)-dep,z,rx,.1,rz,c);if(!bearded){if(mt2==='smile'){mk(0,hz-1.36,.34,.075,lc,0);for(const s of [-1,1])mk(s*.44,hz-1.26,.2,.07,lc,0)}
    else if(mt2==='lips'){const lp=ft.lip||shade(sk,.78);E(0,my,hz-1.02,.5,.16,.12,lp);E(0,my-.02,hz-1.26,.44,.16,.13,lp)}
    else if(mt2==='snarl'){E(0,my-.04,hz-1.15,.64,.16,.24,'#3a1010');F([-.42,my+.04,hz-1.04],[.42,my+.04,hz-1.04],.07,.07,'#f4f0e0')}
-   else{F(mp(-.55,hz-1.12),mp(0,hz-1.12),.09,.09,lc);F(mp(0,hz-1.12),mp(.55,hz-1.12),.09,.09,lc)}
+   else mk(0,hz-1.3,.5,.075,lc,0);
    E(0,sy(0,hz-1.75)-.3,hz-1.75,.6,.42,.4,sk)}
-  if(ft.scar)F([.45,sy(.45,hz+1.05)+.03,hz+1.05],[1.4,sy(1.4,hz-.55)+.03,hz-.55],.08,.08,'#b0584a');
-  if(ft.wrinkles){for(const z of [1.3,1.6])F([-.9,sy(-.9,hz+z)-.02,hz+z],[.9,sy(.9,hz+z)-.02,hz+z],.06,.06,dsk);for(const s of [-1,1])for(const k of [-1,0,1])F([s*1.35,sy(s*1.35,hz+.1)-.02,hz+.1+k*.12],[s*1.75,sy(s*1.75,hz+.1)-.04,hz+.1+k*.24],.05,.04,dsk)}
-  if(ft.freckles)for(const s of [-1,1])for(let j=0;j<4;j++){const x=s*(.45+j*.22),z=hz-.3-(j%2)*.14;E(x,sy(x,z)+.01,z,.07,.04,.07,shade(sk,.72))}
+  if(ft.scar)for(let k=0;k<7;k++){const x=.45+k*.09,z=hz+1.55-k*.1;mk(x,z,.1,.1,'#b8605a',.02)}
+  if(ft.wrinkles){for(const z of [1.3,1.6])mk(0,hz+z,.85,.05,dsk,.06);for(const s of [-1,1])for(const k of [-1,1])mk(s*1.45,hz+.1+k*.14,.16,.04,dsk,.06)}
+  if(ft.freckles)for(const s of [-1,1])for(let j=0;j<4;j++){const x=s*(.45+j*.22),z=hz-.3-(j%2)*.14;mk(x,z,.07,.07,shade(sk,.8),.03)}
   if(Q.rot)F([.6,fy-.2,hz+1.2],[1.8,fy-.5,hz+.9],.12,.1,'#3a2a1a')}
  if(!Q.noEars){const ex=2.35*ha;
   if(Q.ears==='long')for(const s of [-1,1])F([s*ex,.1,hz+.1],[s*(ex+2.4),-.7,hz+1.9],.5,.1,sk);
@@ -921,12 +921,12 @@ function lookQ(o){const sk=o.skin,arm=o.arm==='skin'?sk:o.arm,Q={sk,ft:o.ft,brow
  Q.headAcc=(M,E,C,B)=>{const hz=14.6,hair=o.hair;
   if(o.acc==='helm'&&o.shield){E(0,-.45,hz+1.85,3.9,3.7,2.45,hair);E(0,0,hz+1.1,3.95,3.75,.45,'#5a5e6e');E(0,3.2,hz+.95,.36,.28,.7,'#5a5e6e');
    for(const s of [-1,1]){E(s*4,-.8,hz+2.2,.6,2.4,1.9,'#ffffff');E(s*4.2,-1.8,hz+3.2,.5,1.4,1.2,'#e8ecf4');C([s*3.4,-.6,hz-1],[s*3.6,1.6,hz-5],.85,o.locks)}C([0,-3.4,hz],[0,-3.8,hz-6],1,o.locks)}
-  else if(o.acc==='helm'){E(0,-.3,hz+1,4,3.8,2.7,hair);E(0,.2,hz-.2,4.05,3.85,.6,'#3a3a46');E(0,-.3,hz+3.6,.8,2.6,.6,'#3a3a46')}
+  else if(o.acc==='helm'){E(0,-.35,hz+1.6,3.95,3.75,2.5,hair);E(0,.1,hz+.95,4,3.8,.45,'#3a3a46');E(0,-.35,hz+4,.8,2.6,.6,'#3a3a46')}
   if(o.acc==='hat'){const c=hair,P=(a,b,r0,r1,cc)=>M.push(partF(a,b,r0,r1,cc));if(o.beard)for(let i=0;i<7;i++){const a=Math.PI*(.15+i*.7/6),x=Math.cos(a)*3.5,y=-Math.sin(a)*3.1-.4;P([x,y,hz+1.6],[x*1.08,y*1.1,hz-2.6+(i%2)*.6],.6,.2,i%2?o.beard:shade(o.beard,.85))}E(0,-.6,hz+.6,3.7,3.5,2.6,c);E(0,0,hz+2.35,5.6,5.6,.45,c);E(0,0,hz+2.15,5.3,5.3,.3,shade(c,.75));
    P([0,-.2,hz+2.4],[0,-.7,hz+5.6],3.4,2.2,c);P([0,-.7,hz+5.6],[0,-1.7,hz+7.8],2.2,1.1,c);P([0,-1.7,hz+7.8],[0,-3.4,hz+8.6],1.1,.45,c);P([0,-3.4,hz+8.6],[0,-4.6,hz+7.7],.45,.1,c);E(0,-1.7,hz+7.8,1.1,1.1,1.1,c);E(0,-3.4,hz+8.6,.45,.45,.45,c);
    E(0,-.3,hz+3.05,3.45,3.4,.42,o.belt);E(0,2.95,hz+3.1,.5,.25,.5,'#ffe060',1)}
   if(o.acc==='hood'){E(0,-.8,hz+.8,3.9,3.8,3.1,hair);E(0,-3.8,hz+.2,1.4,1.6,1.4,hair);C([2.4,-1.2,hz+2.6],[3.4,-3.4,hz+5],.5,'#d03030');for(const s of [-1,1])C([s*3.3,.6,hz],[s*4.8,-.3,hz+1.8],.5,o.skin);E(0,-.2,hz-3.2,4.4,3,1,hair)}
-  if(o.acc==='none'&&o.hair&&!o.ribs){const hc=o.hair,dk2=shade(hc,.78),P=(a,b,r0,r1,cc)=>M.push(partF(a,b,r0,r1,cc));E(0,-1.3,hz+.4,3.95,2.6,3.6,hc);E(0,-.4,hz+2.7,3.2,2.9,1.2,dk2);
+  if(o.acc==='none'&&o.hair&&!o.ribs&&!o.noHair){const hc=o.hair,dk2=shade(hc,.78),P=(a,b,r0,r1,cc)=>M.push(partF(a,b,r0,r1,cc));E(0,-1.3,hz+.4,3.95,2.6,3.6,hc);E(0,-.4,hz+2.7,3.2,2.9,1.2,dk2);
    for(let i=0;i<5;i++){const z=hz-1.2-i*1.25,y=-3.6-i*.25;E(0,y,z,.85-i*.06,.8,.75,i%2?hc:dk2)}P([0,-4.6,hz-7.3],[0,-4.7,hz-8.6],.45,.1,hc);E(0,-4.6,hz-7.1,.55,.55,.35,'#5a3a1a');
    for(const sd of [-1,1])for(let i=0;i<3;i++)P([sd*3.6,-.6-i*.9,hz+.5],[sd*3.9,-.9-i*.9,hz-2.6+i*.3],.45,.12,i%2?hc:dk2)}
   if(o.acc==='rock'){E(0,.6,hz+5.6,3.2,2.8,2.3,'#9a9a9a');E(1,1.4,hz+6.6,1,.8,.7,'#b8b8b8');E(-1.2,.4,hz+4.4,1,.9,.7,'#7a7a7a')}
@@ -1947,7 +1947,7 @@ function bossLean(M,lean,cr){if(!lean&&!cr)return M;const cs=Math.cos(lean),sn=M
  for(const p of M){if(p[8]>=2)xfPart(p,f,[1,1,1]);else if(p[2]>5){const dz=p[2]-5;p[1]+=dz*sn;p[2]=5+dz*cs-cr}}return M}
 function bossModel(k,f,P){const hz=14.6;if(MATR)MATD={dragon:6,basilisk:6,wyrm:6,hydra:6,spider:7,scorpion:7,kraken:1,manticore:5,werewolf:5,minotaur:5}[k]||0;
  if(!P){const st=f?1:-1;P={...BPOSE0,st,ph:st*1.57,aR:.15-.5*st,aL:.15+.5*st}}
- if(BLOOK[k]){const o0=BLOOK[k],o={...o0,club:null,staff:null,shield:null,v2:1},w=o.wide||1,arm=o.arm==='skin'?o.skin:o.arm,sk=o.skin,gold='#ffd23b';
+ if(BLOOK[k]){const o0=BLOOK[k],o={...o0,club:null,staff:null,shield:null,v2:1,noHair:1},w=o.wide||1,arm=o.arm==='skin'?o.skin:o.arm,sk=o.skin,gold='#ffd23b';
   const Q=lookQ(o);Q.headScale=w>=1.2?1.32:1.18;Q.noArms=1;Q.st=P.st;Q.weapon=null;Q.eyes=o0.eyes||null;if(o0.tail)Q.noLegs=1;
   if(k==='werewolf')Q.foot='paws',Q.legs=o.legs;if(k==='troll')Q.foot='bare';if(k==='ogre'||k==='cyclops')Q.foot='bare',Q.loin=o.top,Q.top=sk,Q.bare=1;
   if(k==='minotaur'||k==='troll'||k==='frostgiant')Q.bare=1,Q.loin=o.top;
@@ -3987,7 +3987,7 @@ function s3step(ms){if(!S3.q)S3.q=s3queue();const t0=performance.now();while(S3.
 
 /* ----- GL setup ----- */
 function g3init(){if(V3.gl)return true;if(V3.failed)return false;
- try{const opt={antialias:false,alpha:false,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:true};let gl=glc.getContext('webgl2',opt),gl2=!!gl;if(!gl)gl=glc.getContext('webgl',opt);if(!gl)throw new Error('no WebGL');
+ try{const opt={antialias:false,alpha:false,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:true};let gl=glc.getContext('webgl2',opt),gl2=!!gl;V3.gl2=gl2;if(!gl)gl=glc.getContext('webgl',opt);if(!gl)throw new Error('no WebGL');
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const prog=(vs,fs,at,un)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));at.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const U={};for(const n of un||['uM','uR','uE','uRL','uEL','uTex','uDk','uTn','uDy','uSil','uF','uPm','uH','uCut','uYaw','uPass','uFd','uFdN','uCeil','uMat','uGrow','uGrm','uTm','uTop'])U[n]=gl.getUniformLocation(p,n);return{p,U}};
@@ -4283,15 +4283,36 @@ function* g3finishG(M,v){const G=new Map(),CS=2.5,key=(i,j,k)=>((i+256)*512+(j+2
  const FC=new Map();
  for(let i=0,vi=0;i<v.length;i+=12,vi++){if((vi&1023)===1023)yield;if(v[i+9]%2>.5)continue;const x=v[i],y=v[i+1],z=v[i+2],nx=v[i+3],ny=v[i+4],nz=v[i+5],ck=Math.round(x*40)*7919+Math.round(y*40)*104729+Math.round(z*40)*1299709+Math.round(nx*8)*31+Math.round(ny*8)*17+Math.round(nz*8);
   let f=FC.get(ck);if(f===undefined){f=1-(blended[vi]?.08:.3)*inside(x+nx*.35,y+ny*.35,z+nz*.35)-(blended[vi]?.1:.2)*inside(x+nx*.9,y+ny*.9,z+nz*.9)-.12*inside(x+nx*1.8,y+ny*1.8,z+nz*1.8);FC.set(ck,f)}
-  const hz=(z-zmin)/H;f*=.8+.2*Math.min(1,hz*2.2);if(nz<-.3)f*=.9;f=Math.max(.42,f);v[i+6]*=f;v[i+7]*=f;v[i+8]*=f}}
-function g3mesh(key,make,lo){const k2=lo?key+'~lo':key;let m=MESH[k2];if(m)return m;const gl=V3.gl;MATR=new Map();MATD=0;G3LO=lo?1:0;let d,M;try{M=make();d=g3tess(M,1)}finally{MATR=null;MATD=0;G3LO=0}const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
- if(!lo)MESHQ.push(k2);return MESH[k2]={b,n:d.length/12,job:lo?null:{M,d}}}
-/* the finishing pass (seamless joints, contact shading) runs a little later, a few milliseconds' worth each frame and in
-   resumable slices, so a new pose never stalls the game. Figures far from the camera use a lighter mesh (no fingers or
-   trinkets, fewer segments, no finishing): the detail is there when you zoom in close. */
-const MESHQ=[];function g3meshJobs(gl,ms){const t0=performance.now();while(MESHQ.length&&performance.now()-t0<ms){const m=MESH[MESHQ[0]];if(!m||!m.job){MESHQ.shift();continue}
+  const hz=(z-zmin)/H;f*=.8+.2*Math.min(1,hz*2.2);if(nz<-.3)f*=.9;f=Math.max(.42,f);v[i+6]*=f;v[i+7]*=f;v[i+8]*=f}
+ // 3. corners buried inside another solid part can never be seen: triangles made only of such corners are dropped
+ const hid=new Uint8Array(v.length/12),HC=new Map();
+ if(pi)for(let i=0,vi=0;i<v.length;i+=12,vi++){if((vi&1023)===1023)yield;const x=v[i],y=v[i+1],z=v[i+2],ck=Math.round(x*50)*7919+Math.round(y*50)*104729+Math.round(z*50)*1299709+pi[vi]*15485863;
+  let h=HC.get(ck);if(h===undefined){h=0;const L=cell(x,y,z);if(L)for(const s of L){if(s.q===pi[vi]||!s.big||s.sz<.2)continue;if(sdf(s,x,y,z)<-.06){h=1;break}}HC.set(ck,h)}hid[vi]=h}
+ // 4. pack: shared corners are stored once and the triangles index them
+ yield;v.pack=yield* g3packG(v,hid)}
+function* g3packG(v,hid){const map=new Map(),out=[],idx=[];let nv=0;
+ for(let t=0,vi=0;t<v.length;t+=36,vi+=3){if((vi&2047)===2046)yield;if(hid&&hid[vi]&&hid[vi+1]&&hid[vi+2])continue;
+  for(let c=0;c<3;c++){const i=t+c*12;let k='';for(let j=0;j<12;j++)k+=Math.round(v[i+j]*(j<3?500:j<6?200:j<9?255:j===9?1:100))+',';
+   let id=map.get(k);if(id===undefined){id=nv++;map.set(k,id);for(let j=0;j<12;j++)out.push(v[i+j])}idx.push(id)}}
+ return{vb:new Float32Array(out),ib:nv<65536?new Uint16Array(idx):new Uint32Array(idx),nv}}
+function g3packNow(v){const g=g3packG(v,null);let r;do r=g.next();while(!r.done);return r.value}
+function g3upload(gl,m,P){if(!P.ib||P.ib instanceof Uint32Array&&!V3.gl2&&!gl.getExtension('OES_element_index_uint'))return false;
+ gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,P.vb,gl.STATIC_DRAW);if(!m.ib)m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,P.ib,gl.STATIC_DRAW);
+ m.it=P.ib instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;m.n=P.ib.length;m.bytes=P.vb.byteLength+P.ib.byteLength;return true}
+function g3draw(gl,m){if(m.ib){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.drawElements(gl.TRIANGLES,m.n,m.it,0)}else gl.drawArrays(gl.TRIANGLES,0,m.n)}
+function g3mesh(key,make,lo){const k2=lo?key+'~lo':key;let m=MESH[k2];if(m){m.t=V3.now||0;return m}const gl=V3.gl;MATR=new Map();MATD=0;G3LO=lo?1:0;let d,M;try{M=make();d=g3tess(M,1)}finally{MATR=null;MATD=0;G3LO=0}
+ const b=gl.createBuffer();m=MESH[k2]={b,n:d.length/12,job:lo?null:{M,d},t:V3.now||0,bytes:d.byteLength};
+ if(lo&&g3upload(gl,m,g3packNow(d))){}else{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW)}
+ if(!lo)MESHQ.push(k2);return m}
+/* the finishing pass (seamless joints, contact shading, hidden-triangle culling, packing) runs a little later, a few
+   milliseconds' worth each frame and in resumable slices, so a new pose never stalls the game. Figures far from the camera
+   use a lighter mesh (no fingers or trinkets, fewer segments): the detail is there when you zoom in close. Poses not drawn
+   for half a minute are let go, so memory stays flat however long you play. */
+const MESHQ=[];function g3meshJobs(gl,ms){const t0=performance.now();V3.now=t0;
+ if(!V3.mSweep||t0-V3.mSweep>5000){V3.mSweep=t0;for(const k in MESH){const m=MESH[k];if(!m.job&&t0-m.t>30000){gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);delete MESH[k]}}}
+ while(MESHQ.length&&performance.now()-t0<ms){const m=MESH[MESHQ[0]];if(!m||!m.job){MESHQ.shift();continue}
  const J=m.job;if(!J.g)J.g=g3finishG(J.M,J.d);let done=false;try{while(performance.now()-t0<ms){if(J.g.next().done){done=true;break}}}catch(e){done=true}
- if(done){m.job=null;MESHQ.shift();gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,J.d,gl.STATIC_DRAW)}}}
+ if(done){m.job=null;MESHQ.shift();if(!(J.d.pack&&g3upload(gl,m,J.d.pack))){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,J.d,gl.STATIC_DRAW)}}}}
 function g3meshProg(gl,prog){V3.Ms=prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec2 aT;varying vec2 vT;uniform mat4 uM;uniform vec4 uPos;uniform vec2 uF;uniform vec4 uX;uniform vec3 uEye;varying vec3 vN;varying vec4 vC;
 void main(){vec3 p=aP+aN*uX.x;float cs=cos(uX.z),sn=sin(uX.z);vec2 xy=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs),nxy=vec2(aN.x*cs-aN.y*sn,aN.x*sn+aN.y*cs);
  vec2 R=vec2(-uF.y,uF.x),F=uF;float pz=p.z*uX.y,ct=cos(uX.w),st=sin(uX.w);vec2 yz=vec2(xy.y*ct-pz*st,xy.y*st+pz*ct),nyz=vec2(nxy.y*ct-aN.z*st,nxy.y*st+aN.z*ct);
@@ -4381,7 +4402,7 @@ function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){if(!depthOnly)g3meshJobs(gl,MES
  gl.uniform1i(P.U.uDk,1);gl.uniform1i(P.U.uTn,2);for(let i=3;i<5;i++)gl.disableVertexAttribArray(i);
  const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,48,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,48,40)};
  const one=(o,pass)=>{const m=g3mesh(o.key,o.make,Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])>110);bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42*clamp(Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])/130,.2,1):0,o.sq,o.spin,o.tilt||0);
-  gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);gl.drawArrays(gl.TRIANGLES,0,m.n)};
+  gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);g3draw(gl,m)};
  gl.disable(gl.BLEND);gl.depthMask(true);
  if(depthOnly){gl.colorMask(false,false,false,false);gl.uniform4f(P.U.uSolid,0,0,0,0);for(const o of L)if(o.a>=1)one(o,0);gl.colorMask(true,true,true,true);gl.disableVertexAttribArray(3);return}
  // outlines: the back faces, pushed out a little and drawn black, show round the edge of each model
@@ -4396,7 +4417,7 @@ function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){if(!depthOnly)g3meshJobs(gl,MES
 function g3silhouettes(gl,L){if(V3.noSil)return;const P=V3.Ms;gl.useProgram(P.p);gl.disableVertexAttribArray(3);gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  for(const o of L){if(o.a<.5||!(o.hero||o.sil))continue;const m=MESH[o.key]||MESH[o.key+'~lo'];if(!m)continue;if(o.hero){const c=col4(o.hero.h.col);gl.uniform4f(P.U.uSolid,c[0],c[1],c[2],.55)}else gl.uniform4f(P.U.uSolid,...o.sil);
   gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,48,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,24);
-  gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,0,o.sq,o.spin,o.tilt||0);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+  gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,0,o.sq,o.spin,o.tilt||0);g3draw(gl,m)}
  gl.uniform4f(P.U.uSolid,0,0,0,0);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 // health bars over the heroes' heads, drawn flat on top of the picture so they are never hidden
 function g3bars(){for(const e of players){if(!e.alive||e.inExit||e.fall)continue;const q=V3.proj(e.x,e.y,25+(e.rz||0));if(!q||q[0]<-10||q[0]>VW+10||q[1]<-10||q[1]>VH+10)continue;

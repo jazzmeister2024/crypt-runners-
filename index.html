@@ -1185,6 +1185,8 @@ function buildChar(k,shadeF){const o=LOOK[k];if(!CHARGRID[k])CHARGRID[k]=[0,1,2,
  return CHARGRID[k].map(row=>row.map(G=>gridCanvas(G,shadeF,[(CW-2)/2,19.4,6.5,2.3])))}
 const IMG={};
 for(const k of ['warrior','valkyrie','wizard','elf'])IMG[k]=buildChar(k,1);
+/* a hero attacking while walking: legs from the walk frame, arms from the attack frame (made when first needed, then kept) */
+const WATK={};function walkAtk(k,d,fr,a){const K=k+'|'+d+'|'+fr+'|'+a;let c=WATK[K];if(c!==undefined)return c;const o=LOOK[k];c=null;if(o)try{c=gridCanvas(paintChar(o,d,fr,a),1,[(CW-2)/2,19.4,6.5,2.3])}catch(e){}return WATK[K]=c}
 for(const k of ['ghost','grunt','demon','lobber','sorc','death','bat','slime','skeleton','wraith','golem'])for(let l=1;l<=3;l++)IMG[k+l]=buildChar(k,[0,1.18,1,.78][l]);
 /* items: modelled and seen from the same high camera as the heroes (drawn in an 18x16 box) */
 function itemModel(t){const {M,E,B,C}=mkModel(),G='#ffd23b',F=(a,b,r0,r1,c,em)=>M.push(partF(a,b,r0,r1,c,em)),S=(p,th,c,em)=>M.push(partS(p,th,c,em));
@@ -3325,7 +3327,7 @@ function drawEnt(e,x,y,cx,cy){const isP=!!e.h,fr=e.mv?1+((frame>>3)&1):0,dr=(dir
     if(k<.8){ctx.strokeStyle=`rgba(255,255,255,${.35*(1-k)})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y-6,9,0,7);ctx.stroke()}return}
    if(e.fall){const k=Math.min(1,e.fall.t/40);ctx.save();ctx.translate(x,y+k*6);ctx.rotate(k*4);ctx.scale(1-k*.9,1-k*.9);ctx.globalAlpha=1-k*.6;DI(SI(heroKey(e))[dr][0],0,0);ctx.restore();ctx.globalAlpha=1;return}
    if(e.rope&&cx!=null){const r=e.rope;const ax=(r.x0+r.x1)/2-cx,ay=Math.min(r.y0,r.y1)-40-cy;ctx.strokeStyle='#3a2410';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(x,y-12-(e.rz||0));ctx.stroke();ctx.strokeStyle='#c8a060';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(x,y-12-(e.rz||0));ctx.stroke()}
-   const set=SI(heroKey(e))[dr],sa=frame-(e.shotT??-99),hf=e.swing&&set.length>3?3+Math.min(2,Math.floor(e.swing.t/e.swing.dur*3)):((e.h.atk==='arrow'||e.h.atk==='spell')&&set.length>3&&sa>=0&&sa<16)?(sa<6?3:4):fr;{const pw=e.pw||{};if(pw.cloak>0)ctx.globalAlpha=.42;if(!d3&&(pw.speed>0||pw.ward>0||pw.fury>0)){const c=pw.fury>0?'255,80,60':pw.ward>0?'200,220,255':'90,255,140';ctx.strokeStyle=`rgba(${c},${.45+.25*Math.sin(frame*.2)})`;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+2,8,3,0,0,7);ctx.stroke()}}DI(set[hf],x,y,-(e.rz||0));ctx.globalAlpha=1;if(!d3)drawWeapon(e,x,y-7);if(e.wlight>0){const pu=.5+.5*Math.sin(frame*.25);glow(x,y-10,16+pu*3,`rgba(126,240,255,${.18+pu*.12})`,'rgba(126,240,255,0)')}if(e.slow>0){ctx.strokeStyle='#f4f4f4aa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x+6,y+6);ctx.moveTo(x+6,y-6);ctx.lineTo(x-6,y+6);ctx.stroke()}}
+   const set=SI(heroKey(e))[dr],sa=frame-(e.shotT??-99),hf=e.swing&&set.length>3?3+Math.min(2,Math.floor(e.swing.t/e.swing.dur*3)):((e.h.atk==='arrow'||e.h.atk==='spell')&&set.length>3&&sa>=0&&sa<16)?(sa<6?3:4):fr;{const pw=e.pw||{};if(pw.cloak>0)ctx.globalAlpha=.42;if(!d3&&(pw.speed>0||pw.ward>0||pw.fury>0)){const c=pw.fury>0?'255,80,60':pw.ward>0?'200,220,255':'90,255,140';ctx.strokeStyle=`rgba(${c},${.45+.25*Math.sin(frame*.2)})`;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+2,8,3,0,0,7);ctx.stroke()}}DI(hf>=3&&fr>0&&!V3.spr?walkAtk(heroKey(e),dr,fr,hf-3)||set[hf]:set[hf],x,y,-(e.rz||0));ctx.globalAlpha=1;if(!d3)drawWeapon(e,x,y-7);if(e.wlight>0){const pu=.5+.5*Math.sin(frame*.25);glow(x,y-10,16+pu*3,`rgba(126,240,255,${.18+pu*.12})`,'rgba(126,240,255,0)')}if(e.slow>0){ctx.strokeStyle='#f4f4f4aa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x+6,y+6);ctx.moveTo(x+6,y-6);ctx.lineTo(x-6,y+6);ctx.stroke()}}
   else if(e.t==='boss'){drawBoss(e,x,y,cx==null?2:0)}
   else{const bob=e.t==='ghost'?Math.round(Math.sin((frame+e.x)/8)):0;if(!d3)ctx.fillStyle='#0006';if(!d3)ctx.fillRect(x-4+(e.t==='ghost'||e.t==='demon'?2:0),y+3+(e.t==='ghost'||e.t==='demon'?2:0),10,4);
    if(e.inv)ctx.globalAlpha=.14;else if(e.t==='ghost')ctx.globalAlpha=.88;
@@ -4232,18 +4234,19 @@ function autoMat(c){const v=col4(c),r=v[0],g=v[1],b=v[2],mx=Math.max(r,g,b),mn=M
  if(d>1e-3){h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
  if(l>.84&&s<.4)return 9;if(s<.16&&l>.36)return 4;if(h>=38&&h<=58&&s>.55&&l>.42&&l<.75)return 4;if(h>=14&&h<=42&&s>.25&&s<.8&&l>.1&&l<.42)return 8;return 0}
 function g3tess(M,later){const v=[],mc=new Map(),mOf=col=>{if(typeof col!=='string')return 0;let m=mc.get(col);if(m==null){const a=autoMat(col);m=MATR&&MATR.has(col)?MATR.get(col):MATD?(a===9?9:a===4&&col4(col)[0]<.75?4:MATD):a;mc.set(col,m)}return m};
- let cm=0,cpi=-1;const pi=[],pm=[],P=(x,y,z,nx,ny,nz,c,em,u,w)=>{v.push(x,y,z,nx,ny,nz,c[0],c[1],c[2],em?1:cm*2,u||0,w||0);pi.push(cpi)};
+ let cm=0,cpi=-1,VB=new Float32Array(1<<16),nvv=0;const pi=[],pm=[],P=(x,y,z,nx,ny,nz,c,em,u,w)=>{if(nvv+12>VB.length){const nb=new Float32Array(VB.length*2);nb.set(VB);VB=nb}VB[nvv]=x;VB[nvv+1]=y;VB[nvv+2]=z;VB[nvv+3]=nx;VB[nvv+4]=ny;VB[nvv+5]=nz;VB[nvv+6]=c[0];VB[nvv+7]=c[1];VB[nvv+8]=c[2];VB[nvv+9]=em?1:cm*2;VB[nvv+10]=u||0;VB[nvv+11]=w||0;nvv+=12;pi.push(cpi)};
  for(let q0=0;q0<M.length;q0++){const p=M[q0],[x,y,z,rx,ry,rz,col,em,ty]=p,c=col4(col);cm=mOf(col);cpi=q0;pm[q0]=em?-1:cm;
   if(G3LO&&!em&&ty!==3&&(ty===2?Math.max(p[15],p[16]):Math.max(rx,ry,rz))<.32)continue;
   if(ty>=2){tessExtra(p,P,c,em);continue}
   if(ty===1){for(let ax=0;ax<3;ax++)for(const sg of [-1,1]){const n=[0,0,0];n[ax]=sg;const u=(ax+1)%3,w=(ax+2)%3,r=[rx,ry,rz],cc=[x,y,z];
     const pt=(a,b)=>{const q=cc.slice();q[ax]+=sg*r[ax];q[u]+=a*r[u];q[w]+=b*r[w];return q};
     const A=pt(-1,-1),B=pt(1,-1),C=pt(1,1),D=pt(-1,1),tri=sg>0?[A,B,C,A,C,D]:[A,C,B,A,D,C];for(const q of tri)P(q[0],q[1],q[2],n[0],n[1],n[2],c,em,q[u],q[w])}continue}
-  const r=Math.max(rx,ry,rz),S=G3LO?(r<1.2?6:r<2.6?8:10):r<.3?6:r<.6?8:r<1.2?10:r<2.6?16:18,RG=G3LO?(r<1.2?3:r<2.6?4:5):r<.3?3:r<.6?4:r<1.2?5:r<2.6?8:9,cr=(rx+ry)/2,pt=(i,j)=>{const t=i/RG*Math.PI,f=j/S*Math.PI*2,sx=Math.sin(t)*Math.cos(f),sy=Math.sin(t)*Math.sin(f),sz=Math.cos(t);
-   let nx=sx/rx,ny=sy/ry,nz=sz/rz;const l=Math.hypot(nx,ny,nz)||1;return[x+rx*sx,y+ry*sy,z+rz*sz,nx/l,ny/l,nz/l,f*cr,-t*rz]};
-  for(let i=0;i<RG;i++)for(let j=0;j<S;j++){const a=pt(i,j),b=pt(i+1,j),cq=pt(i+1,j+1),d=pt(i,j+1);
-   for(const q of (i===0?[a,b,cq]:i===RG-1?[a,b,d]:[a,b,cq,a,cq,d]))P(q[0],q[1],q[2],q[3],q[4],q[5],c,em,q[6],q[7])}}
- const out=new Float32Array(v);out.pi=pi;out.pm=pm;if(!later)g3contact(M,out);return out}
+  const r=Math.max(rx,ry,rz),S=G3LO?(r<1.2?6:r<2.6?8:10):r<.3?6:r<.6?8:r<1.2?10:r<2.6?16:18,RG=G3LO?(r<1.2?3:r<2.6?4:5):r<.3?3:r<.6?4:r<1.2?5:r<2.6?8:9,cr=(rx+ry)/2,W=S+1,G=new Float32Array((RG+1)*W*8);
+  for(let i=0;i<=RG;i++){const t=i/RG*Math.PI,st=Math.sin(t),ct=Math.cos(t);for(let j=0;j<=S;j++){const f=j/S*Math.PI*2,sx=st*Math.cos(f),sy=st*Math.sin(f),sz=ct;
+   const nx=sx/rx,ny=sy/ry,nz=sz/rz,l=Math.hypot(nx,ny,nz)||1,o=(i*W+j)*8;G[o]=x+rx*sx;G[o+1]=y+ry*sy;G[o+2]=z+rz*sz;G[o+3]=nx/l;G[o+4]=ny/l;G[o+5]=nz/l;G[o+6]=f*cr;G[o+7]=-t*rz}}
+  const E3=(i,j)=>{const o=(i*W+j)*8;P(G[o],G[o+1],G[o+2],G[o+3],G[o+4],G[o+5],c,em,G[o+6],G[o+7])};
+  for(let i=0;i<RG;i++)for(let j=0;j<S;j++){if(i===0){E3(i,j);E3(i+1,j);E3(i+1,j+1)}else if(i===RG-1){E3(i,j);E3(i+1,j);E3(i,j+1)}else{E3(i,j);E3(i+1,j);E3(i+1,j+1);E3(i,j);E3(i+1,j+1);E3(i,j+1)}}}
+ const out=VB.slice(0,nvv);out.pi=pi;out.pm=pm;if(!later)g3contact(M,out);return out}
 /* contact shading, baked into the colours: a surface tucked against or inside another part (armpits, neck, joints, the
    underside of a belt) is darkened, and so is the bottom of the model near the floor, so the parts read as one body */
 /* build-time finishing for a 3D model, run a little after it first appears:
@@ -4290,26 +4293,36 @@ function* g3finishG(M,v){const G=new Map(),CS=2.5,key=(i,j,k)=>((i+256)*512+(j+2
   let h=HC.get(ck);if(h===undefined){h=0;const L=cell(x,y,z);if(L)for(const s of L){if(s.q===pi[vi]||!s.big||s.sz<.2)continue;if(sdf(s,x,y,z)<-.06){h=1;break}}HC.set(ck,h)}hid[vi]=h}
  // 4. pack: shared corners are stored once and the triangles index them
  yield;v.pack=yield* g3packG(v,hid)}
-function* g3packG(v,hid){const map=new Map(),out=[],idx=[];let nv=0;
- for(let t=0,vi=0;t<v.length;t+=36,vi+=3){if((vi&2047)===2046)yield;if(hid&&hid[vi]&&hid[vi+1]&&hid[vi+2])continue;
-  for(let c=0;c<3;c++){const i=t+c*12;let k='';for(let j=0;j<12;j++)k+=Math.round(v[i+j]*(j<3?500:j<6?200:j<9?255:j===9?1:100))+',';
-   let id=map.get(k);if(id===undefined){id=nv++;map.set(k,id);for(let j=0;j<12;j++)out.push(v[i+j])}idx.push(id)}}
- return{vb:new Float32Array(out),ib:nv<65536?new Uint16Array(idx):new Uint32Array(idx),nv}}
+function* g3packG(v,hid){const nC=v.length/12,QS=[500,500,500,200,200,200,255,255,255,1,100,100],Q=new Int32Array(12),QA=new Int32Array(nC*12),out=new Float32Array(v.length),idx=nC<65536?new Uint16Array(nC):new Uint32Array(nC),map=new Map();let nv=0,ni=0;
+ for(let t=0,vi=0;t<v.length;t+=36,vi+=3){if((vi&4095)===4095)yield;if(hid&&hid[vi]&&hid[vi+1]&&hid[vi+2])continue;
+  for(let c=0;c<3;c++){const i=t+c*12;let h=0x811c9dc5;for(let j=0;j<12;j++){const q=Math.round(v[i+j]*QS[j]);Q[j]=q;h=Math.imul(h^q,0x01000193)}
+   let id=-1;for(;;){const e=map.get(h);if(e===undefined)break;let same=true;const b=e*12;for(let j=0;j<12;j++)if(QA[b+j]!==Q[j]){same=false;break}if(same){id=e;break}h=(h+0x9e3779b9)|0}
+   if(id<0){id=nv++;map.set(h,id);const b=id*12;for(let j=0;j<12;j++){QA[b+j]=Q[j];out[b+j]=v[i+j]}}idx[ni++]=id}}
+ const ib=nv<65536?new Uint16Array(idx.subarray(0,ni)):new Uint32Array(idx.subarray(0,ni));return{vb:out.slice(0,nv*12),ib,nv}}
 function g3packNow(v){const g=g3packG(v,null);let r;do r=g.next();while(!r.done);return r.value}
 function g3upload(gl,m,P){if(!P.ib||P.ib instanceof Uint32Array&&!V3.gl2&&!gl.getExtension('OES_element_index_uint'))return false;
  gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,P.vb,gl.STATIC_DRAW);if(!m.ib)m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,P.ib,gl.STATIC_DRAW);
  m.it=P.ib instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;m.n=P.ib.length;m.bytes=P.vb.byteLength+P.ib.byteLength;return true}
 function g3draw(gl,m){if(m.ib){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.drawElements(gl.TRIANGLES,m.n,m.it,0)}else gl.drawArrays(gl.TRIANGLES,0,m.n)}
-function g3mesh(key,make,lo){const k2=lo?key+'~lo':key;let m=MESH[k2];if(m){m.t=V3.now||0;return m}const gl=V3.gl;MATR=new Map();MATD=0;G3LO=lo?1:0;let d,M;try{M=make();d=g3tess(M,1)}finally{MATR=null;MATD=0;G3LO=0}
- const b=gl.createBuffer();m=MESH[k2]={b,n:d.length/12,job:lo?null:{M,d},t:V3.now||0,bytes:d.byteLength};
+/* a model is built the first time it is needed, but never more than a few milliseconds' worth in one frame: past that, the
+   nearest model already built (its light version, or the same figure's previous pose) is drawn and the new one is built over
+   the next frames, so starting to walk or attack never stalls the game */
+const FALL={},BQ=new Map();
+function g3mesh(key,make,lo){const k2=lo?key+'~lo':key;let m=MESH[k2];if(m){m.t=V3.now||0;return m}
+ const base=key.replace(/[\d_]+$/,'');
+ if((V3.bspent||0)>(V3.bbud||5)){const alt=(!lo&&MESH[key+'~lo'])||FALL[base+(lo?'~lo':'')]||FALL[base+(lo?'':'~lo')];if(alt){if(!BQ.has(k2))BQ.set(k2,{key,make,lo});alt.t=V3.now||0;return alt}}
+ return g3mbuild(key,make,lo)}
+function g3mbuild(key,make,lo){const k2=lo?key+'~lo':key,t0=performance.now(),gl=V3.gl;MATR=new Map();MATD=0;G3LO=lo?1:0;let d,M;try{M=make();d=g3tess(M,1)}finally{MATR=null;MATD=0;G3LO=0}
+ const b=gl.createBuffer(),m=MESH[k2]={b,n:d.length/12,job:lo?null:{M,d},t:V3.now||0,bytes:d.byteLength};
  if(lo&&g3upload(gl,m,g3packNow(d))){}else{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW)}
- if(!lo)MESHQ.push(k2);return m}
+ if(!lo)MESHQ.push(k2);FALL[key.replace(/[\d_]+$/,'')+(lo?'~lo':'')]=m;V3.bspent=(V3.bspent||0)+performance.now()-t0;return m}
 /* the finishing pass (seamless joints, contact shading, hidden-triangle culling, packing) runs a little later, a few
    milliseconds' worth each frame and in resumable slices, so a new pose never stalls the game. Figures far from the camera
    use a lighter mesh (no fingers or trinkets, fewer segments): the detail is there when you zoom in close. Poses not drawn
    for half a minute are let go, so memory stays flat however long you play. */
-const MESHQ=[];function g3meshJobs(gl,ms){const t0=performance.now();V3.now=t0;
- if(!V3.mSweep||t0-V3.mSweep>5000){V3.mSweep=t0;for(const k in MESH){const m=MESH[k];if(!m.job&&t0-m.t>30000){gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);delete MESH[k]}}}
+const MESHQ=[];function g3meshJobs(gl,ms){const t0=performance.now();V3.now=t0;V3.bspent=0;
+ for(const [k2,q] of BQ){if((V3.bspent||0)>(V3.bbud||5))break;BQ.delete(k2);if(!MESH[k2])try{g3mbuild(q.key,q.make,q.lo)}catch(e){}}
+ if(!V3.mSweep||t0-V3.mSweep>5000){V3.mSweep=t0;for(const k in MESH){const m=MESH[k];if(!m.job&&t0-m.t>30000){gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);delete MESH[k];for(const f in FALL)if(FALL[f]===m)delete FALL[f]}}}
  while(MESHQ.length&&performance.now()-t0<ms){const m=MESH[MESHQ[0]];if(!m||!m.job){MESHQ.shift();continue}
  const J=m.job;if(!J.g)J.g=g3finishG(J.M,J.d);let done=false;try{while(performance.now()-t0<ms){if(J.g.next().done){done=true;break}}}catch(e){done=true}
  if(done){m.job=null;MESHQ.shift();if(!(J.d.pack&&g3upload(gl,m,J.d.pack))){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,J.d,gl.STATIC_DRAW)}}}}
@@ -4395,13 +4408,13 @@ function g3models(inR){const L=[],add=(key,make,x,z,o)=>L.push(Object.assign({ke
   if(e.wet)op.lift=(op.lift||0)-(e.wet===2?7.5+Math.sin(frame/9+e.i):2.5);
   if(e.fall){const kk=Math.min(1,e.fall.t/40);op.lift=-kk*18;op.sc*=1-kk*.5;op.spin=kk*4}
   if(exiting){const kk=exiting.t/EXIT_T;op.sc*=Math.max(.05,1-kk*(e===exiting.p?1.2:1));op.spin=kk*9}
-  add('c:'+k+hf,()=>charModel(o,hf<3?hf:0,hf<3?-1:hf-3),e.x,e.y,op)}
+  const wf=hf>=3?fr:0;add('c:'+k+hf+(wf?'_'+wf:''),()=>charModel(o,hf<3?hf:wf,hf<3?-1:hf-3),e.x,e.y,op)}
  return L}
 function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){if(!depthOnly)g3meshJobs(gl,MESHQ.length>40?8:4);const P=V3.Ms;gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);gl.uniformMatrix4fv(P.U.uM,false,M);
  const ld=[-.55,.72,.5],LD=[rt[0]*ld[0]-fw[0]*ld[2],ld[1],rt[1]*ld[0]-fw[1]*ld[2]],ll=Math.hypot(...LD);gl.uniform3f(P.U.uLD,LD[0]/ll,LD[1]/ll,LD[2]/ll);
  gl.uniform1i(P.U.uDk,1);gl.uniform1i(P.U.uTn,2);for(let i=3;i<5;i++)gl.disableVertexAttribArray(i);
  const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,48,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,48,40)};
- const one=(o,pass)=>{const m=g3mesh(o.key,o.make,Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])>110);bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42*clamp(Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])/130,.2,1):0,o.sq,o.spin,o.tilt||0);
+ const one=(o,pass)=>{const m=g3mesh(o.key,o.make,Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])>(o.hero||o.key[0]==='b'?110:75));bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42*clamp(Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])/130,.2,1):0,o.sq,o.spin,o.tilt||0);
   gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);g3draw(gl,m)};
  gl.disable(gl.BLEND);gl.depthMask(true);
  if(depthOnly){gl.colorMask(false,false,false,false);gl.uniform4f(P.U.uSolid,0,0,0,0);for(const o of L)if(o.a>=1)one(o,0);gl.colorMask(true,true,true,true);gl.disableVertexAttribArray(3);return}

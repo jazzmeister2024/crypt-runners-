@@ -747,13 +747,13 @@ function gripFix(M){const H=M.hands;if(!H||M.gripped)return M;M.gripped=1;const 
    if(rr>hd.r*.9||rr<.2||dist>hd.r*1.1+rr)continue;if(dist<bd){bd=dist;best={c,w,rr}}}
   if(!best)continue;for(let i=hd.i0;i<hd.i1;i++)rem.add(i);gripParts(add,hd,best);
   // the forearm, bracer and sleeve stop at the wrist so the fist round the shaft is in full view
-  if(hd.a0!=null){const back=.95*Math.max(hd.r,.95)+best.rr*.5,cut=v3add(hd.h,hd.d,-back);for(let i=hd.a0;i<hd.i0;i++){const p=M[i];if(p[8]!==2)continue;
+  if(hd.a0!=null){const back=.6*Math.max(hd.r,.95)+best.rr*.5,cut=v3add(hd.h,hd.d,-back);for(let i=hd.a0;i<hd.i0;i++){const p=M[i];if(p[8]!==2)continue;
    for(const o of [9,12]){const e=[p[o],p[o+1],p[o+2]],rel=v3sub(e,hd.h),al=v3dot(rel,hd.d);if(al>-back&&Math.hypot(...v3sub(rel,hd.d.map(x=>x*al)))<1.6){const ot=o===9?12:9,oe=[p[ot],p[ot+1],p[ot+2]];if(v3dot(v3sub(oe,hd.h),hd.d)<-back-.3){const n=v3add(cut,v3sub(e,v3add(hd.h,hd.d,al)),1);p[o]=n[0];p[o+1]=n[1];p[o+2]=n[2]}}}}}}
  if(!rem.size)return M;let j=0;for(let i=0;i<M.length;i++)if(!rem.has(i))M[j++]=M[i];M.length=j;for(const p of add)M.push(p);return M}
 function gripParts(out,hd,b){const {c,w,rr}=b,r=Math.max(hd.r,.95),col=hd.col,fc=shade(col,.94),E=(x,y,z,a,bb,cc,cl)=>out.push([x,y,z,a,bb,cc,cl,0,0]),F=(a,bb,r0,r1,cl)=>out.push(partF(a,bb,r0,r1,cl));
- let p=v3sub([0,0,0],hd.d);p=v3sub(p,w.map(x=>x*v3dot(p,w)));if(Math.hypot(...p)<.1){p=v3cross(w,[0,0,1]);if(Math.hypot(...p)<.1)p=v3cross(w,[0,1,0])}p=v3n(p);const q=v3n(v3cross(w,p)),R=rr+.2*r;
+ const pw=a=>v3sub(a,w.map(x=>x*v3dot(a,w))),lat=[Math.sign(hd.h[0])||1,0,0];let p=v3add(pw(v3sub([0,0,0],hd.d)),pw(lat),.9);if(Math.hypot(...p)<.1)p=pw([0,-1,0]);if(Math.hypot(...p)<.1)p=pw([0,0,1]);p=v3n(p);let q=v3n(v3cross(w,p));if(q[1]<0&&Math.abs(w[2])>.5)q=q.map(x=>-x);const R=rr+.2*r;
  const P=(o,a)=>v3add(v3add(c,w,o),v3add(p.map(x=>x*Math.cos(a)),q,Math.sin(a)),R),DG=Math.PI/180;
- const pc=v3add(c,p,rr+.38*r);E(pc[0],pc[1],pc[2],.6*r,.6*r,.6*r,col);
+ const pc=v3add(c,p,rr+.36*r);F(v3add(pc,w,-.62*r),v3add(pc,w,.55*r),.5*r,.46*r,col);
  const wr=v3add(c,p,rr+.45*r);F(v3add(wr,w,0),v3add(v3add(c,p,rr+.6*r),hd.d,-.9*r),.5*r,.55*r,col);
  for(let k=0;k<4;k++){const o=(k-1.5)*.34*r,A=[25,110,195,262].map(a=>a*DG),fr=(k===3?.17:.2)*r;for(let i=0;i<3;i++)F(P(o,A[i]),P(o,A[i+1]),fr*(1-i*.08),fr*(.92-i*.1),fc);const kn=P(o,A[1]);E(kn[0],kn[1],kn[2],fr*1.05,fr*1.05,fr*1.05,fc)}
  const o=-1.62*.34*r,T=[-15,-85,-150].map(a=>a*DG);F(P(o,T[0]),P(o,T[1]),.23*r,.2*r,fc);F(P(o,T[1]),P(o,T[2]),.2*r,.15*r,fc)}
@@ -766,7 +766,7 @@ function handMesh0(E,F,h,d,r,col,noFingers,s){s=s||1;const perp=(a,b)=>{const x=
  for(const o of [-.2,.2])F(at(0,-.25,o,0),at(0,.62,o*.9,.04),.4*r,.36*r,col);
  const L=[.95,1.05,.98,.78];for(let i=0;i<4;i++){const o=(1.5-i)*.29,l=L[i],b0=at(0,.7,o,.02),b1=v3add(v3add(b0,d,.55*l*r),n,.06*l*r),b2=v3add(v3add(b1,d,.3*l*r),n,.32*l*r),rr=(i===3?.14:.165)*r;
   F(b0,b1,rr,rr*.92,fc);F(b1,b2,rr*.92,rr*.8,fc)}
- const t0=at(0,.02,.42,.18),t1=v3add(t0,v3add(v3add(d.map(c=>c*.35*r),sd.map(c=>c*.32*r)),n.map(c=>c*.24*r))),t2=v3add(t1,v3add(d.map(c=>c*.38*r),n.map(c=>c*.16*r)));
+ const t0=at(0,.05,.42,.02),t1=v3add(t0,v3add(v3add(d.map(c=>c*.38*r),sd.map(c=>c*.3*r)),n.map(c=>c*.05*r))),t2=v3add(t1,v3add(d.map(c=>c*.4*r),n.map(c=>c*.08*r)));
  F(t0,t1,.22*r,.18*r,fc);F(t1,t2,.18*r,.14*r,fc)}
 function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(partF(a,b,r0,r1,c,em)),S=(pts,th,c,em)=>M.push(partS(pts,th,c,em));
  const st=Q.st!=null?Q.st:fr===1?1:fr===2?-1:0,w=Q.w||1,aw=Q.aw||1,lf=Q.lf||1,sk=Q.sk,hz=14.4,fem=!!Q.fem,bone=!!Q.bone,LT=bone?.52:1,hipZ=6.4*lf,dz=hipZ-6.4,mt=Q.metal||'#a8aebe',bt=Q.boots||'#2a1a10';
@@ -778,9 +778,9 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
   else if(ft==='shoes'){F([x,y,1.7],[x,y,.5],.92,1,bt);F([x,y+.5,.55],[x,y+3.3,1.25],.78,.22,bt)}
   else if(ft==='paws'){E(x,y+.6,.7,1.2,1.9,.75,Q.legs);for(const t of [-1,0,1])F([x+t*.5,y+1.8,.6],[x+t*.6,y+2.8,.3],.3,.08,'#f4f0e0')}
   else{F([x,y,2.9],[x,y,.55],1.08,1.12,bt);E(x,y,2.95,1.22,1.22,.42,shade(bt,1.2));E(x,y+.95,.62,1.02*Math.min(w,1.15),1.95,.66,bt);F([x,y+.2,.12],[x,y+2.3,.12],.98*Math.min(w,1.15),.7,shade(bt,.7))}};
- if(Q.skirt){const dr=Q.skirt==='dress',rb=Q.skirt==='robe',cl=Q.cloth,zt=rb?12.9:hipZ+1.2,rt=(rb?1.9:2.85)*w,zf=rb?11:hipZ+.4,rf=(rb?2.25:2.7)*w;
+ if(Q.skirt){const dr=Q.skirt==='dress',rb=Q.skirt==='robe',cl=Q.cloth,zt=rb?12.9:hipZ+1.2,rt=(rb?1.9:2.85)*w,zf=rb?10.2:hipZ+.4,rf=(rb?(1.9+2.4*(12.9-10.2)/11.95)*w-.35:2.7*w);if(rb)E(0,.05,12.35,2.05*w,2,.9,cl);
   // a robe is one garment from the chest to the hem (no waist), a dress flares from the hips
-  F([0,rb?.05:0,zt],[0,0,.95],rt,(dr?4.9:4.3)*w,cl);if(rb||dr)for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31,r1=(dr?4.8:4.2)*w;F([Math.cos(a)*rf,Math.sin(a)*rf,zf],[Math.cos(a)*r1,Math.sin(a)*r1,1.1],.3,.55,shade(cl,i%2?.88:1.08))}F([0,0,1.25],[0,0,.55],(dr?4.95:4.35)*w,(dr?5.05:4.45)*w,Q.trim||shade(cl,.8));
+  F([0,rb?.05:0,rb?12.3:zt],[0,0,.95],rb?(1.9+2.4*.6/11.95)*w:rt,(dr?4.9:4.3)*w,cl);if(rb||dr)for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31,r1=(dr?4.8:4.2)*w;F([Math.cos(a)*rf,Math.sin(a)*rf,zf],[Math.cos(a)*r1,Math.sin(a)*r1,1.1],.3,.55,shade(cl,i%2?.88:1.08))}F([0,0,1.25],[0,0,.55],(dr?4.95:4.35)*w,(dr?5.05:4.45)*w,Q.trim||shade(cl,.8));
   for(const s of [-1,1]){const y=2.4+s*st*1.3;if((Q.foot||'boots')==='bare')E(s*1.6*w,y,.5,.9,1.6,.5,sk);else E(s*1.6*w,y,.62,.95,1.7,.62,bt)}}
  else if(!Q.noLegs)for(const s of [-1,1]){const ly=s*st*2,hip=[s*1.6*w*(fem?1.06:1),0,hipZ],kn=[s*1.72*w,ly*.45+.45,1.05+(hipZ-1.05)*.45],an=[s*1.78*w,ly,1.05];
   F(hip,kn,1.5*w*LT*(fem?1.05:1),1.12*LT,Q.legs);E(kn[0],kn[1],kn[2],1.12*LT,1.12*LT,1.05*LT,Q.legs);F(kn,an,1.1*LT,.88*LT,Q.shin||Q.legs);
@@ -811,7 +811,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
    if(Q.vest){for(const s of [-1,1]){E(s*2.75*w,-.1,9.7,1.35*w,2.1,2.7,Q.vest);E(s*3.05*w,-.4,11.9,1.6,1.6,.85,shade(Q.vest,1.35))}E(0,-1.1,9.9,3.2*w,1.2,2.5,Q.vest)}
    if(!fem)for(const z of [8.3,9.1])E(0,1.75,z,.9,.35,.3,shade(sk,.9))}
   if(Q.bra)E(0,.35,10.25,3.1*w*fw,2.15,.95,Q.bra);
-  if(Q.robeTrim){F([0,2.15,12],[0,1.8,7.4],.42,.42,Q.robeTrim);F([0,.2,12.15],[0,.2,12.55],2.7*w,2.4*w,Q.robeTrim)}}
+  if(Q.robeTrim){F([0,2.15,12],[0,1.8,7.4],.42,.42,Q.robeTrim);{const N=20,cp=a=>[Math.cos(a)*2.35*w,.2+Math.sin(a)*2.25,12.4];for(let i=0;i<N;i++)F(cp(i/N*Math.PI*2),cp((i+1)/N*Math.PI*2),.36,.36,Q.robeTrim)}}}
  // ---- armour ----
  const am=Q.am;
  if(am==='leather'){const lc=Q.leather||shade(bt,1.1);E(0,.25,10,3.55*w*fw,2.3,2.25,lc);F([-2.7*w,2,11.8],[2.5*w,2.35,8],.3,.3,shade(lc,.7));for(const s of [-1,1])E(s*3.9*w,0,11.7,1.65,1.65,1,shade(lc,1.1));for(const x of [-1.6,0,1.6])for(const z of [8.6,10.2])E(x*w,2.45,z,.22,.18,.22,'#c8ccd8')}
@@ -4308,7 +4308,7 @@ function g3contact(M,v){for(const _ of g3finishG(M,v));}
 function* g3finishG(M,v){const G=new Map(),CS=2.5,key=(i,j,k)=>((i+256)*512+(j+256))*512+k+256,S=[],SI=[],pi=v.pi,pm=v.pm||[];
  for(let q=0;q<M.length;q++){const p=M[q],ty=p[8];let s,lo,hi;
   if(ty===0||ty===1){s={t:ty,x:p[0],y:p[1],z:p[2],a:p[3]+.02,b:p[4]+.02,c:p[5]+.02,sz:Math.min(p[3],p[4],p[5])};lo=[p[0]-p[3],p[1]-p[4],p[2]-p[5]];hi=[p[0]+p[3],p[1]+p[4],p[2]+p[5]]}
-  else if(ty===2){const a=[p[9],p[10],p[11]],b=[p[12],p[13],p[14]],d=v3sub(b,a),L2=v3dot(d,d)||1,r=Math.max(p[15],p[16]);s={t:2,a,d,L2,r0:p[15],r1:p[16],sz:Math.min(p[15],p[16])};lo=[0,1,2].map(i=>Math.min(a[i],b[i])-r);hi=[0,1,2].map(i=>Math.max(a[i],b[i])+r)}
+  else if(ty===2){const a=[p[9],p[10],p[11]],b=[p[12],p[13],p[14]],d=v3sub(b,a),L2=v3dot(d,d)||1,r=Math.max(p[15],p[16]);s={t:2,a,d,L2,r0:p[15],r1:p[16],sz:Math.min(p[15],p[16]),flat:Math.max(p[15],p[16])>=.6,L:Math.sqrt(L2)};lo=[0,1,2].map(i=>Math.min(a[i],b[i])-r);hi=[0,1,2].map(i=>Math.max(a[i],b[i])+r)}
   else continue;s.q=q;s.m=pm[q]==null?-2:pm[q];s.col=col4(p[6]);s.big=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])>=.5;S.push(s);SI[q]=s;
   for(let i=Math.floor((lo[0]-1)/CS);i<=Math.floor((hi[0]+1)/CS);i++)for(let j=Math.floor((lo[1]-1)/CS);j<=Math.floor((hi[1]+1)/CS);j++)for(let k=Math.floor((lo[2]-1)/CS);k<=Math.floor((hi[2]+1)/CS);k++){const K=key(i,j,k);let L=G.get(K);if(!L)G.set(K,L=[]);L.push(s)}}
  if(S.length>1400)return;yield;
@@ -4316,12 +4316,16 @@ function* g3finishG(M,v){const G=new Map(),CS=2.5,key=(i,j,k)=>((i+256)*512+(j+2
   inside=(x,y,z)=>{const L=cell(x,y,z);if(!L)return 0;
   for(const s of L){if(!s.big)continue;if(s.t===0){const dx=(x-s.x)/s.a,dy=(y-s.y)/s.b,dz=(z-s.z)/s.c;if(dx*dx+dy*dy+dz*dz<1)return 1}
    else if(s.t===1){if(Math.abs(x-s.x)<s.a&&Math.abs(y-s.y)<s.b&&Math.abs(z-s.z)<s.c)return 1}
-   else{const px=x-s.a[0],py=y-s.a[1],pz=z-s.a[2];let t=(px*s.d[0]+py*s.d[1]+pz*s.d[2])/s.L2;t=t<0?0:t>1?1:t;const ex=px-s.d[0]*t,ey=py-s.d[1]*t,ez=pz-s.d[2]*t,r=s.r0+(s.r1-s.r0)*t;if(ex*ex+ey*ey+ez*ez<r*r)return 1}}return 0};
+   else{const px=x-s.a[0],py=y-s.a[1],pz=z-s.a[2];let t=(px*s.d[0]+py*s.d[1]+pz*s.d[2])/s.L2;if(s.flat&&(t<0||t>1))continue;t=t<0?0:t>1?1:t;const ex=px-s.d[0]*t,ey=py-s.d[1]*t,ez=pz-s.d[2]*t,r=s.r0+(s.r1-s.r0)*t;if(ex*ex+ey*ey+ez*ez<r*r)return 1}}return 0};
  // signed distance (approximate) and its direction for one part
  const G3=[0,0,0],sdf=(s,x,y,z)=>{if(s.t===0){const px=x-s.x,py=y-s.y,pz=z-s.z,a=s.a,b=s.b,c=s.c,k0=Math.hypot(px/a,py/b,pz/c),gx=px/(a*a),gy=py/(b*b),gz=pz/(c*c),k1=Math.hypot(gx,gy,gz)||1e-6;G3[0]=gx/k1;G3[1]=gy/k1;G3[2]=gz/k1;return k0*(k0-1)/k1}
   if(s.t===1){const qx=Math.abs(x-s.x)-s.a,qy=Math.abs(y-s.y)-s.b,qz=Math.abs(z-s.z)-s.c,mx=Math.max(qx,qy,qz);G3[0]=G3[1]=G3[2]=0;if(mx===qx)G3[0]=Math.sign(x-s.x);else if(mx===qy)G3[1]=Math.sign(y-s.y);else G3[2]=Math.sign(z-s.z);
    const ox=Math.max(qx,0),oy=Math.max(qy,0),oz=Math.max(qz,0);return Math.hypot(ox,oy,oz)+Math.min(mx,0)}
-  const px=x-s.a[0],py=y-s.a[1],pz=z-s.a[2];let t=(px*s.d[0]+py*s.d[1]+pz*s.d[2])/s.L2;t=t<0?0:t>1?1:t;const ex=px-s.d[0]*t,ey=py-s.d[1]*t,ez=pz-s.d[2]*t,l=Math.hypot(ex,ey,ez)||1e-6;G3[0]=ex/l;G3[1]=ey/l;G3[2]=ez/l;return l-(s.r0+(s.r1-s.r0)*t)};
+  const px=x-s.a[0],py=y-s.a[1],pz=z-s.a[2];let t=(px*s.d[0]+py*s.d[1]+pz*s.d[2])/s.L2;
+  if(s.flat){const tc=t<0?0:t>1?1:t,ex=px-s.d[0]*t,ey=py-s.d[1]*t,ez=pz-s.d[2]*t,l=Math.hypot(ex,ey,ez)||1e-6,dr=l-(s.r0+(s.r1-s.r0)*tc),da=(t<0?-t:t>1?t-1:-Math.min(t,1-t))*s.L,sa=t<.5?-1:1,ux=s.d[0]/s.L,uy=s.d[1]/s.L,uz=s.d[2]/s.L;
+   if(dr>0&&da>0){const h=Math.hypot(dr,da);G3[0]=(ex/l*dr+ux*sa*da)/h;G3[1]=(ey/l*dr+uy*sa*da)/h;G3[2]=(ez/l*dr+uz*sa*da)/h;return h}
+   if(dr>=da){G3[0]=ex/l;G3[1]=ey/l;G3[2]=ez/l;return dr}G3[0]=ux*sa;G3[1]=uy*sa;G3[2]=uz*sa;return da}
+  t=t<0?0:t>1?1:t;const ex=px-s.d[0]*t,ey=py-s.d[1]*t,ez=pz-s.d[2]*t,l=Math.hypot(ex,ey,ez)||1e-6;G3[0]=ex/l;G3[1]=ey/l;G3[2]=ez/l;return l-(s.r0+(s.r1-s.r0)*t)};
  // 1. seamless joints (smooth union with same-material neighbours)
  const BC=new Map(),blended=new Uint8Array(v.length/12);
  if(pi)for(let i=0,vi=0;i<v.length;i+=12,vi++){if((vi&511)===511)yield;if(v[i+9]%2>.5)continue;const own=SI[pi[vi]];if(!own||own.sz<(own.m===1?.22:.45))continue;const m=own.m;

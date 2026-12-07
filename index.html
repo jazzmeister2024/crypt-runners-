@@ -4438,17 +4438,18 @@ const MESHQ=[];function g3meshJobs(gl,ms){const t0=performance.now();V3.now=t0;V
  while(MESHQ.length&&performance.now()-t0<ms){const m=MESH[MESHQ[0]];if(!m||!m.job){MESHQ.shift();continue}
  const J=m.job;if(!J.g)J.g=SKINP&&J.M.hero3?g3skinFinishG(J.M,J.d,J.mat):g3finishG(J.M,J.d);let done=false;try{while(performance.now()-t0<ms){if(J.g.next().done){done=true;break}}}catch(e){done=true}
  if(done){m.job=null;MESHQ.shift();if(!(J.d.pack&&g3upload(gl,m,J.d.pack))){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,J.d,gl.STATIC_DRAW)}}}}
-function g3meshProg(gl,prog){V3.Ms=prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec2 aT;varying vec2 vT;uniform mat4 uM;uniform vec4 uPos;uniform vec2 uF;uniform vec4 uX;uniform vec3 uEye;varying vec3 vN;varying vec4 vC;
+function g3meshProg(gl,prog){V3.Ms=prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec2 aT;varying vec2 vT;uniform mat4 uM;uniform vec4 uPos;uniform vec2 uF;uniform vec4 uX;uniform vec3 uEye;uniform vec4 uSL;varying vec3 vN;varying vec4 vC;varying vec3 vW;
 void main(){vec3 p=aP+aN*uX.x;float cs=cos(uX.z),sn=sin(uX.z);vec2 xy=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs),nxy=vec2(aN.x*cs-aN.y*sn,aN.x*sn+aN.y*cs);
  vec2 R=vec2(-uF.y,uF.x),F=uF;float pz=p.z*uX.y,ct=cos(uX.w),st=sin(uX.w);vec2 yz=vec2(xy.y*ct-pz*st,xy.y*st+pz*ct),nyz=vec2(nxy.y*ct-aN.z*st,nxy.y*st+aN.z*ct);
- vec3 w=vec3(xy.x*R.x+yz.x*F.x,yz.y,xy.x*R.y+yz.x*F.y)*uPos.w;w.xz+=uPos.xz;w.y+=uPos.y;if(uX.x>0.0)w+=normalize(w-uEye)*(uX.x*2.5+0.35);
+ vec3 w=vec3(xy.x*R.x+yz.x*F.x,yz.y,xy.x*R.y+yz.x*F.y)*uPos.w;w.xz+=uPos.xz;w.y+=uPos.y;vW=w;if(uX.x>0.0)w+=normalize(w-uEye)*(uX.x*2.5+0.35);
+ if(uSL.w>0.0){float k=min((uSL.y-0.06)/max(uSL.y-w.y,0.5),2.4);w=uSL.xyz+(w-uSL.xyz)*k;w.y=0.06;}
  vN=vec3(nxy.x*R.x+nyz.x*F.x,nyz.y,nxy.x*R.y+nyz.x*F.y);vC=aC;vT=aT;gl_Position=uM*vec4(w,1.0);}`,
 `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec3 uLD;uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;uniform sampler2D uTn;uniform vec2 uLp;uniform vec4 uSolid;varying vec3 vN;varying vec4 vC;varying vec2 vT;
+uniform vec3 uLD;uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;uniform sampler2D uTn;uniform vec2 uLp;uniform vec4 uSolid;uniform vec4 uPL[4];uniform vec4 uPC[4];varying vec3 vN;varying vec4 vC;varying vec2 vT;varying vec3 vW;
 vec3 sh(vec3 c,float f){return f>1.0?c+(1.0-c)*(f-1.0):c*f;}
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float by2(vec2 a){a=floor(a);return fract(a.x*0.5+a.y*a.y*0.75);}float by4(vec2 a){return by2(a*0.5)*0.25+by2(a);}
@@ -4466,8 +4467,11 @@ float tx(float m,vec2 uv,out float gl){gl=0.0;vec2 q=floor(uv*2.6);float n=h1(q)
  return 0.95+0.06*n-(n>0.94?0.16:0.0);}
 void main(){if(uSolid.a>0.0){gl_FragColor=uSolid;return;}float em=mod(vC.a+0.01,2.0),mt=floor(vC.a*0.5+0.01),gls;vec3 c=sh(vC.rgb*tx(em>0.5?0.0:mt,vT,gls),uSh);
  if(em<0.5){float l=dot(normalize(vN),uLD)+(by4(gl_FragCoord.xy)-0.47)*0.22;c=sh(c,l>0.86?1.36+0.3*gls:l>0.6?1.14+0.06*gls:l>0.3?1.0:l>0.0?0.8:l>-0.3?0.64:0.5);
-  vec4 d=texture2D(uDk,uLp);vec4 t=texture2D(uTn,uLp);c=c*(1.0-d.a)+d.rgb*d.a+t.rgb*t.a;}
- gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}`,['aP','aN','aC','aT'],['uM','uPos','uF','uX','uLD','uTint','uSh','uDk','uTn','uLp','uSolid','uEye'])}
+  vec4 d=texture2D(uDk,uLp);vec4 t=texture2D(uTn,uLp);vec3 base=c;c=c*(1.0-d.a)+d.rgb*d.a+t.rgb*t.a*(uPC[0].a>0.0?0.45:1.0);
+  /* nearby lights (torches, a carried torch, magic): each lights the side of the figure facing it, in its colour, falling off with distance, in the same chunky bands */
+  vec3 n=normalize(vN),acc=vec3(0.0);for(int i=0;i<4;i++){if(uPC[i].a<=0.0)continue;vec3 L=uPL[i].xyz-vW;float dl=length(L);float at=clamp(1.0-dl/uPL[i].w,0.0,1.0);at*=at;float df=dot(n,L/dl)+(by4(gl_FragCoord.xy+float(i)*3.0)-0.47)*0.25;float b=df>0.55?1.0:df>0.15?0.66:df>-0.25?0.3:0.1;acc+=uPC[i].rgb*uPC[i].a*at*b;}
+  c+=base*acc*1.35;}
+ gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}`,['aP','aN','aC','aT'],['uM','uPos','uF','uX','uLD','uTint','uSh','uDk','uTn','uLp','uSolid','uEye','uSL','uPL','uPC'])}
 /* everything that stands on the floor, as models: returns the list to draw */
 function hazList(){if(V3.hzV!==tilesVer||V3.hzT!==tiles){V3.hzV=tilesVer;V3.hzT=tiles;V3.spk=[];V3.vnt=[];for(let t=0;t<MW*MH;t++){if(tiles[t]===5)V3.spk.push(t);else if(tiles[t]===13)V3.vnt.push(t)}}}
 function spikeModel(){const {M,E}=mkModel();for(const [a,b] of [[-3.5,-3.5],[2.5,-3.5],[-3.5,2.5],[2.5,2.5],[-.5,-.5]]){for(let k=0;k<6;k++){const u=k/6,r=1.25*(1-u)+.15;E(a,b,.4+k*1.05,r,r,.7,k>3?'#f4f6fa':k>1?'#c9cfe0':'#8a90a0')}}return M}
@@ -4524,12 +4528,34 @@ function g3models(inR){const L=[],add=(key,make,x,z,o)=>L.push(Object.assign({ke
   // get the whole walk cycle ready as soon as a hero appears, so nobody glides along in a standing pose while poses are made
   for(let f=0;f<3;f++)for(const lo of [true,false]){const kk='c:'+k+f,k2=lo?kk+'~lo':kk;if(!MESH[k2]&&!BQ.has(k2))BQ.set(k2,{key:kk,make:()=>charModel(o,f,-1),lo})}}
  return L}
+/* real lights for the 3D figures: lit wall torches, a carried torch and the wizard's staff light. Each figure is lit by its
+   four nearest lights that can see it (walls block them), and casts a shadow on the floor away from its two nearest */
+function g3lightsNow(){if(V3.lgF===frame&&V3.lg)return V3.lg;const A=[];
+ for(const sc of sconces)if(sc.lit){const X=(sc.t%MW)*T+8,Z=((sc.t/MW)|0)*T+T+4,fl=1+.07*Math.sin(frame*.27+sc.t)+.05*Math.sin(frame*.83+sc.t*7);A.push({x:X,y:19,z:Z,r:100*fl,c:[1,.6,.24],k:1})}
+ if(players)for(const p of players){if(!p||!p.alive||!p.joined)continue;if(p.torch>0)A.push({x:p.x,y:24,z:p.y,r:104,c:[1,.6,.26],k:.9,own:p});if(p.wlight>0)A.push({x:p.x,y:26,z:p.y,r:112,c:[.45,.85,1],k:.8,own:p})}
+ V3.lgF=frame;V3.lg=A;return A}
+function g3lightsFor(o){if(o._lf===frame)return o._lt;const A=g3lightsNow(),c=[];
+ for(const L of A){const dx=L.x-o.x,dz=L.z-o.z,d=Math.hypot(dx,dz);if(d>L.r)continue;if(d>12&&!los({x:L.x,y:L.z},{x:o.x,y:o.z}))continue;const at=(1-d/L.r)**2*L.k;c.push({L,d,at})}
+ c.sort((a,b)=>b.at-a.at);o._lt=c.slice(0,4);o._lf=frame;return o._lt}
+const G3PL=new Float32Array(16),G3PC=new Float32Array(16);
+function g3setLights(P,o){G3PL.fill(0);G3PC.fill(0);if(!V3.noLights){const ls=g3lightsFor(o);ls.forEach((e,i)=>{const L=e.L;G3PL.set([L.x,L.y,L.z,L.r],i*4);G3PC.set([L.c[0],L.c[1],L.c[2],L.k],i*4)})}
+ gl3u(P,G3PL,G3PC)}
+function gl3u(P,a,b){const gl=V3.gl;gl.uniform4fv(P.U.uPL,a);gl.uniform4fv(P.U.uPC,b)}
+function g3shadows(gl,M,L){if(V3.noShadow||!L||!L.length)return;const P=V3.Ms;gl.useProgram(P.p);gl.uniformMatrix4fv(P.U.uM,false,M);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);
+ for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);gl.depthFunc(gl.LESS);gl3u(P,G3PL.fill(0),G3PC.fill(0));
+ let n=0;const near=L.filter(o=>o.a>=1&&!o.noShadow).map(o=>[o,Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2])]).sort((a,b)=>a[1]-b[1]);
+ for(const [o] of near){if(n>=(V3.shN||60))break;const ls=g3lightsFor(o);let k=0;
+  for(const e of ls){if(k>=2||n>=(V3.shN||60))break;const Lt=e.L;if(Lt.own&&Lt.own===o.hero)continue;const m=MESH[o.key+'~lo']||MESH[o.key];if(!m)continue;
+   gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,48,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,48,40);
+   gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,0,o.sq,o.spin,o.tilt||0);gl.uniform4f(P.U.uSL,Lt.x,Math.max(Lt.y,32),Lt.z,1);
+   gl.uniform4f(P.U.uSolid,.02,.01,.04,Math.min(.42,.1+e.at*.8));g3draw(gl,m);n++;k++}}
+ gl.uniform4f(P.U.uSL,0,0,0,0);gl.uniform4f(P.U.uSolid,0,0,0,0);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disableVertexAttribArray(3);V3.shDrawn=n}
 function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){if(!depthOnly)g3meshJobs(gl,MESHQ.length>40?8:4);const P=V3.Ms;gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);gl.uniformMatrix4fv(P.U.uM,false,M);
  const ld=[-.55,.72,.5],LD=[rt[0]*ld[0]-fw[0]*ld[2],ld[1],rt[1]*ld[0]-fw[1]*ld[2]],ll=Math.hypot(...LD);gl.uniform3f(P.U.uLD,LD[0]/ll,LD[1]/ll,LD[2]/ll);
  gl.uniform1i(P.U.uDk,1);gl.uniform1i(P.U.uTn,2);for(let i=3;i<5;i++)gl.disableVertexAttribArray(i);
  const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,48,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,48,40)};
  const one=(o,pass)=>{const m=g3mesh(o.key,o.make,Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])>(o.hero||o.key[0]==='b'?110:75));bind(m);gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,pass===1?.42*clamp(Math.hypot(o.x-V3.eye[0],o.z-V3.eye[2],o.lift+10-V3.eye[1])/130,.2,1):0,o.sq,o.spin,o.tilt||0);
-  gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);g3draw(gl,m)};
+  gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));gl.uniform1f(P.U.uSh,o.sh);gl.uniform4f(P.U.uTint,o.fl,0,0,o.a);if(pass===0&&!depthOnly)g3setLights(P,o);g3draw(gl,m)};gl.uniform4f(P.U.uSL,0,0,0,0);
  gl.disable(gl.BLEND);gl.depthMask(true);
  if(depthOnly){gl.colorMask(false,false,false,false);gl.uniform4f(P.U.uSolid,0,0,0,0);for(const o of L)if(o.a>=1)one(o,0);gl.colorMask(true,true,true,true);gl.disableVertexAttribArray(3);return}
  // outlines: the back faces, pushed out a little and drawn black, show round the edge of each model
@@ -4870,6 +4896,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.drawArrays(gl.TRIANGLES,0,V3.nStat);
  gl.bindBuffer(gl.ARRAY_BUFFER,V3.bDyn);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,k),gl.STREAM_DRAW);attrs();
  gl.bindTexture(gl.TEXTURE_2D,V3.tSign);gl.drawArrays(gl.TRIANGLES,nB,36);
+ g3shadows(gl,M,ML);gl.useProgram(W.p);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);
  {// models: into the pixel buffer (with the world's depth so walls still hide them), then over the picture, then their depth
   const Hv=2*D*tv,fh=Math.round(clamp(Hv*(2.3+(1-V3.z)*(1-V3.z)*4.5),150,VS.on?VS.gh:glc.height)),fwd=Math.round(fh*VW/VH),FB=V3.pix===false?null:g3fbo(gl,fwd,fh);
   if(FB&&FB.ok){gl.bindFramebuffer(gl.FRAMEBUFFER,FB.f);gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,FB.w,FB.h);gl.clearColor(0,0,0,0);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

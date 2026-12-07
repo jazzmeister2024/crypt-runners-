@@ -745,19 +745,19 @@ function gripFix(M){const H=M.hands;if(!H||M.gripped)return M;M.gripped=1;const 
   for(const R of rods){if(R.i>=(hd.a0??hd.i0)&&R.i<hd.i1||R.col===hd.col)continue;const w=v3n(R.d);
    const t=v3dot(v3sub(hd.h,R.a),R.d)/(R.L*R.L);if(t<-.06||t>1.06)continue;const tt=Math.min(1,Math.max(0,t)),c=v3add(R.a,R.d,tt),dist=Math.hypot(...v3sub(hd.h,c)),rr=R.r0+(R.r1-R.r0)*tt;
    if(rr>hd.r*.9||rr<.2||dist>hd.r*1.1+rr)continue;if(dist<bd){bd=dist;best={c,w,rr}}}
-  if(!best)continue;for(let i=hd.i0;i<hd.i1;i++)rem.add(i);gripParts(add,hd,best);
+  if(!best)continue;for(let i=hd.i0;i<hd.i1;i++)rem.add(i);const a0=add.length;gripParts(add,hd,best);for(let i=a0;i<add.length;i++)add[i].g=hd.g;
   // the forearm, bracer and sleeve stop at the wrist so the fist round the shaft is in full view
   if(hd.a0!=null){const back=.6*Math.max(hd.r,.95)+best.rr*.5,cut=v3add(hd.h,hd.d,-back);for(let i=hd.a0;i<hd.i0;i++){const p=M[i];if(p[8]!==2)continue;
    for(const o of [9,12]){const e=[p[o],p[o+1],p[o+2]],rel=v3sub(e,hd.h),al=v3dot(rel,hd.d);if(al>-back&&Math.hypot(...v3sub(rel,hd.d.map(x=>x*al)))<1.6){const ot=o===9?12:9,oe=[p[ot],p[ot+1],p[ot+2]];if(v3dot(v3sub(oe,hd.h),hd.d)<-back-.3){const n=v3add(cut,v3sub(e,v3add(hd.h,hd.d,al)),1);p[o]=n[0];p[o+1]=n[1];p[o+2]=n[2]}}}}}}
  if(!rem.size)return M;let j=0;for(let i=0;i<M.length;i++)if(!rem.has(i))M[j++]=M[i];M.length=j;for(const p of add)M.push(p);return M}
 function gripParts(out,hd,b){const {c,w,rr}=b,r=Math.max(hd.r,.95),col=hd.col,fc=shade(col,.94),E=(x,y,z,a,bb,cc,cl)=>out.push([x,y,z,a,bb,cc,cl,0,0]),F=(a,bb,r0,r1,cl)=>out.push(partF(a,bb,r0,r1,cl));
- const pw=a=>v3sub(a,w.map(x=>x*v3dot(a,w))),lat=[Math.sign(hd.h[0])||1,0,0];let p=v3add(pw(v3sub([0,0,0],hd.d)),pw(lat),.9);if(Math.hypot(...p)<.1)p=pw([0,-1,0]);if(Math.hypot(...p)<.1)p=pw([0,0,1]);p=v3n(p);let q=v3n(v3cross(w,p));if(q[1]<0&&Math.abs(w[2])>.5)q=q.map(x=>-x);const R=rr+.2*r;
+ const pw=a=>v3sub(a,w.map(x=>x*v3dot(a,w))),lat=[Math.sign(hd.h[0])||1,0,0];const par=Math.abs(v3dot(hd.d,w));let p=v3add(pw(v3sub([0,0,0],hd.d)),pw(lat),.9*par*par*par);if(Math.hypot(...p)<.1)p=pw([0,-1,0]);if(Math.hypot(...p)<.1)p=pw([0,0,1]);p=v3n(p);let q=v3n(v3cross(w,p));if(q[1]<0&&Math.abs(w[2])>.5)q=q.map(x=>-x);const R=rr+.2*r;
  const P=(o,a)=>v3add(v3add(c,w,o),v3add(p.map(x=>x*Math.cos(a)),q,Math.sin(a)),R),DG=Math.PI/180;
  const pc=v3add(c,p,rr+.36*r);F(v3add(pc,w,-.62*r),v3add(pc,w,.55*r),.5*r,.46*r,col);
  const wr=v3add(c,p,rr+.45*r);F(v3add(wr,w,0),v3add(v3add(c,p,rr+.6*r),hd.d,-.9*r),.5*r,.55*r,col);
- for(let k=0;k<4;k++){const o=(k-1.5)*.34*r,A=[25,110,195,262].map(a=>a*DG),fr=(k===3?.17:.2)*r;for(let i=0;i<3;i++)F(P(o,A[i]),P(o,A[i+1]),fr*(1-i*.08),fr*(.92-i*.1),fc);const kn=P(o,A[1]);E(kn[0],kn[1],kn[2],fr*1.05,fr*1.05,fr*1.05,fc)}
+ for(let k=0;k<4;k++){const o=(k-1.5)*.34*r,A=[25,110,195,262].map(a=>a*DG),fr=(k===3?.17:.2)*r;for(let i=0;i<3;i++)F(P(o,A[i]),P(o,A[i+1]),fr*(1-i*.08),fr*(.92-i*.1),fc);}
  const o=-1.62*.34*r,T=[-15,-85,-150].map(a=>a*DG);F(P(o,T[0]),P(o,T[1]),.23*r,.2*r,fc);F(P(o,T[1]),P(o,T[2]),.2*r,.15*r,fc)}
-function handMesh(E,F,h,d,r,col,noFingers,M,s){const i0=M?M.length:0;handMesh0(E,F,h,d,r,col,noFingers,s);if(M&&!noFingers)(M.hands||(M.hands=[])).push({i0,i1:M.length,h,d,r,col})}
+function handMesh(E,F,h,d,r,col,noFingers,M,s){const i0=M?M.length:0;handMesh0(E,F,h,d,r,col,noFingers,s);if(M&&!noFingers){const H=M.hands||(M.hands=[]),g='h'+H.length;for(let q=i0;q<M.length;q++)M[q].g=g;H.push({i0,i1:M.length,h,d,r,col,g})}}
 /* an open hand: a flat palm (two side-by-side rods), four separate fingers of different lengths, gently curled toward the
    palm, and a thumb on the front side, mirrored for left and right hands */
 function handMesh0(E,F,h,d,r,col,noFingers,s){s=s||1;const perp=(a,b)=>{const x=v3sub(a,b.map(c=>c*v3dot(a,b)));return Math.hypot(...x)<.15?null:v3n(x)};
@@ -790,7 +790,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
  if(bone){E(0,0,6.7,2.3*w,1.4,1,sk);F([0,-.7,6.8],[0,-.7,7.6],.5,.45,sk)}
  else if(!Q.skirt)E(0,0,6.7,3.05*w*(fem?1.08:1),2.05,1.35,Q.hips||Q.legs);
  if(Q.loin){E(0,0,6.6,3.12*w*(fem?1.08:1),2.12,1.15,Q.loin)}
- if(Q.tunicSkirt)F([0,0,7.6],[0,0,5.1],3.05*w*(fem?1.05:1),3.6*w*(fem?1.12:1),Q.tunicSkirt);
+ if(Q.tunicSkirt){const fw0=fem?.88:1,R1=3.6*w*(fem?1.12:1);for(let i=0;i<=6;i++){const t=i/6,e=t*t;E(0,.05,8.6-3.2*t,(2.7*fw0+(R1/w-2.7*fw0)*e)*w,1.95+.75*e,.8-.25*t,Q.tunicSkirt)}}
  if(Q.rags)for(let k=0;k<7;k++){const a=-1.25+k*.42,x=Math.sin(a)*3.3*w,y=Math.cos(a)*2.3;S([[x-.5,y,7.4],[x+.5,y,7.4],[x+.3,y+.15,5.2-(k%2)*.8],[x-.4,y+.15,5.4-(k%2)*.6]].map(p=>p),.3,shade(Q.cloth,.78))}
  if(Q.belt){const ts=Q.skirt==='robe'?(1.9+2.4*(12.9-7.3)/11.95+.12)*w:Q.tunicSkirt?3.12*w*(fem?1.05:1):0,bw=Math.max(ts,3.02*w*(fem?1.02:1)),bd=Math.max(ts,2.12),bz=7.3,N=18,bp=a=>[Math.cos(a)*bw,Math.sin(a)*bd,bz],gc=Q.buckle||'#ffd23b';
   for(let i=0;i<N;i++)F(bp(i/N*Math.PI*2),bp((i+1)/N*Math.PI*2),.34,.34,Q.belt);
@@ -814,7 +814,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
   if(Q.robeTrim){F([0,2.15,12],[0,1.8,7.4],.42,.42,Q.robeTrim);{const N=20,cp=a=>[Math.cos(a)*2.35*w,.2+Math.sin(a)*2.25,12.4];for(let i=0;i<N;i++)F(cp(i/N*Math.PI*2),cp((i+1)/N*Math.PI*2),.36,.36,Q.robeTrim)}}}
  // ---- armour ----
  const am=Q.am;
- if(am==='leather'){const lc=Q.leather||shade(bt,1.1);E(0,.25,10,3.55*w*fw,2.3,2.25,lc);F([-2.7*w,2,11.8],[2.5*w,2.35,8],.3,.3,shade(lc,.7));for(const s of [-1,1])E(s*3.9*w,0,11.7,1.65,1.65,1,shade(lc,1.1));for(const x of [-1.6,0,1.6])for(const z of [8.6,10.2])E(x*w,2.45,z,.22,.18,.22,'#c8ccd8')}
+ if(am==='leather'){const lc=Q.leather||shade(bt,1.1);E(0,.25,10,3.55*w*fw,2.3,2.25,lc);{const fyA=(x,z)=>frontY(M,x,z),N=8;let pv=null;for(let i=0;i<=N;i++){const t=i/N,x=(-2.7+5.2*t)*w,z=11.8-3.8*t,p=[x,fyA(x,z)+.12,z];if(pv)F(pv,p,.3,.3,shade(lc,.7));pv=p}}for(const s of [-1,1])E(s*3.9*w,0,11.7,1.65,1.65,1,shade(lc,1.1));for(const x of [-1.6,0,1.6])for(const z of [8.6,10.2]){const y=frontY(M,x*w,z);E(x*w,y,z,.22,.16,.22,'#c8ccd8')}}
  if(am==='chain'){E(0,.15,9.3,3.6*w*fw,2.3,3.1,'#9aa0ac');for(const z of [7.6,8.6,9.6,10.6])E(0,1.65,z,2.6*w,.85,.2,'#c0c6d2');for(const s of [-1,1])E(s*3.9*w,0,11.3,1.75,1.7,1.4,'#9aa0ac');E(0,.1,6.5,3.3*w,2.35,1.1,'#8a909c');F([-2.6*w,2.1,11.7],[2.4*w,2.35,7.6],.32,.32,'#5a3a1e')}
  if(am==='plate'){E(0,.4,10.15,3.65*w*fw,2.45,2.2,mt);F([0,2.55,11.7],[0,2.75,8.6],.28,.28,shade(mt,1.3));E(0,.25,8.1,3.05*w,2.15,1.05,shade(mt,.85));
   for(const s of [-1,1]){E(s*4*w,0,12,2.05,2.05,1.25,mt);E(s*4.25*w,0,11.15,2.2,2.2,.5,shade(mt,.82));E(s*4.45*w,0,10.4,2.05,2.05,.45,shade(mt,.7));for(const y of [-.9,.9])E(s*4*w+s*.2,y+1.5*Math.sign(y),12.3,.25,.25,.25,shade(mt,1.4))}
@@ -847,7 +847,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
  if(!posed&&!Q.rock){const h=rest(1),l=rest(-1);
   if(wp==='staff'){const g=SHAND();F([g[0],g[1],.6],[g[0],g[1],20.3],.44,.38,Q.staff);F([g[0],g[1],20.1],[g[0],g[1],20.9],.55,.7,shade(Q.staff,.8));E(g[0],g[1],21.9,1.35,1.35,1.35,Q.orb,1);E(g[0]-.3,g[1]+.4,22.3,.5,.4,.5,'#ffffff',1)}
   if(wp==='wand'){F([h[0],h[1]+.1,5.6],[h[0]+.3,h[1]+3.4,7.8],.26,.18,Q.staff);E(h[0]+.32,h[1]+3.7,8,.6,.6,.6,Q.orb,1)}
-  if(wp==='bow'){const x=l[0],pt=t=>[x,l[1]-1.7+1.7*Math.sin(t*Math.PI),l[2]-6+12*t];let p0=pt(0);for(let i=1;i<=8;i++){const p1=pt(i/8);F(p0,p1,.42,.42,Q.bow);p0=p1}F(pt(0),pt(1),.14,.14,'#e8e8e8');F([x,l[1],l[2]-.8],[x,l[1],l[2]+.8],.55,.55,'#5a3a1a')}
+  if(wp==='bow'){/* held at the grip, tilted out from the body and a little forward so it clears the arm and shoulder */const sx=Math.sign(l[0]),ax=v3n([sx*.5,.25,1]),by=v3n(v3sub([-sx,0,0],ax.map(c=>c*-sx*ax[0]))),pt=t=>v3add(v3add(l,ax,12*t-6),by,1.7*Math.sin(t*Math.PI)-1.7);let p0=pt(0);for(let i=1;i<=8;i++){const p1=pt(i/8);F(p0,p1,.42,.42,Q.bow);p0=p1}F(pt(0),pt(1),.14,.14,'#e8e8e8');F(v3add(l,ax,-.8),v3add(l,ax,.8),.55,.55,'#5a3a1a')}
   if(Q.club){F([h[0],h[1]-.2,h[2]-.6],[h[0]+.4,h[1]+2.4,h[2]+6.2],.55,1.05,Q.club);E(h[0]+.45,h[1]+2.8,h[2]+7.4,1.55,1.55,1.75,Q.club);for(const a of [0,2.1,4.2]){const c=[h[0]+.45,h[1]+2.8,h[2]+7.6],d=[Math.cos(a),Math.sin(a)*.6,.5];F(v3add(c,d,1.3),v3add(c,d,2.4),.38,.06,'#d0d0d8')}}
   if(Q.scythe){const x=h[0],y=h[1]+.4;F([x,y,.6],[x,y,22.2],.45,.4,'#6a4a2a');F([x,y,21.4],[x,y,22.4],.62,.62,'#4a4e5a');
    const P=[[x,y,22.6],[x,y,21.4],[x-2.4,y+1.4,21.2],[x-2.6,y+1.5,22.4]],P2=[[x-2.4,y+1.4,21.2],[x-2.6,y+1.5,22.4],[x-5,y+2.4,21.5]],P3=[[x-5,y+2.4,21.5],[x-2.9,y+1.7,21.9],[x-6.6,y+1.8,19.6]];
@@ -902,13 +902,14 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
  if(fc==='fangs')for(const s of [-1,1])F([s*.5,2.55,hz-.9],[s*.5,2.6,hz-1.5],.16,.04,'#ffffff');
  if(fc==='beard'||fc==='longbeard'){E(0,1.55,hz-1.85,1.95*ha,1.45,1.55,hr);E(0,2.5,hz-.85,1.2,.42,.33,hr);E(0,2.1,hz-3,1,1,.8,shade(hr,.9));if(fc==='longbeard'){const by=Q.skirt==='robe'?1.9:0;F([0,1.95,hz-2.3],[0,2.6+by,hz-6.6],1.25,.42,hr)}}
  if(fc==='moustache')for(const s of [-1,1])F([s*.15,2.75,hz-.55],[s*1.35,2.6,hz-1.1],.36,.18,hr);
+ for(let q=i1;q<M.length;q++)M[q].g='f';
  if(Q.headAcc){const j=M.length;Q.headAcc(M,E,C,B);headXf(M,j,hz);if(!Q.square&&!bone)headWelts(M,j,[0,.15,hcz],[2.4*ha,2.6*hb,2.55*hc],sk)}
  if(Q.headAcc2)Q.headAcc2(M,E,F,S,hz);
  if(Q.headScale)xfFrom(M,i1,headScaleF(Q.headScale),[Q.headScale,Q.headScale,Q.headScale]);
  // lift everything above the hips by the extra leg length, then the overall size
  if(dz)xfFrom(M,i0,q=>[q[0],q[1],q[2]+dz],[1,1,1]);
  const sc=Q.sc||1;if(sc!==1)xfFrom(M,0,q=>[q[0]*sc,q[1]*sc,q[2]*sc],[sc,sc,sc]);
- return M}
+ M.hero3=1;return M}
 /* the weapon in the right hand, in the swing poses: battle axe, sword, war hammer, mace, spear, dagger, pick. Hand positions and
    blade angles follow the old poses, so the attacks still line up with the hits. */
 function heldWeapon2(M,E,F,S,Q,w,st,sw,limb){const wp=Q.weapon,axe=Q.fam==='axe'||wp==='axe',k=sw>=0?sw+1:0,mt=Q.wmetal||'#a8aebe';
@@ -963,9 +964,9 @@ function lookQ(o){const sk=o.skin,arm=o.arm==='skin'?sk:o.arm,Q={sk,ft:o.ft,brow
  if(o.acc==='hat'){Q.face='longbeard';Q.hairC=o.beard}
  if(o.small)Q.w*=1;
  Q.headAcc=(M,E,C,B)=>{const hz=14.6,hair=o.hair;
-  if(o.acc==='helm'&&o.shield){E(0,-.45,hz+1.85,3.9,3.7,2.45,hair);E(0,0,hz+1.1,3.95,3.75,.45,'#5a5e6e');
+  if(o.acc==='helm'&&o.shield){E(0,-.45,hz+1.5,3.9,3.75,2.55,hair);
    for(const s of [-1,1]){E(s*4,-.8,hz+2.2,.6,2.4,1.9,'#ffffff');E(s*4.2,-1.8,hz+3.2,.5,1.4,1.2,'#e8ecf4');C([s*3.4,-.6,hz-1],[s*3.6,1.6,hz-5],.85,o.locks)}C([0,-3.4,hz],[0,-3.8,hz-6],1,o.locks)}
-  else if(o.acc==='helm'){E(0,-.35,hz+1.6,3.95,3.75,2.5,hair);E(0,.1,hz+.95,4,3.8,.45,'#3a3a46');E(0,-.35,hz+4,.8,2.6,.6,'#3a3a46')}
+  else if(o.acc==='helm'){E(0,-.35,hz+1.3,3.95,3.8,2.6,hair);E(0,-.35,hz+4,.8,2.6,.6,'#3a3a46')}
   if(o.acc==='hat'){const c=hair,P=(a,b,r0,r1,cc)=>M.push(partF(a,b,r0,r1,cc)),hc=o.beard||c;if(o.beard)for(let i=0;i<7;i++){const a=Math.PI*(.15+i*.7/6),x=Math.cos(a)*3.5,y=-Math.sin(a)*3.1-.4;P([x,y,hz+1.6],[x*1.08,y*1.1,hz-2.6+(i%2)*.6],.6,.2,hc)}E(0,-.6,hz+.6,3.7,3.5,2.6,hc);E(0,0,hz+2.35,5.6,5.6,.45,c);E(0,0,hz+2.15,5.3,5.3,.3,shade(c,.75));
    P([0,-.2,hz+2.4],[0,-.7,hz+5.6],3.4,2.2,c);P([0,-.7,hz+5.6],[0,-1.7,hz+7.8],2.2,1.1,c);P([0,-1.7,hz+7.8],[0,-3.4,hz+8.6],1.1,.45,c);P([0,-3.4,hz+8.6],[0,-4.6,hz+7.7],.45,.1,c);E(0,-1.7,hz+7.8,1.1,1.1,1.1,c);E(0,-3.4,hz+8.6,.45,.45,.45,c);
    E(0,-.3,hz+3.05,3.45,3.4,.42,o.belt);E(0,2.95,hz+3.1,.5,.25,.5,'#ffe060',1)}
@@ -1005,8 +1006,8 @@ function cuQ(o){const s=o.cu,S=CUSP[s.sp]||CUSP.human,c=s.c,W=WPN[s.wp],fem=s.g=
    if(s.hr==='wild'&&!capped)for(let k=0;k<9;k++){const a=k/9*Math.PI*2;E(Math.cos(a)*3.3*ha,Math.sin(a)*3-.6,hz+1.4+(k%2)*.8,1.3,1.3,1.3,hair)}}
   const hcol=c.cp,gold='#ffd23b';
   if(s.ht==='hood'){E(0,-.8,hz+.8,3.95*ha,3.85*hb,3.15*hc,hcol);E(0,-3.8,hz+.2,1.4,1.6,1.4,hcol);E(0,-.2,hz-3.2,4.6*w,3.2,1.1,hcol)}
-  if(s.ht==='helm'||s.ht==='horned'){E(0,-.3,hz+1,4*ha,3.8*hb,2.7*hc,metal);E(0,.2,hz-.2,4.05*ha,3.85*hb,.6,shade(metal,.7));E(0,fy+.1,hz-.2,.5,.3,1.8,shade(metal,.7));
-   if(s.ht==='horned')for(const k of [-1,1]){C([k*3.3,0,hz+1.4],[k*5.4,.5,hz+3.2],.8,'#f4f0e0');C([k*5.4,.5,hz+3.2],[k*5.5,.9,hz+5.2],.6,'#f4f0e0')}}
+  if(s.ht==='helm'||s.ht==='horned'){E(0,-.35,hz+1.3,3.95*ha,3.8*hb,2.6*hc,metal);
+   if(s.ht==='horned')for(const k of [-1,1]){const a=[k*3.2*ha,0,hz+1.9],b=[k*5.3*ha,.4,hz+3.3],t=[k*5.6*ha,.8,hz+5.4];M.push(partF(a,b,.85,.62,'#f4f0e0'));M.push(partF(b,t,.62,.14,'#f4f0e0'))}}
   if(s.ht==='wizard'){const t=top-1;E(0,0,t+.4,5.4,5.4,.6,cloth);E(0,-.3,t+1.6,3.3,3.3,1.3,cloth);E(0,-.8,t+3,2.5,2.5,1.2,cloth);E(0,-1.4,t+4.4,1.6,1.6,1.1,cloth);E(0,-2.3,t+5.5,.9,.9,1,cloth);E(0,0,t+.95,3.45,3.45,.35,trim);E(0,-2.6,t+6.2,.5,.5,.5,trim,1)}
   if(s.ht==='witch'){const t=top-1,k2='#1a1a22';E(0,0,t+.4,6.6,6.6,.45,k2);E(0,-.4,t+1.8,3.2,3.2,1.4,k2);E(0,-1.2,t+3.2,2.2,2.2,1.2,k2);E(0,-2.4,t+4.4,1.4,1.4,1,k2);E(0,-3.8,t+5,.8,.8,.7,k2);E(0,0,t+.9,3.3,3.3,.35,trim)}
   if(s.ht==='crown'){for(let k=0;k<12;k++){const a=k/12*Math.PI*2,x=Math.cos(a)*3.1*ha,y=Math.sin(a)*3*hb;E(x,y,top-.4,.6,.6,.5,gold);if(k%2===0)E(x,y,top+.5,.4,.4,.7,gold)}E(0,3*hb,top-.4,.5,.3,.5,'#e02a2a',1)}
@@ -4284,9 +4285,60 @@ function matTag(c,k){if(!MATR||typeof c!=='string'||c[0]!=='#'||MATR.has(c))retu
 function autoMat(c){const v=col4(c),r=v[0],g=v[1],b=v[2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,s=d<1e-3?0:d/(1-Math.abs(2*l-1));let h=0;
  if(d>1e-3){h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
  if(l>.84&&s<.4)return 9;if(s<.16&&l>.36)return 4;if(h>=38&&h<=58&&s>.55&&l>.42&&l<.75)return 4;if(h>=14&&h<=42&&s>.25&&s<.8&&l>.1&&l<.42)return 8;return 0}
-function g3tess(M,later){gripFix(M);const v=[],mc=new Map(),mOf=col=>{if(typeof col!=='string')return 0;let m=mc.get(col);if(m==null){const a=autoMat(col);m=MATR&&MATR.has(col)?MATR.get(col):MATD?(a===9?9:a===4&&col4(col)[0]<.75?4:MATD):a;mc.set(col,m)}return m};
+
+/* one-skin prototype: the larger skin-coloured parts of a figure are fused into one continuous surface (smooth union of
+   their shapes, meshed with surface nets); small parts (fingers, thumbs) and every non-skin part stay as crisp separate parts */
+var SKINP=1,SKINH=.34,SKINK=.32,SKINMIN=.45,SKINHF=.21,SKINHH=.12;
+/* the front of the body at (x,z): the furthest-forward point of any body ellipsoid there, so straps and studs sit on it */
+function frontY(M,x,z){let y=-9;for(const p of M){if(p[8]!==0||p.g)continue;const u=1-((x-p[0])/p[3])**2-((z-p[2])/p[5])**2;if(u>0)y=Math.max(y,p[1]+p[4]*Math.sqrt(u))}return y<-8?2.3:y}
+function skinNets(M,sel,h,k){const g=skinNetsG(M,sel,h,k);let r;while(!(r=g.next()).done);return r.value}
+function* skinNetsG(M,sel,h,k){const parts=[];let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+ for(const q of sel){const p=M[q];let s;if(p[8]===0)s={t:0,x:p[0],y:p[1],z:p[2],a:p[3],b:p[4],c:p[5],q};else{const a=[p[9],p[10],p[11]],d=v3sub([p[12],p[13],p[14]],a),L2=v3dot(d,d)||1e-6;s={t:2,a,d,L2,r0:p[15],r1:p[16],flat:Math.max(p[15],p[16])>=.6,L:Math.sqrt(L2),q}}
+  const r=p[8]===0?Math.max(p[3],p[4],p[5]):Math.max(p[15],p[16]),A=p[8]===0?[p[0],p[1],p[2]]:[p[9],p[10],p[11]],B=p[8]===0?A:[p[12],p[13],p[14]];
+  s.lo=[0,1,2].map(i=>Math.min(A[i],B[i])-r-k-h);s.hi=[0,1,2].map(i=>Math.max(A[i],B[i])+r+k+h);for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],s.lo[i]);hi[i]=Math.max(hi[i],s.hi[i])}parts.push(s)}
+ const sd=(s,x,y,z)=>{if(s.t===0){const px=x-s.x,py=y-s.y,pz=z-s.z,k0=Math.hypot(px/s.a,py/s.b,pz/s.c),k1=Math.hypot(px/(s.a*s.a),py/(s.b*s.b),pz/(s.c*s.c))||1e-6;return k0*(k0-1)/k1}
+  const px=x-s.a[0],py=y-s.a[1],pz=z-s.a[2];let t=(px*s.d[0]+py*s.d[1]+pz*s.d[2])/s.L2;
+  if(s.flat){const tc=t<0?0:t>1?1:t,dr=Math.hypot(px-s.d[0]*t,py-s.d[1]*t,pz-s.d[2]*t)-(s.r0+(s.r1-s.r0)*tc),da=(t<0?-t:t>1?t-1:-Math.min(t,1-t))*s.L;return dr>0&&da>0?Math.hypot(dr,da):Math.max(dr,da)}
+  t=t<0?0:t>1?1:t;return Math.hypot(px-s.d[0]*t,py-s.d[1]*t,pz-s.d[2]*t)-(s.r0+(s.r1-s.r0)*t)};
+ const nx=Math.ceil((hi[0]-lo[0])/h)+1,ny=Math.ceil((hi[1]-lo[1])/h)+1,nz=Math.ceil((hi[2]-lo[2])/h)+1,N=nx*ny*nz,F=new Float32Array(N).fill(1e3),O=new Int16Array(N).fill(-1),F2=new Float32Array(N).fill(1e3);
+ const id=(i,j,l)=>(l*ny+j)*nx+i;
+ for(let pI=0;pI<parts.length;pI++){yield;const s=parts[pI],i0=Math.max(0,Math.floor((s.lo[0]-lo[0])/h)),i1=Math.min(nx-1,Math.ceil((s.hi[0]-lo[0])/h)),j0=Math.max(0,Math.floor((s.lo[1]-lo[1])/h)),j1=Math.min(ny-1,Math.ceil((s.hi[1]-lo[1])/h)),l0=Math.max(0,Math.floor((s.lo[2]-lo[2])/h)),l1=Math.min(nz-1,Math.ceil((s.hi[2]-lo[2])/h));
+  for(let l=l0;l<=l1;l++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const g=id(i,j,l),d=sd(s,lo[0]+i*h,lo[1]+j*h,lo[2]+l*h),a=F[g];
+   if(d<F2[g]){if(d<a){F2[g]=a;F[g]=d;O[g]=pI}else F2[g]=d}
+   const b=F[g],e=Math.max(k-Math.abs(a-d),0)/k;if(a<1e2&&e>0)F[g]=Math.min(a,d)-e*e*k*.25;else if(a<1e2)F[g]=Math.min(a,d);if(F[g]>b)F[g]=b}}
+ // surface nets: one vertex per cell the surface crosses, at the average of its edge crossings
+ const vid=new Int32Array(N).fill(-1),pos=[],nrm=[],own=[],E=[[0,0,0,1,0,0],[0,1,0,1,1,0],[0,0,1,1,0,1],[0,1,1,1,1,1],[0,0,0,0,1,0],[1,0,0,1,1,0],[0,0,1,0,1,1],[1,0,1,1,1,1],[0,0,0,0,0,1],[1,0,0,1,0,1],[0,1,0,0,1,1],[1,1,0,1,1,1]];
+ const f=(i,j,l)=>F[id(i,j,l)];
+ for(let l=0;l<nz-1;l++){yield;for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let neg=0,pos2=0;for(let c=0;c<8;c++){const v=f(i+(c&1),j+(c>>1&1),l+(c>>2&1));if(v<0)neg++;else pos2++}if(!neg||!pos2)continue;
+  let sx=0,sy=0,sz=0,n=0;for(const e of E){const a=f(i+e[0],j+e[1],l+e[2]),b=f(i+e[3],j+e[4],l+e[5]);if((a<0)===(b<0))continue;const t=a/(a-b);sx+=e[0]+(e[3]-e[0])*t;sy+=e[1]+(e[4]-e[1])*t;sz+=e[2]+(e[5]-e[2])*t;n++}
+  const x=lo[0]+(i+sx/n)*h,y=lo[1]+(j+sy/n)*h,z=lo[2]+(l+sz/n)*h,g=(I,J,L)=>F[id(Math.min(nx-1,Math.max(0,I)),Math.min(ny-1,Math.max(0,J)),Math.min(nz-1,Math.max(0,L)))];
+  let gx=g(i+1,j,l)-g(i,j,l)+g(i+1,j+1,l)-g(i,j+1,l)+g(i+1,j,l+1)-g(i,j,l+1)+g(i+1,j+1,l+1)-g(i,j+1,l+1),gy=g(i,j+1,l)-g(i,j,l)+g(i+1,j+1,l)-g(i+1,j,l)+g(i,j+1,l+1)-g(i,j,l+1)+g(i+1,j+1,l+1)-g(i+1,j,l+1),gz=g(i,j,l+1)-g(i,j,l)+g(i+1,j,l+1)-g(i+1,j,l)+g(i,j+1,l+1)-g(i,j+1,l)+g(i+1,j+1,l+1)-g(i+1,j+1,l);const gl=Math.hypot(gx,gy,gz)||1;
+  let bo=-1,bd=1e9;for(let c=0;c<8;c++){const G=id(i+(c&1),j+(c>>1&1),l+(c>>2&1));if(O[G]>=0&&Math.abs(F[G])<bd){bd=Math.abs(F[G]);bo=O[G]}}
+  vid[id(i,j,l)]=pos.length/3;pos.push(x,y,z);nrm.push(gx/gl,gy/gl,gz/gl);own.push(bo<0?sel[0]:parts[bo].q)}}
+ const tri=[];for(let l=1;l<nz-1;l++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const a=f(i,j,l);
+  for(let ax=0;ax<3;ax++){const I=i+(ax===0),J=j+(ax===1),L=l+(ax===2);if(I>=nx||J>=ny||L>=nz)continue;const b=f(I,J,L);if((a<0)===(b<0))continue;
+   const c=ax===0?[[0,0,0],[0,-1,0],[0,-1,-1],[0,0,-1]]:ax===1?[[0,0,0],[0,0,-1],[-1,0,-1],[-1,0,0]]:[[0,0,0],[-1,0,0],[-1,-1,0],[0,-1,0]];
+   const v=c.map(o=>vid[id(i+o[0],j+o[1],l+o[2])]);if(v.some(x=>x<0))continue;if(a<0)tri.push(v[0],v[1],v[2],v[0],v[2],v[3]);else tri.push(v[0],v[2],v[1],v[0],v[3],v[2])}}
+ return{pos,nrm,own,tri}}
+function skinRes(g){return g==='b'||g[0]==='c'?[SKINH,SKINK]:g==='f'?[SKINHF,.22]:[SKINHH,.17]}
+function skinGroups(M,mOf){const GR=new Map(),gp=(k,q)=>{let a=GR.get(k);if(!a)GR.set(k,a=[]);a.push(q)};
+ for(let q=0;q<M.length;q++){const p=M[q];if(p[7]||(p[8]!==0&&p[8]!==2))continue;const r=p[8]===0?Math.min(p[3],p[4],p[5]):Math.min(p[15],p[16]),g=p.g;
+  if(g&&g[0]==='h'){gp(g,q);continue}const mt=mOf(p[6]);if(mt===2&&!g&&r>=SKINMIN&&(M.wS==null||q<M.wS)){gp('c'+p[6],q);continue}if(mt!==1)continue;if(g==='f'){if(r>=.12)gp('f',q)}else if(r>=SKINMIN)gp('b',q)}
+ return [...GR].filter(x=>x[1].length>1)}
+function g3mof(col){if(typeof col!=='string')return 0;const a=autoMat(col);return MATR&&MATR.has(col)?MATR.get(col):MATD?(a===9?9:a===4&&col4(col)[0]<.75?4:MATD):a}
+/* the one-skin finishing job: the fused skins are worked out a slice at a time, then the figure is rebuilt with them and
+   finished as usual; until it is ready the quick first mesh is shown */
+function* g3skinFinishG(M,d,mat){const sv=[MATR,MATD];MATR=mat[0];MATD=mat[1];const GR=skinGroups(M,g3mof);MATR=sv[0];MATD=sv[1];const pre=[];
+ for(const [g,sel] of GR){const R=yield* skinNetsG(M,sel,...skinRes(g));pre.push([g,sel,R])}yield;
+ const s2=[MATR,MATD];MATR=mat[0];MATD=mat[1];let v2;try{v2=g3tess(M,1,pre)}finally{MATR=s2[0];MATD=s2[1]}
+ yield* g3finishG(M,v2);d.pack=v2.pack;d.v2=v2}
+function g3tess(M,later,pre){gripFix(M);const v=[],mc=new Map(),mOf=col=>{if(typeof col!=='string')return 0;let m=mc.get(col);if(m==null){const a=autoMat(col);m=MATR&&MATR.has(col)?MATR.get(col):MATD?(a===9?9:a===4&&col4(col)[0]<.75?4:MATD):a;mc.set(col,m)}return m};
  let cm=0,cpi=-1,VB=new Float32Array(1<<16),nvv=0;const pi=[],pm=[],P=(x,y,z,nx,ny,nz,c,em,u,w)=>{if(nvv+12>VB.length){const nb=new Float32Array(VB.length*2);nb.set(VB);VB=nb}VB[nvv]=x;VB[nvv+1]=y;VB[nvv+2]=z;VB[nvv+3]=nx;VB[nvv+4]=ny;VB[nvv+5]=nz;VB[nvv+6]=c[0];VB[nvv+7]=c[1];VB[nvv+8]=c[2];VB[nvv+9]=em?1:cm*2;VB[nvv+10]=u||0;VB[nvv+11]=w||0;nvv+=12;pi.push(cpi)};
- for(let q0=0;q0<M.length;q0++){const p=M[q0],[x,y,z,rx,ry,rz,col,em,ty]=p,c=col4(col);cm=mOf(col);cpi=q0;pm[q0]=em?-1:cm;
+ let skip=null;if(pre||SKINP&&!G3LO&&!later){const t0=performance.now();let nt=0;skip=new Set();const PR=pre||skinGroups(M,mOf).map(([g,sel])=>[g,sel,skinNets(M,sel,...skinRes(g))]);
+  for(const [g,sel,R] of PR){for(const q of sel){skip.add(q);pm[q]=mOf(M[q][6])}nt+=R.tri.length/3;(M.skinG||(M.skinG={}))[g]=R.tri.length/3;
+   for(let i=0;i<R.tri.length;i++){const vi=R.tri[i],p=M[R.own[vi]];cm=mOf(p[6]);cpi=-1;P(R.pos[vi*3],R.pos[vi*3+1],R.pos[vi*3+2],R.nrm[vi*3],R.nrm[vi*3+1],R.nrm[vi*3+2],col4(p[6]),0,R.pos[vi*3]+R.pos[vi*3+1],R.pos[vi*3+2])}}
+  M.skinT=performance.now()-t0;M.skinTris=nt}
+ for(let q0=0;q0<M.length;q0++){const p=M[q0],[x,y,z,rx,ry,rz,col,em,ty]=p,c=col4(col);cm=mOf(col);cpi=q0;pm[q0]=em?-1:cm;if(skip&&skip.has(q0))continue;
   if(G3LO&&!em&&ty!==3&&(ty===2?Math.max(p[15],p[16]):Math.max(rx,ry,rz))<.32)continue;
   if(ty>=2){tessExtra(p,P,c,em);continue}
   if(ty===1){for(let ax=0;ax<3;ax++)for(const sg of [-1,1]){const n=[0,0,0];n[ax]=sg;const u=(ax+1)%3,w=(ax+2)%3,r=[rx,ry,rz],cc=[x,y,z];
@@ -4372,8 +4424,8 @@ function g3mesh(key,make,lo){const k2=lo?key+'~lo':key;let m=MESH[k2];if(m){m.t=
  const base=key.replace(/[\d_]+$/,'');
  if((V3.bspent||0)>(V3.bbud||5)){const alt=(!lo&&MESH[key+'~lo'])||FALL[base+(lo?'~lo':'')]||FALL[base+(lo?'':'~lo')];if(alt){if(!BQ.has(k2))BQ.set(k2,{key,make,lo});alt.t=V3.now||0;return alt}}
  return g3mbuild(key,make,lo)}
-function g3mbuild(key,make,lo){const k2=lo?key+'~lo':key,t0=performance.now(),gl=V3.gl;MATR=new Map();MATD=0;G3LO=lo?1:0;let d,M;try{M=make();d=g3tess(M,1)}finally{MATR=null;MATD=0;G3LO=0}
- const b=gl.createBuffer(),m=MESH[k2]={b,n:d.length/12,job:lo?null:{M,d},t:V3.now||0,bytes:d.byteLength};
+function g3mbuild(key,make,lo){const k2=lo?key+'~lo':key,t0=performance.now(),gl=V3.gl;MATR=new Map();MATD=0;G3LO=lo?1:0;let d,M,MATR0,MATD0;try{M=make();d=g3tess(M,1);MATR0=MATR;MATD0=MATD}finally{MATR=null;MATD=0;G3LO=0}
+ const b=gl.createBuffer(),m=MESH[k2]={b,n:d.length/12,job:lo?null:{M,d,mat:[MATR0,MATD0]},t:V3.now||0,bytes:d.byteLength};
  if(lo&&g3upload(gl,m,g3packNow(d))){}else{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW)}
  if(!lo)MESHQ.push(k2);FALL[key.replace(/[\d_]+$/,'')+(lo?'~lo':'')]=m;V3.bspent=(V3.bspent||0)+performance.now()-t0;return m}
 /* the finishing pass (seamless joints, contact shading, hidden-triangle culling, packing) runs a little later, a few
@@ -4384,7 +4436,7 @@ const MESHQ=[];function g3meshJobs(gl,ms){const t0=performance.now();V3.now=t0;V
  for(const [k2,q] of BQ){if((V3.bspent||0)>(V3.bbud||5))break;BQ.delete(k2);if(!MESH[k2])try{g3mbuild(q.key,q.make,q.lo)}catch(e){}}
  if(!V3.mSweep||t0-V3.mSweep>5000){V3.mSweep=t0;for(const k in MESH){const m=MESH[k];if(!m.job&&t0-m.t>30000){gl.deleteBuffer(m.b);if(m.ib)gl.deleteBuffer(m.ib);delete MESH[k];for(const f in FALL)if(FALL[f]===m)delete FALL[f]}}}
  while(MESHQ.length&&performance.now()-t0<ms){const m=MESH[MESHQ[0]];if(!m||!m.job){MESHQ.shift();continue}
- const J=m.job;if(!J.g)J.g=g3finishG(J.M,J.d);let done=false;try{while(performance.now()-t0<ms){if(J.g.next().done){done=true;break}}}catch(e){done=true}
+ const J=m.job;if(!J.g)J.g=SKINP&&J.M.hero3?g3skinFinishG(J.M,J.d,J.mat):g3finishG(J.M,J.d);let done=false;try{while(performance.now()-t0<ms){if(J.g.next().done){done=true;break}}}catch(e){done=true}
  if(done){m.job=null;MESHQ.shift();if(!(J.d.pack&&g3upload(gl,m,J.d.pack))){gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferData(gl.ARRAY_BUFFER,J.d,gl.STATIC_DRAW)}}}}
 function g3meshProg(gl,prog){V3.Ms=prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec2 aT;varying vec2 vT;uniform mat4 uM;uniform vec4 uPos;uniform vec2 uF;uniform vec4 uX;uniform vec3 uEye;varying vec3 vN;varying vec4 vC;
 void main(){vec3 p=aP+aN*uX.x;float cs=cos(uX.z),sn=sin(uX.z);vec2 xy=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs),nxy=vec2(aN.x*cs-aN.y*sn,aN.x*sn+aN.y*cs);
@@ -4492,7 +4544,7 @@ function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){if(!depthOnly)g3meshJobs(gl,MES
 function g3silhouettes(gl,L){if(V3.noSil)return;const P=V3.Ms;gl.useProgram(P.p);gl.disableVertexAttribArray(3);gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
  for(const o of L){if(o.a<.5||!(o.hero||o.sil))continue;const m=MESH[o.key]||MESH[o.key+'~lo'];if(!m)continue;if(o.hero){const c=col4(o.hero.h.col);gl.uniform4f(P.U.uSolid,c[0],c[1],c[2],.55)}else gl.uniform4f(P.U.uSolid,...o.sil);
   gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,48,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,24);
-  gl.uniform4f(P.U.uPos,o.x,o.lift,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,0,o.sq,o.spin,o.tilt||0);g3draw(gl,m)}
+  /* lifted a touch so the soles, which rest on the floor, never count as hidden by it */gl.uniform4f(P.U.uPos,o.x,o.lift+.7,o.z,o.sc);gl.uniform2f(P.U.uF,o.f[0],o.f[1]);gl.uniform4f(P.U.uX,0,o.sq,o.spin,o.tilt||0);g3draw(gl,m)}
  gl.uniform4f(P.U.uSolid,0,0,0,0);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 // health bars over the heroes' heads, drawn flat on top of the picture so they are never hidden
 function g3bars(){for(const e of players){if(!e.alive||e.inExit||e.fall)continue;const q=V3.proj(e.x,e.y,25+(e.rz||0));if(!q||q[0]<-10||q[0]>VW+10||q[1]<-10||q[1]>VH+10)continue;

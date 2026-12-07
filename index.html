@@ -720,7 +720,26 @@ function headXf(M,i0,hz){xfFrom(M,i0,q=>[q[0]*HEADK[0],.15+(q[1]-.3)*HEADK[1],hz
 const headScaleF=k=>q=>[q[0]*k,.2+(q[1]-.2)*k,12.3+(q[2]-12.3)*k];
 const ring=(n,f)=>Array.from({length:n},(_,i)=>f(i/n*Math.PI*2));
 /* a hand: palm, four jointed fingers curled in and a thumb, turned to follow the forearm (d = wrist direction) */
-function handMesh(E,F,h,d,r,col,noFingers){let sd=v3cross(d,[0,0,1]);if(Math.hypot(...sd)<.2)sd=v3cross(d,[0,1,0]);sd=v3n(sd);const up=v3n(v3cross(sd,d));
+/* hands holding something: once a figure is built, a hand that has a weapon's shaft (haft, grip, staff, bow) running
+   through it is rebuilt as a fist: palm against the shaft, four fingers wrapped round it and the thumb closing the other way */
+function gripFix(M){const H=M.hands;if(!H||M.gripped)return M;M.gripped=1;const wS=M.wS==null?1e9:M.wS,rods=[];
+ for(let i=wS;i<M.length;i++){const p=M[i];if(p[8]!==2)continue;const a=[p[9],p[10],p[11]],b=[p[12],p[13],p[14]],d=v3sub(b,a),L=Math.hypot(d[0],d[1],d[2]);if(L>1.1)rods.push({i,a,d,L,r0:p[15],r1:p[16],col:p[6]})}
+ const rem=new Set(),add=[];
+ for(const hd of H){let best=null,bd=1e9;
+  for(const R of rods){if(R.i>=(hd.a0??hd.i0)&&R.i<hd.i1||R.col===hd.col)continue;const w=v3n(R.d);
+   const t=v3dot(v3sub(hd.h,R.a),R.d)/(R.L*R.L);if(t<-.06||t>1.06)continue;const tt=Math.min(1,Math.max(0,t)),c=v3add(R.a,R.d,tt),dist=Math.hypot(...v3sub(hd.h,c)),rr=R.r0+(R.r1-R.r0)*tt;
+   if(rr>hd.r*.9||rr<.2||dist>hd.r*1.1+rr)continue;if(dist<bd){bd=dist;best={c,w,rr}}}
+  if(!best)continue;for(let i=hd.i0;i<hd.i1;i++)rem.add(i);gripParts(add,hd,best)}
+ if(!rem.size)return M;let j=0;for(let i=0;i<M.length;i++)if(!rem.has(i))M[j++]=M[i];M.length=j;for(const p of add)M.push(p);return M}
+function gripParts(out,hd,b){const {c,w,rr}=b,r=hd.r,col=hd.col,fc=shade(col,.94),E=(x,y,z,a,bb,cc,cl)=>out.push([x,y,z,a,bb,cc,cl,0,0]),F=(a,bb,r0,r1,cl)=>out.push(partF(a,bb,r0,r1,cl));
+ let p=v3sub([0,0,0],hd.d);p=v3sub(p,w.map(x=>x*v3dot(p,w)));if(Math.hypot(...p)<.1){p=v3cross(w,[0,0,1]);if(Math.hypot(...p)<.1)p=v3cross(w,[0,1,0])}p=v3n(p);const q=v3n(v3cross(w,p)),R=rr+.2*r;
+ const P=(o,a)=>v3add(v3add(c,w,o),v3add(p.map(x=>x*Math.cos(a)),q,Math.sin(a)),R),DG=Math.PI/180;
+ const pc=v3add(c,p,rr+.38*r);E(pc[0],pc[1],pc[2],.6*r,.6*r,.6*r,col);
+ const wr=v3add(c,p,rr+.45*r);F(v3add(wr,w,0),v3add(v3add(c,p,rr+.6*r),hd.d,-.9*r),.5*r,.55*r,col);
+ for(let k=0;k<4;k++){const o=(k-1.5)*.36*r,A=[25,110,195,265].map(a=>a*DG);for(let i=0;i<3;i++)F(P(o,A[i]),P(o,A[i+1]),(.25-i*.025)*r,(.23-i*.03)*r,fc);const kn=P(o,A[1]);E(kn[0],kn[1],kn[2],.24*r,.24*r,.24*r,fc)}
+ const o=-1.75*.36*r,T=[-15,-85,-150].map(a=>a*DG);F(P(o,T[0]),P(o,T[1]),.27*r,.23*r,fc);F(P(o,T[1]),P(o,T[2]),.23*r,.18*r,fc)}
+function handMesh(E,F,h,d,r,col,noFingers,M){const i0=M?M.length:0;handMesh0(E,F,h,d,r,col,noFingers);if(M&&!noFingers)(M.hands||(M.hands=[])).push({i0,i1:M.length,h,d,r,col})}
+function handMesh0(E,F,h,d,r,col,noFingers){let sd=v3cross(d,[0,0,1]);if(Math.hypot(...sd)<.2)sd=v3cross(d,[0,1,0]);sd=v3n(sd);const up=v3n(v3cross(sd,d));
  E(h[0],h[1],h[2],.82*r,.82*r,.86*r,col);if(noFingers)return;const fc=shade(col,.94);
  for(let i=0;i<4;i++){const o=(i-1.5)*.37*r,b0=v3add(v3add(h,d,.5*r),sd,o),b1=v3add(v3add(b0,d,.55*r-Math.abs(i-1.5)*.08*r),up,-.12*r),b2=v3add(v3add(b1,d,.2*r),up,-.48*r);
   F(b0,b1,.25*r,.23*r,fc);F(b1,b2,.23*r,.18*r,fc)}
@@ -781,16 +800,17 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
  if(!am||am==='none'||am==='bone')for(const s of [-1,1])E(s*3.85*w,0,11.35,1.5*aw*LT,1.5*LT,1.4*LT,Q.shoulder||(Q.arm===sk?shade(sk,1.04):Q.arm));
  F([0,.15,11.7],[0,.35,12.85],1.05*LT,.95*LT,sk);
  // ---- arms ----
- const hand3=(el,h,r,col,s)=>handMesh(E,F,h,v3n(v3sub(h,el)),r,col,Q.claws||bone&&r<.6);
- const R=1*aw*LT,limb=(sh,hand,s,out)=>{const mid=[(sh[0]+hand[0])/2,(sh[1]+hand[1])/2,(sh[2]+hand[2])/2],el=v3add(mid,[s*out,-.55,-.4]);
+ const hand3=(el,h,r,col,s)=>handMesh(E,F,h,v3n(v3sub(h,el)),r,col,Q.claws||bone&&r<.6,M);
+ const R=1*aw*LT,limb=(sh,hand,s,out)=>{const la=M.length;const mid=[(sh[0]+hand[0])/2,(sh[1]+hand[1])/2,(sh[2]+hand[2])/2],el=v3add(mid,[s*out,-.55,-.4]);
   F(sh,el,1.28*R,1.02*R,Q.arm);E(el[0],el[1],el[2],1.02*R,1.02*R,1.02*R,Q.elbow||Q.arm);F(el,hand,1.0*R,.82*R,Q.fore||Q.arm);
   const lp=(a,b,t)=>v3add(a,v3sub(b,a),t);if(!bone){const bi=lp(sh,el,.42),fo=lp(el,hand,.28),bareA=Q.arm===sk,mu=bareA?1.3:1.1;E(bi[0],bi[1]+.2,bi[2],mu*R,mu*R,mu*R,Q.arm);if((Q.fore||Q.arm)===sk&&!Q.brace)E(fo[0],fo[1],fo[2],1.12*R,1.12*R,1.12*R,Q.fore||Q.arm);
    if(Q.skirt==='robe')F(lp(el,hand,.5),lp(el,hand,.88),1.02*R,1.5*R,Q.fore||Q.arm);else if((Q.fore||Q.arm)!==sk&&!Q.brace)F(lp(el,hand,.8),lp(el,hand,.93),.96*R,.92*R,shade(Q.fore||Q.arm,.72))}
   if(Q.brace){F(v3add(el,v3sub(hand,el),.35),v3add(el,v3sub(hand,el),.92),1.2*Math.max(R,.8),1.06*Math.max(R,.8),Q.brace);for(const t of [.45,.8])F(v3add(el,v3sub(hand,el),t),v3add(el,v3sub(hand,el),t+.05),1.27*Math.max(R,.8),1.25*Math.max(R,.8),shade(Q.brace,.7))}
-  hand3(el,hand,.95*Math.max(R,.75),Q.hand||sk,s);
+  hand3(el,hand,.95*Math.max(R,.75),Q.hand||sk,s);if(M.hands&&M.hands.length)M.hands[M.hands.length-1].a0=la;
   if(Q.claws)for(const c of [-.5,0,.5])F([hand[0]+c,hand[1]+.6,hand[2]-.3],[hand[0]+c*1.2,hand[1]+1.6,hand[2]-1],.22,.05,'#f4f0e0')};
  const SH=s=>[s*4.05*w,0,11.15],rest=s=>[s*4.45*w,-s*st*1.5,6.1];
  const wp=Q.weapon,swing=['axe','sword','hammer','mace','spear','dagger','pick'].includes(wp),posed=(wp==='bow'||wp==='staff'||wp==='wand')&&sw>=0;
+ M.wS=M.length;
  if(!Q.noArms){if(swing)heldWeapon2(M,E,F,S,Q,w,st,sw,limb);
  else if(wp==='gun'){const HP=[3,5.4-(sw>=0?.8:0),9.4],LH=[-1.4,6.4-(sw>=0?.8:0),9.8];limb(SH(1),HP,1,.6);limb(SH(-1),LH,-1,.6);
   const G=itemModel('w_'+Q.gun),k=.82;for(const q of G){if(q[8]>=2){const p=JSON.parse(JSON.stringify(q));xfPart(p,v=>[.8+v[1]*k,HP[1]+2+v[0]*k,HP[2]+(v[2]-2)*k],[k,k,k]);M.push(p)}else E(.8+q[1]*k,HP[1]+2+q[0]*k,HP[2]+(q[2]-2)*k,q[4]*k,q[3]*k,q[5]*k,q[6],q[7])}}
@@ -1151,7 +1171,7 @@ const CAM=52*Math.PI/180,CAMF=[0,Math.cos(CAM),-Math.sin(CAM)],CAMU=[0,Math.sin(
  LIGHT=(()=>{const v=[-.55,-.5,.72],m=Math.hypot(...v);return v.map(a=>a/m)})();
 // trace a model into a grid of gw x gh game pixels (2 samples each way); ground line at gy, centre at gw/2
 let TC={F:CAMF,U:CAMU};
-function traceModel(M,K,d,gw,gh,gy){M=expandParts(M);
+function traceModel(M,K,d,gw,gh,gy){gripFix(M);M=expandParts(M);
  const a=d*Math.PI/4,fx=Math.sin(a),fy=Math.cos(a),R=[fy,-fx,0],F=[fx,fy,0],dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],
   dl=[dot(TC.F,R)/K,dot(TC.F,F)/K,TC.F[2]/K],W=gw*RSP,H=gh*RSP,G=[];
  const PS=M.map(p=>{const wx=(p[0]*R[0]+p[1]*F[0])*K,wy=(p[0]*R[1]+p[1]*F[1])*K,wz=p[2]*K;return[wx,wy*TC.U[1]+wz*TC.U[2],Math.max(p[3],p[4],p[5])*K*(p[8]?1.8:1.02)+.6]});
@@ -1958,14 +1978,14 @@ function bossModel(k,f,P){const hz=14.6;if(MATR)MATD={dragon:6,basilisk:6,wyrm:6
   if(k==='frostgiant')Q.face='longbeard',Q.hairC='#e8f0ff';
   const M=figV2(Q,0,-1),{E,C}=mkModel(M),F=(a,b,r0,r1,c,em)=>M.push(partF(a,b,r0,r1,c,em)),S=(pts,th,c,em)=>M.push(partS(pts,th,c,em));
   // arms: shoulder, upper arm, elbow, forearm and hand on tapered rods; claws for the beasts
-  const bArm=(s,a,b,claw)=>{const Sh=[s*4.15*w,0,11.1],d=t=>[0,Math.sin(t),-Math.cos(t)],u=d(a),v=d(a+b),L=2.65*Math.min(1.2,w),R=Math.min(1.25,w);
+  const bArm=(s,a,b,claw)=>{const la=M.length,Sh=[s*4.15*w,0,11.1],d=t=>[0,Math.sin(t),-Math.cos(t)],u=d(a),v=d(a+b),L=2.65*Math.min(1.2,w),R=Math.min(1.25,w);
    const el=[Sh[0]+s*.35,Sh[1]+u[1]*L,Sh[2]+u[2]*L],h=[el[0],el[1]+v[1]*L,el[2]+v[2]*L];
    E(Sh[0],Sh[1],Sh[2],1.65*R,1.65*R,1.45*R,Q.am==='plate'?Q.metal:shade(arm,1.05));F(Sh,el,1.35*R,1.08*R,arm);E(el[0],el[1],el[2],1.08*R,1.08*R,1.08*R,arm);F(el,h,1.05*R,.85*R,arm);
    if(Q.am==='plate')F([el[0]+(h[0]-el[0])*.3,el[1]+(h[1]-el[1])*.3,el[2]+(h[2]-el[2])*.3],[el[0]+(h[0]-el[0])*.9,el[1]+(h[1]-el[1])*.9,el[2]+(h[2]-el[2])*.9],1.15*R,1*R,Q.metal);
    if(arm===sk){const bi=v3add(Sh,v3sub(el,Sh),.45),fo=v3add(el,v3sub(h,el),.3);E(bi[0],bi[1],bi[2],1.42*R,1.42*R,1.42*R,arm);E(fo[0],fo[1],fo[2],1.2*R,1.2*R,1.2*R,arm)}
-   handMesh(E,F,h,v,1.25*R,Q.am==='plate'?shade(Q.metal,.9):sk,claw);
+   handMesh(E,F,h,v,1.25*R,Q.am==='plate'?shade(Q.metal,.9):sk,claw,M);if(M.hands&&M.hands.length&&!claw)M.hands[M.hands.length-1].a0=la;
    if(claw)for(const c of [-.7,0,.7])F([h[0]+c,h[1]+v[1]*.6,h[2]+v[2]*.6],[h[0]+c*1.3,h[1]+v[1]*2.4+.5,h[2]+v[2]*2.4],.32,.05,'#f4f0e0');return{h,v}};
-  const claw=k==='werewolf'||k==='troll',Rh=bArm(1,P.aR,P.bR,claw),Lh=bArm(-1,P.aL,P.bL,claw);
+  const claw=k==='werewolf'||k==='troll',Rh=bArm(1,P.aR,P.bR,claw),Lh=bArm(-1,P.aL,P.bL,claw);M.wS=M.length;
   const along=(h,dir)=>t=>[h[0],h[1]+dir[1]*t,h[2]+dir[2]*t],X=(p,x)=>[p[0]+x,p[1],p[2]];
   const wpnAt=()=>{const wa=P.aR+P.bR+P.wo;return along(Rh.h,[0,Math.sin(wa),-Math.cos(wa)])};
   if(o0.club){const at=wpnAt();F(at(-1.2),at(6.8),.6,1.05,o0.club);const hd=at(8);E(hd[0],hd[1],hd[2],1.75,1.75,1.9,o0.club);
@@ -2820,7 +2840,10 @@ $('padCancel').onclick=()=>padSetupEnd('Setup cancelled; the controller keeps it
 $('padSkip').onclick=()=>{const S=padSetup;if(!S)return;if(S.one){padSetupEnd('No change.');return}S.step++;if(S.step>=PADCTL.length){const g=padsNow()[S.idx];if(g){padMaps[g.id]=S.map;store.set('crypt-pads',JSON.stringify(padMaps))}padSetupEnd('Saved.')}else padPrompt()};
 $('padSet').addEventListener('toggle',padList);setInterval(()=>{if($('padSet').open&&!padSetup&&!$('padSet').contains(document.activeElement))padList()},2000);
 const stick=$('stick'),knob=$('knob');let sid=null;
-function ensureTouch(){if(touchSlot<0||!players[touchSlot].joined){const p=players.find(p=>p.joined);touchSlot=p?p.i:0}}
+/* the on-screen controls always drive a hero a person is playing: never one the computer is steering (after a card was tapped
+   twice, helpers were added, or a save was loaded the old choice could point at a computer helper, leaving your hero stuck) */
+function fixTouch(){const ok=p=>p&&p.joined&&!p.ai&&!(NET.own&&NET.own[p.i]);if(ok(players[touchSlot]))return true;const h=players.find(p=>ok(p)&&!(typeof pads!=='undefined'&&pads[p.src]))||players.find(ok);if(h){touchSlot=h.i;return true}return false}
+function ensureTouch(){if(fixTouch())return;if(touchSlot<0||!players[touchSlot].joined){const p=players.find(p=>p.joined);touchSlot=p?p.i:0}}
 let sOx=0,sOy=0;
 function moveStick(e){const r=stick.getBoundingClientRect(),R=r.width*.36;let x=e.clientX-sOx,y=e.clientY-sOy;const m=Math.hypot(x,y);
  if(m>R){sOx+=x*(1-R/m);sOy+=y*(1-R/m);x*=R/m;y*=R/m}touch.dx=x/R;touch.dy=y/R;knob.style.transform=`translate(${x}px,${y}px)`}
@@ -2891,7 +2914,7 @@ function hud(){hudEl.dataset.level=level;winBtnUpd();players.forEach((p,i)=>{con
  {const me=NET.role==='client'?players[NET.own.indexOf(NET.me)]:players[touchSlot];$('bWep').hidden=!(state==='play'&&me&&me.weps&&me.weps.length)}}
 function showMsg(html){const m=$('msg');m.innerHTML=html;m.hidden=false}
 function applyNames(){players.forEach((p,i)=>{if(NET.own[i])return;p.nick=(NAMES[i]&&NAMES[i].nick)||'';NICKS[p.nick]=p.h.name})}
-function startGame(from=1,save=null){startGame0(from,save);if(state==='play')applyUpgStart()}
+function startGame(from=1,save=null){startGame0(from,save);if(state==='play'){applyUpgStart();if(document.body.classList.contains('touch'))fixTouch()}}
 function startGame0(from=1,save=null){applyNames();applyCustoms();if(typeof from!=='number')from=1;if(state==='play'||NET.role==='client')return;unlockAudio();
  if(!players.some(p=>p.joined&&!p.ai)){let i=touchSlot>=0?touchSlot:players.findIndex(p=>!NET.own[p.i]);if(i<0)i=0;players[i].joined=true;players[i].ai=false;players[i].src=i;if(document.body.classList.contains('touch'))touchSlot=i}
  level=Math.max(0,from-1);gameOverPending=false;players.forEach(q=>q.rsp=0);exiting=null;descend=null;players.forEach(q=>{q.inExit=false;q.torch=0;q.wlight=0});for(const k in told)delete told[k];
@@ -2971,6 +2994,7 @@ function step(){
  stepParts();stepSpells();for(const z of zaps)z.t++;while(zaps.length&&zaps[0].t>9)zaps.shift();
  if(flashT>0)flashT--;if(banner&&--banner.n<=0)banner=null;
  if(exiting){stepExit();return}
+ if(frame%30===0&&document.body.classList.contains('touch'))fixTouch();
  updateCam();
  let lowest=9999;
  for(const p of players){if(!p.alive||p.inExit)continue;
@@ -4236,7 +4260,7 @@ function matTag(c,k){if(!MATR||typeof c!=='string'||c[0]!=='#'||MATR.has(c))retu
 function autoMat(c){const v=col4(c),r=v[0],g=v[1],b=v[2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,s=d<1e-3?0:d/(1-Math.abs(2*l-1));let h=0;
  if(d>1e-3){h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
  if(l>.84&&s<.4)return 9;if(s<.16&&l>.36)return 4;if(h>=38&&h<=58&&s>.55&&l>.42&&l<.75)return 4;if(h>=14&&h<=42&&s>.25&&s<.8&&l>.1&&l<.42)return 8;return 0}
-function g3tess(M,later){const v=[],mc=new Map(),mOf=col=>{if(typeof col!=='string')return 0;let m=mc.get(col);if(m==null){const a=autoMat(col);m=MATR&&MATR.has(col)?MATR.get(col):MATD?(a===9?9:a===4&&col4(col)[0]<.75?4:MATD):a;mc.set(col,m)}return m};
+function g3tess(M,later){gripFix(M);const v=[],mc=new Map(),mOf=col=>{if(typeof col!=='string')return 0;let m=mc.get(col);if(m==null){const a=autoMat(col);m=MATR&&MATR.has(col)?MATR.get(col):MATD?(a===9?9:a===4&&col4(col)[0]<.75?4:MATD):a;mc.set(col,m)}return m};
  let cm=0,cpi=-1,VB=new Float32Array(1<<16),nvv=0;const pi=[],pm=[],P=(x,y,z,nx,ny,nz,c,em,u,w)=>{if(nvv+12>VB.length){const nb=new Float32Array(VB.length*2);nb.set(VB);VB=nb}VB[nvv]=x;VB[nvv+1]=y;VB[nvv+2]=z;VB[nvv+3]=nx;VB[nvv+4]=ny;VB[nvv+5]=nz;VB[nvv+6]=c[0];VB[nvv+7]=c[1];VB[nvv+8]=c[2];VB[nvv+9]=em?1:cm*2;VB[nvv+10]=u||0;VB[nvv+11]=w||0;nvv+=12;pi.push(cpi)};
  for(let q0=0;q0<M.length;q0++){const p=M[q0],[x,y,z,rx,ry,rz,col,em,ty]=p,c=col4(col);cm=mOf(col);cpi=q0;pm[q0]=em?-1:cm;
   if(G3LO&&!em&&ty!==3&&(ty===2?Math.max(p[15],p[16]):Math.max(rx,ry,rz))<.32)continue;

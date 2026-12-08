@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DarkBarrow Story Mode: Hearthvale preview</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;font-family:Georgia,'Times New Roman',serif}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// DarkBarrow Story Mode, Act I greybox preview (Hearthvale).
+// Rough blocks on purpose: this build checks layout, pacing and story flow, not art.
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let VW = 0, VH = 0, DPR = 1;
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
+addEventListener('resize', resize); resize();
+const T = 32;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// ---------- tiles ----------
+// 0 grass 1 path 2 water 3 palisade 4 building 5 tree 6 stone floor 7 dungeon wall 8 bridge 9 hill 10 grave 11 dirt 12 rock
+const SOLID = [0,0,1,1,1,1,0,1,0,0,1,0,1];
+const TCOL = ['#25381f','#5a4a33','#1d3550','#4a3524','#7a4e34','#173016','#3a3a40','#15141a','#6b5236','#2f4a27','#55555c','#40362b','#4a4540'];
+
+function makeMap(w, h, fill) { return { w, h, t: new Uint8Array(w * h).fill(fill), ents: [], dark: 0.88 }; }
+function tget(m, x, y) { return (x < 0 || y < 0 || x >= m.w || y >= m.h) ? 7 : m.t[y * m.w + x]; }
+function tset(m, x, y, v) { if (x >= 0 && y >= 0 && x < m.w && y < m.h) m.t[y * m.w + x] = v; }
+function rect(m, x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) tset(m, x, y, v); }
+function line(m, pts, wdt, v, only) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2);
+    for (let k = 0; k <= n; k++) { const x = x1 + (x2 - x1) * k / n, y = y1 + (y2 - y1) * k / n;
+      for (let dy = 0; dy < wdt; dy++) for (let dx = 0; dx < wdt; dx++) { const tx = Math.floor(x + dx), ty = Math.floor(y + dy); if (!only || only.includes(tget(m, tx, ty))) tset(m, tx, ty, v); } }
+  }
+}
+
+// ---------- village ----------
+const V = makeMap(72, 60, 0);
+V.name = 'Hearthvale'; V.dark = 0.74;
+(function buildVillage() {
+  const m = V;
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    const v = Math.sqrt(((x + .5 - 35) / 22) ** 2 + ((y + .5 - 29) / 17) ** 2);
+    if (v > 0.955 && v < 1.05) tset(m, x, y, 3);
+  }
+  // gates: north, east, west postern
+  rect(m, 33, 9, 37, 14, 1); rect(m, 54, 27, 60, 30, 1); rect(m, 10, 28, 15, 29, 1);
+  // roads
+  line(m, [[35, 0], [35, 29]], 2, 1); line(m, [[35, 28], [60, 28]], 2, 1); line(m, [[12, 28], [35, 28]], 2, 1);
+  line(m, [[60, 28], [64, 36], [61, 46]], 2, 1); line(m, [[22, 31], [22, 29]], 2, 1); line(m, [[29, 20], [34, 26]], 2, 1);
+  // Beacon Hill
+  for (let y = 12; y < 26; y++) for (let x = 20; x < 35; x++) if (Math.hypot(x - 27, (y - 19) * 1.2) < 6.5 && tget(m, x, y) === 0) tset(m, x, y, 9);
+  rect(m, 26, 16, 28, 18, 4);
+  // stream and bridges
+  line(m, [[2, 33], [12, 34], [20, 36], [27, 38], [31, 43], [34, 50], [36, 59]], 2, 2);
+  line(m, [[35, 0], [35, 29]], 2, 1, [2]);
+  // buildings: inn, forge, chapel, mill, houses
+  rect(m, 18, 25, 25, 29, 4); rect(m, 40, 15, 44, 18, 4); rect(m, 41, 21, 47, 25, 4); rect(m, 28, 39, 30, 41, 4);
+  [[38, 32, 40, 34], [43, 33, 45, 35], [24, 33, 26, 35], [46, 29, 48, 31], [30, 31, 32, 33], [17, 20, 19, 22], [38, 20, 39, 22], [49, 20, 51, 22], [40, 38, 42, 40]].forEach(r => rect(m, r[0], r[1], r[2], r[3], 4));
+  tset(m, 33, 30, 4); // well
+  // graveyard
+  rect(m, 61, 21, 69, 35, 11);
+  for (let y = 22; y <= 34; y += 3) for (let x = 62; x <= 68; x += 2) if (Math.random() < .7) tset(m, x, y, 10);
+  // Hollow Copse
+  for (let y = 18; y < 40; y++) for (let x = 0; x < 12; x++) if (Math.random() < .55 && Math.hypot(x - 5, y - 28) > 3 && !(y >= 28 && y <= 29)) tset(m, x, y, 5);
+  for (let i = 0; i < 160; i++) { const x = Math.floor(rnd(0, 72)), y = Math.floor(rnd(0, 60)); if (tget(m, x, y) === 0) { const v = Math.sqrt(((x - 35) / 22) ** 2 + ((y - 29) / 17) ** 2); if (v > 1.15) tset(m, x, y, 5); } }
+  // quarry
+  rect(m, 55, 45, 68, 56, 11);
+  for (let y = 45; y <= 56; y++) { tset(m, 54, y, 12); tset(m, 69, y, 12); } for (let x = 54; x <= 69; x++) tset(m, x, 57, 12);
+  rect(m, 60, 50, 63, 55, 12); rect(m, 61, 51, 62, 54, 11); tset(m, 61, 50, 11); tset(m, 62, 50, 11);
+  // keep the copse shrine clearing and the paths clear
+  rect(m, 3, 26, 7, 30, 0); line(m, [[12, 28], [6, 28]], 2, 1);
+  for (let x = 0; x < 72; x++) for (let y = 0; y < 60; y++) if (x === 0 || y === 0 || x === 71 || y === 59) if (tget(m, x, y) !== 2) tset(m, x, y, 5);
+  tset(m, 35, 0, 1); tset(m, 36, 0, 1);
+})();
+
+// ---------- Undercroft ----------
+const U = makeMap(44, 68, 7);
+U.name = 'Hearthvale Undercroft'; U.dark = 0.92;
+(function buildUndercroft() {
+  const m = U;
+  // floor 1: the Keepers' Cellars
+  rect(m, 4, 2, 14, 10, 6); rect(m, 15, 6, 19, 6, 6); rect(m, 20, 2, 32, 10, 6); rect(m, 9, 11, 9, 12, 6); rect(m, 4, 13, 14, 19, 6);
+  rect(m, 26, 11, 26, 11, 6); rect(m, 22, 12, 30, 18, 6);
+  // floor 2: the Ossuary
+  rect(m, 4, 24, 30, 40, 6); rect(m, 31, 32, 32, 32, 6); rect(m, 33, 28, 40, 36, 6);
+  for (let x = 8; x <= 26; x += 6) for (let y = 27; y <= 37; y += 5) if (!(x === 14 && y === 32) && !(x === 20 && y === 37)) tset(m, x, y, 7);
+  // floor 3: the Sealed Stair and the Warden's vault
+  rect(m, 5, 46, 8, 49, 6); rect(m, 6, 50, 7, 57, 6); rect(m, 8, 56, 25, 57, 6);
+  for (let y = 48; y < 66; y++) for (let x = 24; x < 43; x++) if (Math.hypot(x - 33, y - 57) < 8.5) tset(m, x, y, 6);
+})();
+
+// ---------- entities ----------
+let maps = { V, U }, cur = V;
+function ent(m, o) { o.m = m; m.ents.push(o); return o; }
+const npc = (m, id, name, x, y, col) => ent(m, { kind: 'npc', id, name, x: x * T, y: y * T, col, r: 12, solid: true, hp: 60, maxhp: 60 });
+
+const HEROES = [
+  { id: 'korrin', name: 'Korrin', cls: 'Barbarian', col: '#c8643c', hp: 150, spd: 150, melee: true, dmg: 15, range: 50, cd: .55, skill: 'Smash and lift', light: 150 },
+  { id: 'brynja', name: 'Brynja', cls: 'Shieldmaiden', col: '#4c8cc8', hp: 180, spd: 145, melee: true, dmg: 10, range: 46, cd: .45, skill: 'Guard, hold and push', light: 150 },
+  { id: 'aldous', name: 'Aldous', cls: 'Wizard', col: '#9a6ad0', hp: 85, spd: 140, melee: false, dmg: 12, cd: .5, pspd: 480, skill: 'Light, read and dispel', light: 210 },
+  { id: 'elowen', name: 'Elowen', cls: 'Wood Elf', col: '#5aa65a', hp: 100, spd: 170, melee: false, dmg: 9, cd: .3, pspd: 620, skill: 'Track, spot, pick locks', light: 150 },
+];
+const party = HEROES.map((h, i) => ({ ...h, kind: 'hero', i, x: (21 + i) * T, y: 32 * T, m: V, r: 11, maxhp: h.hp, fx: 0, fy: 1, atk: 0, heavy: 0, down: 0, dmgMul: 1, flash: 0 }));
+let leader = 0, order = 'follow';
+const G = { gold: 12, food: 2, ore: 0, lantern: false, medallion: false, state: 'intro', t: 0, dawn: 640, dawnTarget: 640, flags: {}, vote: null, checkpoint: { m: 'V', x: 22 * T, y: 32 * T } };
+window.G = G;
+
+// NPCs (village)
+const N = {};
+N.greaves = npc(V, 'greaves', 'Mother Greaves', 22, 31.2, '#d0a050');
+N.maren = npc(V, 'maren', 'Old Maren', 23.5, 31.4, '#e0d0a0'); N.maren.hidden = true;
+N.hale = npc(V, 'hale', 'Captain Hale', 53, 28.5, '#a0a0b0');
+N.wenna = npc(V, 'wenna', 'Wenna', 51, 27, '#f0c070');
+N.brann = npc(V, 'brann', 'Brann Coldhand', 42, 19.5, '#b07050');
+N.osric = npc(V, 'osric', 'Brother Osric', 44, 26.5, '#d8d8f0');
+
+// interactables
+function obj(m, o) { o.kind = 'obj'; o.x *= T; o.y *= T; return ent(m, o); }
+const lanternsGate = [[53, 23.5], [53.5, 26], [53.5, 31.5], [51.5, 35]].map((p, k) => obj(V, { type: 'lantern', x: p[0], y: p[1], lit: false, group: 'gate', idx: k }));
+const lanternsRound = [[35, 15.5], [20, 23.5], [16, 32.5], [38, 43], [48, 36], [45, 19.5]].map((p, k) => obj(V, { type: 'lantern', x: p[0], y: p[1], lit: false, group: 'round', idx: k }));
+obj(V, { type: 'stairs', x: 27, y: 19.6, label: 'Undercroft stairs', locked: true, to: 'U', tx: 9, ty: 4.5 });
+obj(V, { type: 'gate', x: 35, y: 11.3, w: 5, h: 1, solid: true, label: 'North Gate (barred)' });
+obj(V, { type: 'boulder', x: 61.5, y: 49.5, w: 2, h: 1, solid: true, label: 'Cracked boulder' });
+obj(V, { type: 'ore', x: 61.5, y: 53.5, label: 'Iron ore', taken: false });
+obj(V, { type: 'thicket', x: 5, y: 26.2, label: 'Tangled roots' });
+obj(V, { type: 'shrine', x: 5, y: 28, label: 'Ruined shrine' });
+obj(V, { type: 'exit', x: 35, y: 1, label: 'Road north' });
+[[30, 36, 'food'], [46, 33, 'gold'], [7, 30, 'gold'], [65, 23.5, 'food'], [57, 53, 'gold'], [24, 21, 'food']].forEach(p => obj(V, { type: 'chest', x: p[0], y: p[1], loot: p[2], open: false }));
+[[36, 24], [36, 40], [46, 38], [5, 30]].forEach(p => obj(V, { type: 'bread', x: p[0], y: p[1] }));
+// Undercroft objects
+obj(U, { type: 'stairsup', x: 9, y: 3, label: 'Stairs up' });
+obj(U, { type: 'door', x: 15.5, y: 6.5, w: 1, h: 1, solid: true, label: 'Locked door' });
+obj(U, { type: 'chest', x: 9, y: 18, loot: 'key', open: false });
+obj(U, { type: 'crack', x: 26.5, y: 11.5, w: 1, h: 1, solid: true, label: 'Cracked wall' });
+obj(U, { type: 'chest', x: 26, y: 16, loot: 'gold', open: false }); obj(U, { type: 'chest', x: 24, y: 14, loot: 'food', open: false });
+obj(U, { type: 'down', x: 31, y: 4, label: 'Stairs down', tx: 6, ty: 26, ck: 2 });
+obj(U, { type: 'mural', x: 13, y: 24.6, label: 'Faded mural' });
+obj(U, { type: 'block', x: 16.5, y: 32.5, w: 1, h: 1, solid: true, label: 'Stone block' });
+obj(U, { type: 'plate', x: 20.5, y: 37.5, label: 'Pressure plate' });
+obj(U, { type: 'bonegate', x: 32, y: 32.5, w: 2, h: 1, solid: true, label: 'Bone gate' });
+obj(U, { type: 'down', x: 39, y: 32, label: 'Stairs down', tx: 6.5, ty: 47, ck: 3 });
+obj(U, { type: 'seal', x: 7, y: 52.5, w: 2, h: 1, solid: true, label: 'Frozen seal' });
+obj(U, { type: 'seal', x: 18.5, y: 57, w: 1, h: 2, solid: true, label: 'Frozen seal' });
+obj(U, { type: 'brazier', x: 33.5, y: 57.5, label: 'The Dawnfire roots' });
+[[11, 8], [29, 3], [37, 35]].forEach(p => obj(U, { type: 'torch', x: p[0], y: p[1] }));
+
+// ---------- actors: enemies, projectiles, effects ----------
+const foes = [], shots = [], fx = [];
+const FOE = {
+  skel: { hp: 30, spd: 80, dmg: 7, r: 11, col: '#d8d4c0', range: 26, cd: 1, name: 'Skeleton' },
+  ghoul: { hp: 45, spd: 110, dmg: 9, r: 12, col: '#8aa07a', range: 26, cd: .9, name: 'Ghoul' },
+  nest: { hp: 90, spd: 0, dmg: 0, r: 16, col: '#5a2a3a', name: 'Grave nest', nest: true },
+  knight: { hp: 320, spd: 75, dmg: 16, r: 16, col: '#8a8a96', range: 40, cd: 1.3, name: 'Grave Knight', boss: true },
+  keeper: { hp: 720, spd: 70, dmg: 20, r: 18, col: '#6a6a80', range: 46, cd: 1.4, name: 'The Hollow Keeper', boss: true },
+};
+function spawn(type, x, y, m) { const f = { ...FOE[type], type, x, y, m: m || cur, maxhp: FOE[type].hp, atk: rnd(0, 1), wind: 0, flash: 0, t: 0 }; f.hp = f.maxhp; foes.push(f); return f; }
+function floatText(x, y, s, col) { fx.push({ x, y, s, col: col || '#fff', t: 1 }); }
+
+// ---------- collision ----------
+function entBlocks(m, x, y) {
+  for (const e of m.ents) if (e.solid && e.kind === 'obj' && !e.gone) { const w = (e.w || 1) * T / 2, h = (e.h || 1) * T / 2; if (Math.abs(x - e.x) < w && Math.abs(y - e.y) < h) return e; }
+  return null;
+}
+function blocked(m, x, y, r) {
+  for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const px = x + ox, py = y + oy; if (SOLID[tget(m, Math.floor(px / T), Math.floor(py / T))]) return true; if (entBlocks(m, px, py)) return true; }
+  return false;
+}
+function move(a, dx, dy) {
+  const m = a.m || cur;
+  if (!blocked(m, a.x + dx, a.y, a.r * .8)) a.x += dx;
+  if (!blocked(m, a.x, a.y + dy, a.r * .8)) a.y += dy;
+}
+
+// ---------- input ----------
+const keys = {}; let pressed = {};
+addEventListener('keydown', e => { if (!keys[e.code]) pressed[e.code] = true; keys[e.code] = true; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+const hit = c => { const v = pressed[c]; return v; };
+// touch
+const touch = { on: false, sx: 0, sy: 0, dx: 0, dy: 0, id: null, btns: [] };
+let tapAt = null;
+cv.addEventListener('touchstart', e => { touch.on = true; for (const t of e.changedTouches) { const x = t.clientX, y = t.clientY; const b = touch.btns.find(b => Math.hypot(x - b.x, y - b.y) < b.r); if (b && G.state !== 'intro' && !dlg) { pressed[b.code] = true; } else if (x < VW * .45 && touch.id === null && !dlg && G.state !== 'intro') { touch.id = t.identifier; touch.sx = x; touch.sy = y; touch.dx = touch.dy = 0; } else tapAt = { x, y }; } e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === touch.id) { touch.dx = clamp((t.clientX - touch.sx) / 50, -1, 1); touch.dy = clamp((t.clientY - touch.sy) / 50, -1, 1); } e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === touch.id) { touch.id = null; touch.dx = touch.dy = 0; } e.preventDefault(); }, { passive: false });
+cv.addEventListener('mousedown', e => { tapAt = { x: e.clientX, y: e.clientY }; });
+
+// ---------- dialogue ----------
+let dlg = null; // {lines:[{who,text,choices,on}], i, done}
+const queue = [];
+function say(lines, done) { queue.push({ lines, i: 0, done }); if (!dlg) dlg = queue.shift(); }
+function dlgNext(choice) {
+  const L = dlg.lines[dlg.i];
+  if (L.choices) { if (choice == null) return; L.on && L.on(choice); }
+  dlg.i++;
+  if (dlg.i >= dlg.lines.length) { const d = dlg.done; dlg = queue.shift() || null; d && d(); }
+}
+
+// ---------- quests ----------
+const Q = {};
+function quest(id, title, type, steps) { Q[id] = { id, title, type, steps, step: 0, done: false, on: true }; banner('New quest: ' + title); }
+function qstep(id, n) { const q = Q[id]; if (!q) return; q.step = n; if (n >= q.steps.length) { q.done = true; banner('Quest complete: ' + q.title); } }
+function qtext(id) { const q = Q[id]; return q && !q.done ? q.steps[q.step] : null; }
+let bannerT = 0, bannerS = '';
+function banner(s) { bannerS = s; bannerT = 3.5; }
+let hint = '', hintT = 0;
+function tip(s) { hint = s; hintT = 3.5; }
+function objective() {
+  const main = Object.values(Q).find(q => q.type === 'main' && !q.done);
+  return main ? main.steps[main.step] : '';
+}
+function count(arr) { return arr.filter(l => l.lit).length; }
+
+// ---------- story ----------
+const INTRO = [
+  ['DarkBarrow', 'Story Mode · Act I · Hearthvale\n\nA rough playable preview: blocks, not art.\nIt is here to test the layout, the pacing and the story.'],
+  ['The Long Night', 'On the night of the first frost the sun did not rise.\nAcross Aldermere the old beacons guttered, and where the dark lay longest, the graves began to open.\nIn Hearthvale, the last lit village in the south, an old woman sent four letters sealed with a sigil no one had used in a hundred years.'],
+  ['Korrin Ashmane', 'The Barbarian came down from the Ironspine with an axe and a lie about an avalanche.\nThe letter named the Ashmane barrow. Someone knew the truth.'],
+  ['Brynja Stormward', 'The Shieldmaiden walked the coast road from Saltmere, where her father\'s lighthouse had gone dark.\nThe letter called her "keeper\'s daughter".'],
+  ['Aldous Wren', 'The Wizard came by cart from Kingsreach with a burned page hidden in his sleeve.\nThe letter said: bring what you found in the ledger.'],
+  ['Elowen Thornwhisper', 'The ranger slipped out of the Hollow Copse, an exile from the Whisperwood.\nThe letter promised the Dawnfire could heal her forest.'],
+];
+let introI = 0;
+
+function startPlay() {
+  G.state = 'arrive';
+  quest('night', 'The First Night', 'main', ['Meet the others at the Lantern Inn (talk to Mother Greaves)', 'Reach the East Gate', 'Hold the East Gate with Captain Hale', 'Protect Wenna while she relights the wall lanterns', 'Burn the grave nests in the old graveyard', 'Defeat the Grave Knight', 'Meet Maren on Beacon Hill']);
+  tip(touch.on ? 'Drag on the left to move. Atk and Heavy to fight, Use to talk, Swap to change hero, Log for the journal.' : 'Move: WASD or arrows · Attack: Space · Heavy: Shift · Use/Talk: E · Switch hero: Tab or 1-4 · Journal: J');
+}
+
+function talk(n) {
+  const L = party[leader];
+  if (n.id === 'greaves') {
+    if (G.state === 'arrive') {
+      say([
+        { who: 'Mother Greaves', text: 'Four strangers, four of those old letters. Sit, sit. She said you would come.' },
+        { who: 'Korrin', text: 'Who said? I came for the gold the letter promised.' },
+        { who: 'Elowen', text: 'There was no gold in mine. Only a promise.' },
+        { who: 'Aldous', text: 'The seal is the Order of the Ember. Nobody has used it since... well. Since before any of us.' },
+        { who: 'Brynja', text: 'Then whoever wrote these knows more than we do. I would like to meet her.' },
+        { who: 'Old Maren', text: 'And so you shall. I am Maren, the last keeper of Hearthvale\'s Dawnfire. I called you because the light is failing, and I cannot hold it alone.' },
+        { who: 'Old Maren', text: 'Choose who leads you. The others will follow, and help, but the choices are the leader\'s to make.', choices: party.map(h => h.name + ' the ' + h.cls), on: c => { leader = c; } },
+        { who: 'Narrator', text: 'Somewhere beyond the East Gate, a bell begins to ring.' },
+        { who: 'Captain Hale (far off)', text: 'THE GRAVEYARD! To the East Gate! Every spear to the gate!' },
+      ], () => { N.maren.hidden = false; G.state = 'toGate'; qstep('night', 1); G.dawnTarget = 470; tip('Follow the road east. Your companions follow you; press F to tell them to wait or follow.'); });
+    } else if (Q.night && Q.night.done) {
+      say([{ who: 'Mother Greaves', text: 'Stew is hot, and it keeps a body going in the dark. Five gold a bowl.', choices: ['Buy stew (5 gold)', 'Not now'], on: c => { if (c === 0) { if (G.gold >= 5) { G.gold -= 5; G.food++; banner('Bought hunter\'s stew'); } else tip('Not enough gold.'); } } }]);
+    } else say([{ who: 'Mother Greaves', text: 'Go! The gate needs you more than my stew does.' }]);
+    return;
+  }
+  if (n.id === 'maren') {
+    if (G.state === 'toHill') {
+      say([
+        { who: 'Old Maren', text: 'You held the gate. Good. But look up: the Dawnfire is guttering. Something below is smothering it.' },
+        { who: 'Old Maren', text: 'Under this tower lies the Undercroft, and under that, older things. Go down. Find what chokes the flame.' },
+        { who: 'Old Maren', text: 'Take Wenna\'s hooded lantern. Down there, fire opens doors that iron cannot.' },
+        { who: 'Aldous', text: 'Older things? You mean the Dark Barrow. That is a story for frightening apprentices.' },
+        { who: 'Old Maren', text: 'Then be frightened, apprentice. It is a true story.' },
+      ], () => { qstep('night', 7); G.lantern = true; G.state = 'under'; quest('under', 'The Hearthvale Undercroft', 'main', ['Enter the Undercroft beneath the Dawnfire Tower', 'Find a way through the Keepers\' Cellars', 'Open the bone gate in the Ossuary', 'Melt the frozen seals with fire (0/2)', 'Defeat the Warden beneath the tower', 'Relight the Dawnfire']); maps.V.ents.find(e => e.type === 'stairs').locked = false; banner('Received: Wenna\'s hooded lantern'); });
+    } else if (G.state === 'sendoff') {
+      sendOff();
+    } else if (G.state === 'free') {
+      say([{ who: 'Old Maren', text: 'The roads north will wait a little. Help the village if you wish; when you are ready, the gate opens.', choices: ['I am ready to leave Hearthvale', 'Not yet'], on: c => { if (c === 0) G.state = 'sendoff'; } }], () => { if (G.state === 'sendoff') sendOff(); });
+    } else say([{ who: 'Old Maren', text: 'Hold the gate first. Talk later.' }]);
+    return;
+  }
+  if (n.id === 'hale') {
+    if (G.state === 'toGate') { gateFight(); return; }
+    say([{ who: 'Captain Hale', text: G.state === 'free' || G.state === 'sendoff' ? 'The watch will hold Hearthvale while you are gone. Bring the sun back.' : 'Stay sharp.' }]); return;
+  }
+  if (n.id === 'wenna') {
+    if ((G.state === 'free' || G.state === 'sendoff') && !Q.round) {
+      say([{ who: 'Wenna', text: 'Half the lanterns in the village blew out in the attack. Will you help me relight them? Six of them, I have marked them on your map.' }], () => quest('round', 'The Lamplighter\'s Round', 'side', ['Relight six village lanterns (0/6)', 'Return to Wenna']));
+    } else if (Q.round && Q.round.step === 1) {
+      say([{ who: 'Wenna', text: 'Look at that. Hearthvale shines again. Take this: lamp oil burns twice as long.' }], () => { qstep('round', 2); G.gold += 15; party.forEach(h => h.light += 30); banner('Reward: 15 gold, brighter torches'); });
+    } else say([{ who: 'Wenna', text: Q.round && Q.round.done ? 'The lanterns are holding. Thank you.' : 'Keep the light close.' }]);
+    return;
+  }
+  if (n.id === 'brann') {
+    if ((G.state === 'free' || G.state === 'sendoff') && !Q.iron) {
+      say([{ who: 'Brann Coldhand', text: 'The watch needs better steel and I have no iron. There is ore in the old quarry, south-east past the East Gate, but a boulder blocks the cave.' },
+        { who: 'Korrin', text: 'A boulder? Leave that to me.' }], () => quest('iron', 'Iron for the Watch', 'side', ['Get past the boulder at the old quarry', 'Take the iron ore', 'Bring the ore to Brann']));
+    } else if (Q.iron && Q.iron.step === 2 && G.ore) {
+      say([{ who: 'Brann Coldhand', text: 'Good ore. Whose weapon shall I work on first?', choices: party.map(h => h.name + ' (' + h.cls + ')'), on: c => { party[c].dmgMul += .35; banner(party[c].name + '\'s weapon upgraded'); } }], () => { G.ore = 0; qstep('iron', 3); });
+    } else say([{ who: 'Brann Coldhand', text: 'That sigil on your letter... I forged for the Order once, when I was young. Strange folk. Never asked what they burned.' }]);
+    return;
+  }
+  if (n.id === 'osric') {
+    if ((G.state === 'free' || G.state === 'sendoff') && !Q.aurel) {
+      say([{ who: 'Brother Osric', text: 'Our window shows Saint Aurel, father of the Dawn. His relic was taken to the old shrine in the Hollow Copse, west of the postern gate. Will you bring it home?' }], () => quest('aurel', 'Saint Aurel\'s Window', 'side', ['Find the relic at the shrine in the Hollow Copse', 'Return the relic to Brother Osric']));
+    } else if (Q.aurel && Q.aurel.step === 1 && G.medallion) {
+      say([{ who: 'Brother Osric', text: 'This is it! But... it is scorched. Like the medallion from your Warden. Why would a saint\'s relic look like a dead keeper\'s badge?' },
+        { who: 'Aldous', text: '(quietly) Why indeed.' }], () => { qstep('aurel', 2); party.forEach(h => { h.maxhp += 20; h.hp += 20; }); banner('Blessing of the Ember: +20 health for the fellowship'); });
+    } else say([{ who: 'Brother Osric', text: 'May the Dawn keep you.' }]);
+  }
+}
+
+function gateFight() {
+  say([{ who: 'Captain Hale', text: 'You came! Good. They are coming over the graves. Hold here with me!' }], () => {
+    G.state = 'gate'; qstep('night', 2); G.checkpoint = { m: 'V', x: 52 * T, y: 28.5 * T };
+    G.wave = 0; nextWave();
+  });
+}
+function nextWave() {
+  G.wave++;
+  const n = G.wave === 1 ? 6 : 8;
+  for (let i = 0; i < n; i++) spawn(i % 3 === 2 && G.wave > 1 ? 'ghoul' : 'skel', rnd(60, 68) * T, rnd(23, 34) * T, V);
+  banner('Wave ' + G.wave + ' of 2');
+}
+function startEscort() {
+  G.state = 'escort'; qstep('night', 3); banner('Protect Wenna!');
+  N.wenna.target = 0; N.wenna.work = 0; N.wenna.down = 0;
+  for (let i = 0; i < 4; i++) spawn('skel', rnd(60, 66) * T, rnd(22, 35) * T, V);
+}
+function startNests() {
+  G.state = 'nests'; qstep('night', 4);
+  [[63, 24], [66, 29], [63, 33]].forEach(p => spawn('nest', p[0] * T, p[1] * T, V));
+  tip('Grave nests keep spawning the dead until destroyed.');
+}
+function startKnight() {
+  G.state = 'knight'; qstep('night', 5);
+  spawn('knight', 66 * T, 28 * T, V);
+  say([{ who: 'Narrator', text: 'The largest tomb splits open. Something in rusted armour climbs out, dragging a blade as long as a man.' }]);
+}
+function nightDone() {
+  G.state = 'toHill'; qstep('night', 6); G.dawnTarget = 330;
+  N.maren.x = 29.5 * T; N.maren.y = 20.5 * T; N.hale.x = 53 * T; N.hale.y = 28.5 * T;
+  say([{ who: 'Captain Hale', text: 'They are breaking! Hearthvale stands... for tonight.' }, { who: 'Wenna', text: 'Look at the tower. The Dawnfire is shrinking.' }]);
+}
+
+function sendOff() {
+  G.state = 'leaving';
+  const regions = ['Whisperwood', 'Saltmere', 'Kingsreach', 'Goldfield', 'Ironspine', 'Fenmoor'];
+  const com = {
+    Whisperwood: ['Elowen', 'Home. Or what is left of it. Thank you.'], Saltmere: ['Brynja', 'The lighthouse. Yes. Whatever is waiting there, I face it first.'],
+    Kingsreach: ['Aldous', 'The archive. Gods help me, yes, I need to know.'], Goldfield: ['Brynja', 'The refugees need us more than any beacon. Good choice.'],
+    Ironspine: ['Korrin', 'The mountains. ...Aye. Let us get it over with.'], Fenmoor: ['Korrin', 'The swamp? Witches and mud. Fine, but you are carrying me across.'],
+  };
+  say([
+    { who: 'Old Maren', text: 'Come up, all of you. See it with your own eyes.' },
+    { who: 'Narrator', text: 'From the top of the Dawnfire Tower the whole kingdom lies in the dark. Far to the north, a tiny beacon flickers, gutters, and goes out.' },
+    { who: 'Old Maren', text: 'That is the Dark Tide. Every land you leave unlit sinks deeper into night. Here: four Embers. All the Order has left.' },
+    { who: 'Old Maren', text: 'There are six lands and four Embers. You cannot save them all. I am sorry. That choice will be yours, leader.' },
+    { who: 'Elowen', text: 'Whisperwood is dying. I would go there first.' },
+    { who: 'Brynja', text: 'Saltmere is closest by the coast road. The drowned dead will not wait.' },
+    { who: 'Aldous', text: 'Kingsreach holds the Order\'s archive. Answers first, then beacons.' },
+    { who: 'Korrin', text: 'I go where the leader goes. Just not the mountains. Not yet.' },
+    { who: party[leader].name + ' (leader)', text: 'Where does the fellowship go first?', choices: regions, on: c => { G.vote = regions[c]; } },
+  ], () => {
+    const r = com[G.vote];
+    say([{ who: r[0], text: r[1] }, { who: 'Captain Hale', text: 'Open the North Gate!' }], () => {
+      V.ents.find(e => e.type === 'gate').gone = true; G.state = 'out'; banner('The North Gate is open');
+      quest('north', 'The Road North', 'main', ['Leave Hearthvale by the North Gate']);
+    });
+  });
+}
+
+// ---------- interactions ----------
+function nearestUse() {
+  const L = party[leader]; let best = null, bd = 46;
+  for (const e of cur.ents) {
+    if (e.hidden || e.gone) continue;
+    if (e.kind === 'npc' && e.id !== 'wenna' && G.state === 'escort') {}
+    if (e.kind === 'obj' && ['torch', 'plate', 'exit'].includes(e.type)) continue;
+    if (e.kind === 'obj' && e.type === 'chest' && e.open) continue;
+    if (e.kind === 'obj' && e.type === 'bread') continue;
+    if (e.kind === 'obj' && e.type === 'lantern' && (e.lit || (e.group === 'gate') || !Q.round || Q.round.step > 0)) continue;
+    if (e.kind === 'obj' && e.type === 'ore' && (e.taken || !Q.iron)) continue;
+    if (e.kind === 'obj' && (e.type === 'thicket' || e.type === 'shrine') && (!Q.aurel || G.medallion)) continue;
+    const d = Math.hypot(e.x - L.x, e.y - L.y) - (e.w ? T * .6 : 0);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+function useLabel(e) {
+  if (e.kind === 'npc') return 'Talk to ' + e.name;
+  const h = party[leader].id;
+  switch (e.type) {
+    case 'chest': return 'Open chest';
+    case 'lantern': return 'Light lantern';
+    case 'stairs': return e.locked ? 'Undercroft (Maren must open it)' : 'Descend into the Undercroft';
+    case 'stairsup': return 'Climb back to the village';
+    case 'down': return 'Take the stairs down';
+    case 'door': return h === 'elowen' ? 'Pick the lock (Elowen)' : 'Locked door';
+    case 'crack': return h === 'korrin' ? 'Smash the wall (Korrin)' : 'Cracked wall';
+    case 'boulder': return h === 'korrin' ? 'Smash the boulder (Korrin)' : 'Cracked boulder';
+    case 'mural': return h === 'aldous' ? 'Read the mural (Aldous)' : 'Faded mural';
+    case 'block': return h === 'brynja' ? 'Push the block (Brynja)' : 'Heavy stone block';
+    case 'seal': return h === 'aldous' ? 'Melt the seal with light (Aldous)' : G.lantern ? 'Melt the seal with the lantern' : 'Frozen seal';
+    case 'bonegate': return 'Bone gate';
+    case 'brazier': return 'Relight the Dawnfire';
+    case 'gate': return 'North Gate';
+    case 'thicket': return h === 'elowen' ? 'Search the roots (Elowen)' : 'Tangled roots';
+    case 'shrine': return 'Ruined shrine';
+    case 'ore': return 'Take the iron ore';
+  }
+  return e.label || 'Use';
+}
+function needs(name, why) { tip(why + ' Switch to ' + name + ' (Tab or 1-4) to try.'); }
+function use(e) {
+  const h = party[leader].id;
+  if (e.kind === 'npc') { talk(e); return; }
+  switch (e.type) {
+    case 'chest': e.open = true; if (e.loot === 'gold') { const g = 8 + Math.floor(rnd(0, 10)); G.gold += g; banner('Found ' + g + ' gold'); } else if (e.loot === 'food') { G.food += 2; banner('Found food (2 meals)'); } else if (e.loot === 'key') { G.key = true; banner('Found the cellar key'); } break;
+    case 'lantern': e.lit = true; floatText(e.x, e.y - 20, 'lit', '#ffd070'); if (Q.round && !Q.round.done) { const n = count(lanternsRound); Q.round.steps[0] = 'Relight six village lanterns (' + n + '/6)'; if (n >= 6) qstep('round', 1); } break;
+    case 'stairs': if (e.locked) { tip('Maren has the key to the tower stairs.'); break; } go('U', e.tx, e.ty); if (Q.under && Q.under.step === 0) qstep('under', 1); G.checkpoint = { m: 'U', x: 9 * T, y: 5 * T }; break;
+    case 'stairsup': go('V', 27, 21); break;
+    case 'down': go('U', e.tx, e.ty); G.checkpoint = { m: 'U', x: e.tx * T, y: (e.ty + 1) * T }; if (e.ck === 2 && Q.under.step === 1) qstep('under', 2); if (e.ck === 3) { qstep('under', 3); for (let i = 0; i < 3; i++) spawn('ghoul', rnd(8, 24) * T, 56.5 * T, U); } break;
+    case 'door': if (h === 'elowen') { e.gone = true; banner('Elowen picks the lock'); } else if (G.key) { e.gone = true; banner('The cellar key turns'); } else needs('Elowen', 'The door is locked. A key might be somewhere in the cellars, or a nimble hand could pick it.'); break;
+    case 'crack': if (h === 'korrin') { e.gone = true; shake(.3); banner('Korrin smashes through the wall'); } else needs('Korrin', 'The wall is cracked. Someone strong could break it.'); break;
+    case 'boulder': if (h === 'korrin') { e.gone = true; shake(.3); banner('Korrin shatters the boulder'); if (Q.iron) qstep('iron', 1); for (let i = 0; i < 3; i++) spawn('ghoul', rnd(58, 66) * T, rnd(46, 49) * T, V); } else needs('Korrin', 'The boulder is cracked but huge.'); break;
+    case 'ore': e.taken = true; e.gone = true; G.ore = 1; qstep('iron', 2); banner('Took the iron ore'); break;
+    case 'mural': if (h === 'aldous') { say([{ who: 'Aldous', text: 'Order script. "Here the Father of the Dawn sealed the door, and here his children keep the flame." Children...' }, { who: 'Aldous', text: 'And underneath, scratched later: "only fire opens the deep doors. Carry the flame down."' }, { who: 'Elowen', text: 'Whoever scratched that was afraid of something.' }]); } else needs('Aldous', 'The mural is covered in old script.'); break;
+    case 'block': if (h === 'brynja') pushBlock(e); else needs('Brynja', 'The block is far too heavy to shift alone.'); break;
+    case 'seal': if (h === 'aldous' || G.lantern) { e.melt = (e.melt || 0); e.melting = h === 'aldous' ? 0.6 : 1.8; banner(h === 'aldous' ? 'Aldous calls up the light' : 'The lantern flame hisses against the ice'); } else tip('Ice hard as iron. Fire might melt it.'); break;
+    case 'bonegate': tip('The gate is linked to something. A pressure plate, perhaps?'); break;
+    case 'brazier': if (foes.some(f => f.m === U && f.type === 'keeper')) { tip('The Warden stands in the way.'); break; } relight(); break;
+    case 'gate': tip('Barred until Maren says the roads are open.'); break;
+    case 'thicket': if (h === 'elowen') { G.medallion = true; qstep('aurel', 1); say([{ who: 'Elowen', text: 'Fresh marks in the roots: someone hid this in a hurry. There. A medallion.' }, { who: 'Aldous', text: 'Scorched black. The same sigil as on the letters.' }]); } else needs('Elowen', 'Something might be hidden here, but you cannot see it.'); break;
+    case 'shrine': tip(G.medallion ? 'Nothing more here.' : 'The shrine is empty. Someone may have hidden the relic nearby.'); break;
+  }
+}
+function pushBlock(e) {
+  const L = party[leader]; const dx = Math.sign(Math.round((e.x - L.x) / 16)), dy = Math.sign(Math.round((e.y - L.y) / 16));
+  const sx = Math.abs(dx) >= Math.abs(dy) ? dx : 0, sy = sx ? 0 : dy;
+  const nx = e.x + sx * T, ny = e.y + sy * T;
+  e.solid = false; const ok = !blocked(U, nx, ny, 12); e.solid = true;
+  if (ok) { e.x = nx; e.y = ny; } else tip('Something blocks the way.');
+  const plate = U.ents.find(o => o.type === 'plate');
+  if (Math.abs(e.x - plate.x) < 4 && Math.abs(e.y - plate.y) < 4) { U.ents.find(o => o.type === 'bonegate').gone = true; banner('The bone gate grinds open'); if (Q.under.step === 2) qstep('under', 3); }
+}
+function relight() {
+  say([{ who: 'Old Maren (from above)', text: 'Now! Put the Ember in the roots!' },
+    { who: 'Narrator', text: 'Light pours up through the stone like water rising in a well. Above you, the Dawnfire roars back to life.' }], () => {
+    qstep('under', 6); G.flags.lit = true; G.dawnTarget = 1500; G.dawn = 900; go('V', 29, 21.5); G.state = 'free'; G.checkpoint = { m: 'V', x: 29 * T, y: 22 * T };
+    for (const n of ['greaves', 'hale', 'brann', 'osric', 'wenna']) N[n].quest = true;
+    N.wenna.x = 34 * T; N.wenna.y = 26 * T;
+    say([{ who: 'Old Maren', text: 'You did it. Hearthvale has light again. Rest, help the villagers if you wish, and talk to me when you are ready to leave.' }]);
+    quest('ready', 'Ready the Fellowship', 'main', ['Help the village if you wish, then talk to Maren on Beacon Hill']);
+  });
+}
+function go(mk, tx, ty) {
+  cur = maps[mk];
+  party.forEach((h, i) => { h.m = cur; h.x = (tx + (i % 2) * .8) * T; h.y = (ty + Math.floor(i / 2) * .8) * T; });
+  shots.length = 0;
+}
+let shakeT = 0; function shake(t) { shakeT = Math.max(shakeT, t); }
+
+// ---------- combat ----------
+function heroAttack(h, heavy, target) {
+  const m = h.m || cur;
+  let ax = h.fx, ay = h.fy;
+  const tgt = target || nearestFoe(h, h.melee ? 90 : 420);
+  if (tgt) { const d = Math.hypot(tgt.x - h.x, tgt.y - h.y) || 1; ax = (tgt.x - h.x) / d; ay = (tgt.y - h.y) / d; h.fx = ax; h.fy = ay; }
+  const dm = h.dmg * h.dmgMul;
+  if (h.id === 'korrin') {
+    if (heavy) { fx.push({ ring: 1, x: h.x, y: h.y, r: 85, t: .3, col: '#ffb070' }); for (const f of foes) if (f.m === m && Math.hypot(f.x - h.x, f.y - h.y) < 85 + f.r) hurt(f, dm * 2.2, h); }
+    else swing(h, ax, ay, 52, dm);
+  } else if (h.id === 'brynja') {
+    if (heavy) { h.dash = .22; h.dx = ax; h.dy = ay; h.hitSet = new Set(); }
+    else swing(h, ax, ay, 46, dm);
+  } else if (h.id === 'aldous') {
+    shots.push({ x: h.x, y: h.y, vx: ax * h.pspd, vy: ay * h.pspd, dmg: heavy ? dm * 2.5 : dm, r: heavy ? 8 : 5, boom: heavy ? 80 : 0, col: heavy ? '#ffb040' : '#c8a0ff', t: 1.2, m, from: 'hero' });
+  } else {
+    const n = heavy ? 5 : 1;
+    for (let i = 0; i < n; i++) { const a = Math.atan2(ay, ax) + (n > 1 ? (i - 2) * .14 : 0); shots.push({ x: h.x, y: h.y, vx: Math.cos(a) * h.pspd, vy: Math.sin(a) * h.pspd, dmg: heavy ? dm * 1.4 : dm, r: 3, col: '#e0f0c0', t: .9, m, from: 'hero' }); }
+  }
+}
+function swing(h, ax, ay, rng, dm) {
+  fx.push({ arc: 1, x: h.x, y: h.y, a: Math.atan2(ay, ax), r: rng, t: .15, col: h.col });
+  for (const f of foes) { if (f.m !== (h.m || cur)) continue; const dx = f.x - h.x, dy = f.y - h.y, d = Math.hypot(dx, dy);
+    if (d < rng + f.r && (dx * ax + dy * ay) / (d || 1) > .2) hurt(f, dm, h); }
+}
+function hurt(f, d, by) {
+  if (f.hp <= 0) return;
+  f.hp -= d; f.flash = .12; floatText(f.x, f.y - f.r - 6, Math.round(d), '#ffe0a0');
+  if (by && !f.nest && !f.boss) { const k = Math.hypot(f.x - by.x, f.y - by.y) || 1; move(f, (f.x - by.x) / k * 6, (f.y - by.y) / k * 6); }
+  if (f.type === 'keeper' && !f.phase2 && f.hp < f.maxhp / 2) { f.phase2 = true; f.spd = 110; f.cd = .9; f.col = '#2a2a3a';
+    say([{ who: 'The Hollow Keeper', text: '(its eyes go black, and another voice speaks through it)' },
+      { who: 'The Lich-Father', text: 'So the last keeper sends travellers into my house. Go home. Sleep. The night is kinder than the fire you serve.' },
+      { who: 'Aldous', text: 'It... knows Maren. How does it know Maren?' }]); }
+}
+function nearestFoe(a, rng) { let b = null, bd = rng; for (const f of foes) { if (f.m !== (a.m || cur) || f.hp <= 0) continue; const d = Math.hypot(f.x - a.x, f.y - a.y); if (d < bd) { bd = d; b = f; } } return b; }
+function hurtHero(h, d) {
+  if (h.down) return;
+  const guard = party.find(p => p.id === 'brynja' && !p.down && p !== h && Math.hypot(p.x - h.x, p.y - h.y) < 70);
+  if (guard) d *= .6;
+  h.hp -= d; h.flash = .15; floatText(h.x, h.y - 18, Math.round(d), '#ff8080');
+  if (h.hp <= 0) { h.hp = 0; h.down = 5; floatText(h.x, h.y - 30, 'down!', '#ff6060'); }
+}
+
+// ---------- update ----------
+let last = performance.now();
+function update(dt) {
+  G.t += dt;
+  if (bannerT > 0) bannerT -= dt; if (hintT > 0) hintT -= dt; if (shakeT > 0) shakeT -= dt;
+  G.dawn += (G.dawnTarget - G.dawn) * Math.min(1, dt * .6);
+  if (G.state === 'intro') { if (hit('Space') || hit('Enter') || hit('KeyE') || tapAt) { introI++; if (introI >= INTRO.length) startPlay(); } tapAt = null; return; }
+  if (G.state === 'end') { return; }
+  if (dlg) {
+    const L = dlg.lines[dlg.i];
+    if (L.choices) { for (let k = 0; k < L.choices.length; k++) if (hit('Digit' + (k + 1))) { dlgNext(k); break; } if (tapAt && choiceRects) { const r = choiceRects.find(r => tapAt.x > r.x && tapAt.x < r.x + r.w && tapAt.y > r.y && tapAt.y < r.y + r.h); if (r) dlgNext(r.k); } }
+    else if (hit('Space') || hit('Enter') || hit('KeyE') || tapAt) dlgNext();
+    tapAt = null; return;
+  }
+  tapAt = null;
+  if (hit('KeyJ')) journal = !journal;
+  if (journal) return;
+  // hero switching
+  for (let k = 0; k < 4; k++) if (hit('Digit' + (k + 1))) switchTo(k);
+  if (hit('Tab') || hit('KeyX')) switchTo((leader + 1) % 4);
+  if (hit('KeyF')) { order = order === 'follow' ? 'wait' : 'follow'; tip(order === 'wait' ? 'Companions will wait here.' : 'Companions will follow you.'); }
+  if (hit('KeyQ')) { const h = party[leader]; if (G.food > 0 && h.hp < h.maxhp) { G.food--; h.hp = Math.min(h.maxhp, h.hp + 45); floatText(h.x, h.y - 24, '+45', '#80ff80'); } else if (!G.food) tip('No food left. Mother Greaves sells stew.'); }
+  const L = party[leader];
+  // leader movement
+  let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + touch.dx;
+  let my = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + touch.dy;
+  const ml = Math.hypot(mx, my);
+  if (!L.down && ml > .1) { mx /= Math.max(1, ml); my /= Math.max(1, ml); L.fx = mx / (Math.hypot(mx, my) || 1); L.fy = my / (Math.hypot(mx, my) || 1); if (!L.dash) move(L, mx * L.spd * dt, my * L.spd * dt); }
+  if (!L.down && hit('Space') && L.atk <= 0) { heroAttack(L, false); L.atk = L.cd; }
+  if (!L.down && (hit('ShiftLeft') || hit('ShiftRight') || hit('KeyH')) && L.heavy <= 0) { heroAttack(L, true); L.heavy = 4; }
+  if (!L.down && hit('KeyE')) { const e = nearestUse(); if (e) use(e); }
+  // companions (AI helpers never use objects or make choices)
+  party.forEach((h, i) => {
+    h.atk -= dt; h.heavy -= dt; h.flash -= dt;
+    if (h.down) { h.down -= dt; if (h.down <= 0) { h.down = 0; h.hp = h.maxhp * .5; floatText(h.x, h.y - 24, 'back up', '#a0ffa0'); } return; }
+    if (h.dash > 0) { h.dash -= dt; move(h, h.dx * 620 * dt, h.dy * 620 * dt); for (const f of foes) if (f.m === h.m && !h.hitSet.has(f) && Math.hypot(f.x - h.x, f.y - h.y) < f.r + 18) { h.hitSet.add(f); hurt(f, h.dmg * h.dmgMul * 2.2, h); } }
+    if (i === leader) return;
+    const tgt = nearestFoe(h, 260);
+    const far = Math.hypot(h.x - L.x, h.y - L.y);
+    if (tgt && far < 420) {
+      const d = Math.hypot(tgt.x - h.x, tgt.y - h.y), want = h.melee ? 30 : 170;
+      if (d > want) move(h, (tgt.x - h.x) / d * h.spd * .9 * dt, (tgt.y - h.y) / d * h.spd * .9 * dt);
+      else if (!h.melee && d < 110) move(h, -(tgt.x - h.x) / d * h.spd * .6 * dt, -(tgt.y - h.y) / d * h.spd * .6 * dt);
+      if (h.atk <= 0 && d < (h.melee ? h.range + tgt.r + 6 : 420)) { heroAttack(h, false, tgt); h.atk = h.cd * 1.15; }
+      if (h.heavy <= 0 && d < (h.melee ? 70 : 300) && foes.filter(f => f.m === h.m && Math.hypot(f.x - h.x, f.y - h.y) < 120).length >= 3) { heroAttack(h, true, tgt); h.heavy = 6; }
+    } else if (order === 'follow') {
+      const ang = [0, Math.PI * .75, -Math.PI * .75, Math.PI][(i - leader + 4) % 4] + Math.atan2(-L.fy, -L.fx);
+      const gx = L.x + Math.cos(ang) * 42, gy = L.y + Math.sin(ang) * 42, d = Math.hypot(gx - h.x, gy - h.y);
+      if (far > 600) { h.x = L.x - L.fx * 30; h.y = L.y - L.fy * 30; }
+      else if (d > 12) move(h, (gx - h.x) / d * Math.min(h.spd * 1.1, d * 4) * dt, (gy - h.y) / d * Math.min(h.spd * 1.1, d * 4) * dt);
+    }
+  });
+  if (party.every(h => h.down)) {
+    say([{ who: 'Narrator', text: 'The fellowship falls... but not for good. They wake where they last took shelter.' }], () => {
+      party.forEach(h => { h.down = 0; h.hp = h.maxhp; }); const c = G.checkpoint; cur = maps[c.m]; party.forEach((h, i) => { h.m = cur; h.x = c.x + (i % 2) * 24; h.y = c.y + Math.floor(i / 2) * 24; });
+    });
+  }
+  // Wenna escort
+  if (G.state === 'escort') {
+    const w = N.wenna;
+    if (w.down > 0) { w.down -= dt; if (w.down <= 0) { w.hp = w.maxhp; tip('Wenna is back on her feet.'); } }
+    else if (w.target < 4) {
+      const l = lanternsGate[w.target], d = Math.hypot(l.x - w.x, l.y - w.y);
+      const ox = w.x, oy = w.y; if (d > 34) { move(w, (l.x - w.x) / d * 70 * dt, (l.y - w.y) / d * 70 * dt); w.stuck = (Math.hypot(w.x - ox, w.y - oy) < .5) ? (w.stuck || 0) + dt : 0; if (w.stuck > 1.5) { w.x = l.x; w.y = l.y + 20; w.stuck = 0; } }
+      else { w.work += dt; if (w.work > 2.5) { l.lit = true; w.target++; w.work = 0; floatText(l.x, l.y - 20, 'lit!', '#ffd070'); Q.night.steps[3] = 'Protect Wenna while she relights the wall lanterns (' + w.target + '/4)'; if (w.target % 2 === 0 && w.target < 4) for (let i = 0; i < 3; i++) spawn('skel', rnd(60, 66) * T, rnd(22, 35) * T, V); } }
+    }
+    if (w.target >= 4 && !foes.some(f => f.m === V)) startNests();
+  }
+  if (G.state === 'gate' && !foes.some(f => f.m === V)) { if (G.wave < 2) nextWave(); else startEscort(); }
+  if (G.state === 'nests' && !foes.some(f => f.m === V && f.nest)) { if (!foes.some(f => f.m === V)) startKnight(); }
+  if (G.state === 'knight' && !foes.some(f => f.m === V)) nightDone();
+  if (G.state === 'toGate' && Math.hypot(L.x - N.hale.x, L.y - N.hale.y) < 160 && cur === V) gateFight();
+  // Undercroft encounters
+  if (cur === U) {
+    if (!G.flags.u1 && L.y < 11 * T && L.x > 20 * T) { G.flags.u1 = 1; for (let i = 0; i < 3; i++) spawn('skel', rnd(24, 30) * T, rnd(3, 9) * T, U); qstep('under', Math.max(Q.under.step, 1)); }
+    if (!G.flags.u2 && L.y > 25 * T && L.y < 41 * T) { G.flags.u2 = 1; spawn('nest', 24 * T, 29 * T, U); for (let i = 0; i < 3; i++) spawn('skel', rnd(10, 26) * T, rnd(30, 38) * T, U); }
+    if (!G.flags.u3 && L.y > 49 * T && L.x > 22 * T) { G.flags.u3 = 1; spawn('keeper', 33 * T, 57 * T, U); say([{ who: 'Narrator', text: 'In the vault beneath the tower, a dead keeper stands with a burnt-out lantern, as if it has been waiting a very long time.' }]); }
+    if (G.flags.u3 && !G.flags.u4 && !foes.some(f => f.m === U && f.type === 'keeper')) { G.flags.u4 = 1; qstep('under', 5); foes.forEach(f => { if (f.m === U) f.hp = 0; }); say([{ who: 'Narrator', text: 'The Hollow Keeper crumbles. Among the bones lies a scorched medallion with the Order\'s sigil.' }, { who: 'Korrin', text: 'One less dead thing. How many more of these are there?' }, { who: 'Aldous', text: 'If the stories are true? One under every beacon in the kingdom.' }]); }
+  }
+  // seals melt over time
+  for (const e of U.ents) if (e.type === 'seal' && e.melting && !e.gone) { e.melt += dt; if (e.melt > e.melting * 2) { e.gone = true; const n = U.ents.filter(o => o.type === 'seal' && o.gone).length; Q.under.steps[3] = 'Melt the frozen seals with fire (' + n + '/2)'; if (n >= 2) qstep('under', 4); banner('The seal melts away'); } }
+  // north exit
+  if (G.state === 'out' && cur === V && L.y < 3 * T) { G.state = 'end'; }
+  // bread pickups
+  for (const e of cur.ents) if (e.type === 'bread' && !e.gone && party.some(h => Math.hypot(h.x - e.x, h.y - e.y) < 20)) { e.gone = true; G.food++; banner('Picked up bread'); }
+  // enemies
+  for (const f of foes) {
+    if (f.m !== cur || f.hp <= 0) continue;
+    f.flash -= dt; f.t += dt;
+    if (f.nest) { if (f.t > 4.5 && foes.filter(o => o.m === f.m && !o.nest && o.hp > 0).length < 10) { f.t = 0; spawn(Math.random() < .3 ? 'ghoul' : 'skel', f.x + rnd(-20, 20), f.y + rnd(-20, 20), f.m); } continue; }
+    // targets: heroes (and Wenna while she works)
+    let tg = null, td = 1e9;
+    for (const h of party) if (!h.down && h.m === f.m) { const d = Math.hypot(h.x - f.x, h.y - f.y); if (d < td) { td = d; tg = h; } }
+    if (G.state === 'escort' && !N.wenna.down) { const d = Math.hypot(N.wenna.x - f.x, N.wenna.y - f.y) * .8; if (d < td) { td = d; tg = N.wenna; } }
+    if (!tg) continue;
+    if (td > 700 && !f.boss) continue;
+    const d = Math.hypot(tg.x - f.x, tg.y - f.y) || 1;
+    if (f.wind > 0) { f.wind -= dt; if (f.wind <= 0) { if (d < f.range + tg.r + 8) { if (tg === N.wenna) { tg.hp -= f.dmg; if (tg.hp <= 0) { tg.down = 4; tip('Wenna is down! Keep them off her.'); } } else hurtHero(tg, f.dmg); } f.atk = f.cd; } continue; }
+    f.atk -= dt;
+    if (d > f.range + tg.r) move(f, (tg.x - f.x) / d * f.spd * dt, (tg.y - f.y) / d * f.spd * dt);
+    else if (f.atk <= 0) f.wind = f.boss ? .55 : .3;
+    // lit lanterns burn the dead
+    for (const l of cur.ents) if (l.type === 'lantern' && l.lit && Math.hypot(l.x - f.x, l.y - f.y) < 70) { f.hp -= 12 * dt; }
+    if (f.type === 'keeper' && f.phase2) { f.sum = (f.sum || 0) + dt; if (f.sum > 9) { f.sum = 0; for (let i = 0; i < 2; i++) spawn('skel', f.x + rnd(-80, 80), f.y + rnd(-60, 60), f.m); } }
+  }
+  for (let i = foes.length - 1; i >= 0; i--) if (foes[i].hp <= 0) { const f = foes[i]; if (Math.random() < .12 && !f.boss) obj(f.m, { type: 'bread', x: f.x / T, y: f.y / T }); if (f.boss || f.nest) G.gold += f.boss ? 20 : 5; foes.splice(i, 1); }
+  // shots
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i]; s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    let done = s.t <= 0 || SOLID[tget(s.m, Math.floor(s.x / T), Math.floor(s.y / T))] || entBlocks(s.m, s.x, s.y);
+    if (!done) for (const f of foes) if (f.m === s.m && f.hp > 0 && Math.hypot(f.x - s.x, f.y - s.y) < f.r + s.r) { if (!s.boom) hurt(f, s.dmg); done = true; break; }
+    if (done) { if (s.boom) { fx.push({ ring: 1, x: s.x, y: s.y, r: s.boom, t: .3, col: '#ffb040' }); for (const f of foes) if (f.m === s.m && Math.hypot(f.x - s.x, f.y - s.y) < s.boom + f.r) hurt(f, s.dmg); } shots.splice(i, 1); }
+  }
+  for (let i = fx.length - 1; i >= 0; i--) { fx[i].t -= dt; if (fx[i].s) fx[i].y -= 30 * dt; if (fx[i].t <= 0) fx.splice(i, 1); }
+}
+function switchTo(k) { if (k === leader) return; leader = k; tip('You are now leading as ' + party[k].name + ' the ' + party[k].cls + ' (' + party[k].skill + ').'); }
+
+// ---------- draw ----------
+let journal = false, choiceRects = null;
+const dark = document.createElement('canvas'), dctx = dark.getContext('2d');
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, VH);
+  if (G.state === 'intro') { drawIntro(); return; }
+  if (G.state === 'end') { drawEnd(); return; }
+  const L = party[leader];
+  const zoom = VW < 700 ? .8 : 1.1;
+  let cx = L.x - VW / 2 / zoom, cy = L.y - VH / 2 / zoom;
+  if (shakeT > 0) { cx += rnd(-4, 4); cy += rnd(-4, 4); }
+  ctx.save(); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy);
+  const x0 = Math.max(0, Math.floor(cx / T)), y0 = Math.max(0, Math.floor(cy / T)), x1 = Math.min(cur.w - 1, Math.ceil((cx + VW / zoom) / T)), y1 = Math.min(cur.h - 1, Math.ceil((cy + VH / zoom) / T));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const t = tget(cur, x, y); ctx.fillStyle = TCOL[t]; ctx.fillRect(x * T, y * T, T + 1, T + 1);
+    if (t === 5) { ctx.fillStyle = '#0f220e'; ctx.beginPath(); ctx.arc(x * T + 16, y * T + 16, 14, 0, 7); ctx.fill(); ctx.fillStyle = '#1f3d1c'; ctx.beginPath(); ctx.arc(x * T + 13, y * T + 13, 9, 0, 7); ctx.fill(); }
+    else if (t === 4) { ctx.fillStyle = '#5a3826'; ctx.fillRect(x * T, y * T + 24, T, 8); ctx.fillStyle = '#8a5a3e'; ctx.fillRect(x * T + 3, y * T + 4, T - 6, 3); }
+    else if (t === 3) { ctx.fillStyle = '#5e4530'; for (let k = 0; k < 4; k++) ctx.fillRect(x * T + k * 8 + 1, y * T + 2, 6, 28); }
+    else if (t === 10) { ctx.fillStyle = '#7a7a82'; ctx.fillRect(x * T + 10, y * T + 6, 12, 20); ctx.fillRect(x * T + 6, y * T + 10, 20, 5); }
+    else if (t === 2 && (x + y + Math.floor(G.t * 2)) % 5 === 0) { ctx.fillStyle = '#2b4a6a'; ctx.fillRect(x * T + 6, y * T + 14, 14, 2); }
+    else if (t === 7) { ctx.fillStyle = '#0c0b10'; ctx.fillRect(x * T, y * T + 26, T, 6); }
+    else if (t === 6 && (x * 7 + y * 3) % 5 === 0) { ctx.fillStyle = '#33333a'; ctx.fillRect(x * T + 4, y * T + 4, 10, 8); }
+  }
+  // building roofs and labels
+  if (cur === V) {
+    const B = [[18, 25, 25, 29, 'Lantern Inn', '#6a3a2a'], [40, 15, 44, 18, 'Forge', '#4a4040'], [41, 21, 47, 25, 'Chapel of the Ember', '#5a5a70'], [28, 39, 30, 41, 'Mill', '#5a4030'], [26, 16, 28, 18, 'Dawnfire Tower', '#5c5c64']];
+    for (const b of B) { ctx.fillStyle = b[5]; ctx.fillRect(b[0] * T + 2, b[1] * T + 2, (b[2] - b[0] + 1) * T - 4, (b[3] - b[1] + 1) * T - 4); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(b[0] * T + 2, (b[3] + 1) * T - 10, (b[2] - b[0] + 1) * T - 4, 8); }
+    ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = '#f3e6c4';
+    for (const b of B) ctx.fillText(b[4], (b[0] + b[2] + 1) / 2 * T, (b[1] + b[3] + 1) / 2 * T + 4);
+    ctx.fillStyle = 'rgba(243,230,196,.7)'; ctx.font = 'italic 14px Georgia';
+    ctx.fillText('Old graveyard', 65 * T, 20.4 * T); ctx.fillText('Hollow Copse', 5.5 * T, 24.5 * T); ctx.fillText('Old quarry', 61.5 * T, 44.5 * T); ctx.fillText('East Gate', 57 * T, 26.6 * T); ctx.fillText('North Gate', 35 * T, 8.7 * T); ctx.fillText('Postern', 12 * T, 27.4 * T); ctx.fillText('Beacon Hill', 23 * T, 13.5 * T);
+    // the Dawnfire flame
+    const fl = .8 + Math.sin(G.t * 9) * .2, sz = 8 + G.dawn / 90;
+    ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.arc(27.5 * T, 16.2 * T, sz * fl, 0, 7); ctx.fill(); ctx.fillStyle = '#fff0b0'; ctx.beginPath(); ctx.arc(27.5 * T, 16.2 * T, sz * .45, 0, 7); ctx.fill();
+  }
+  // objects
+  for (const e of cur.ents) { if (e.kind !== 'obj' || e.gone) continue; drawObj(e); }
+  // npcs
+  for (const e of cur.ents) if (e.kind === 'npc' && !e.hidden) { drawBody(e.x, e.y, 12, e.col, e.down > 0); ctx.fillStyle = '#f3e6c4'; ctx.font = '11px Georgia'; ctx.textAlign = 'center'; ctx.fillText(e.name, e.x, e.y - 18); if (hasQuest(e)) { ctx.fillStyle = '#ffd040'; ctx.font = 'bold 18px Georgia'; ctx.fillText('!', e.x, e.y - 30); } if (e.id === 'wenna' && G.state === 'escort') bar(e.x - 16, e.y + 16, 32, 4, e.hp / e.maxhp, '#ffd070'); }
+  // foes
+  for (const f of foes) if (f.m === cur) {
+    if (f.nest) { ctx.fillStyle = f.flash > 0 ? '#fff' : f.col; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r + 4, f.r, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#2a0a14'; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r - 4, f.r - 8, 0, 0, 7); ctx.fill(); }
+    else { drawBody(f.x, f.y, f.r, f.flash > 0 ? '#fff' : f.col, false); if (f.wind > 0) { ctx.strokeStyle = '#ff5040'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.r + 6, 0, 7); ctx.stroke(); } ctx.fillStyle = '#300'; ctx.fillRect(f.x - 4, f.y - 4, 3, 3); ctx.fillRect(f.x + 2, f.y - 4, 3, 3); }
+    if (f.boss || f.hp < f.maxhp) bar(f.x - 18, f.y - f.r - 10, 36, 4, f.hp / f.maxhp, '#d04040');
+  }
+  // heroes
+  party.forEach((h, i) => { if (h.m && h.m !== cur) return; drawBody(h.x, h.y, h.r, h.flash > 0 ? '#fff' : h.col, h.down > 0); ctx.strokeStyle = '#f3e6c4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(h.x + h.fx * 6, h.y + h.fy * 6); ctx.lineTo(h.x + h.fx * 18, h.y + h.fy * 18); ctx.stroke(); ctx.fillStyle = '#111'; ctx.font = 'bold 11px Georgia'; ctx.textAlign = 'center'; ctx.fillText(h.name[0], h.x, h.y + 4); if (i === leader) { ctx.strokeStyle = '#ffd040'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 5, 0, 7); ctx.stroke(); } });
+  for (const s of shots) { ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+  for (const e of fx) {
+    if (e.arc) { ctx.strokeStyle = e.col; ctx.lineWidth = 4; ctx.globalAlpha = e.t / .15; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, e.a - .9, e.a + .9); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (e.ring) { ctx.strokeStyle = e.col; ctx.lineWidth = 3; ctx.globalAlpha = e.t / .3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (1.2 - e.t), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    else { ctx.globalAlpha = Math.min(1, e.t * 2); ctx.fillStyle = e.col; ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'center'; ctx.fillText(e.s, e.x, e.y); ctx.globalAlpha = 1; }
+  }
+  ctx.restore();
+  drawDark(cx, cy, zoom);
+  // use prompt
+  const e = !dlg && nearestUse();
+  if (e) { const py = touch.on ? 156 : VH - 150; ctx.font = '15px Georgia'; const s = (touch.on ? 'Use: ' : 'E  ') + useLabel(e), w = ctx.measureText(s).width + 24; ctx.fillStyle = 'rgba(20,14,8,.85)'; ctx.fillRect(VW / 2 - w / 2, py, w, 30); ctx.fillStyle = '#ffe9b0'; ctx.textAlign = 'center'; ctx.fillText(s, VW / 2, py + 20); }
+  drawHUD();
+  if (touch.on) drawTouch();
+  if (journal) drawJournal();
+  if (dlg) drawDialogue();
+}
+function hasQuest(e) {
+  if (e.id === 'greaves') return G.state === 'arrive';
+  if (e.id === 'hale') return G.state === 'toGate';
+  if (e.id === 'maren') return G.state === 'toHill' || G.state === 'free';
+  if (!(G.state === 'free' || G.state === 'sendoff')) return false;
+  if (e.id === 'wenna') return !Q.round || Q.round.step === 1;
+  if (e.id === 'brann') return !Q.iron || (Q.iron.step === 2 && G.ore);
+  if (e.id === 'osric') return !Q.aurel || (Q.aurel.step === 1 && G.medallion);
+  return false;
+}
+function drawBody(x, y, r, col, down) {
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + r * .8, r, r * .4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = col; ctx.globalAlpha = down ? .45 : 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+}
+function bar(x, y, w, h, v, col) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = col; ctx.fillRect(x, y, w * clamp(v, 0, 1), h); }
+function drawObj(e) {
+  const x = e.x, y = e.y;
+  switch (e.type) {
+    case 'lantern': ctx.fillStyle = '#2a2a2a'; ctx.fillRect(x - 2, y - 4, 4, 16); ctx.fillStyle = e.lit ? '#ffd070' : '#555'; ctx.fillRect(x - 6, y - 14, 12, 12); if (!e.lit && ((e.group === 'gate' && G.state === 'escort') || (e.group === 'round' && Q.round && !Q.round.done))) { ctx.strokeStyle = '#ffd040'; ctx.strokeRect(x - 9, y - 17, 18, 18); } break;
+    case 'chest': ctx.fillStyle = e.open ? '#3a2a1a' : '#8a5a2a'; ctx.fillRect(x - 10, y - 7, 20, 14); ctx.fillStyle = '#d0a040'; ctx.fillRect(x - 2, y - 3, 4, 5); break;
+    case 'bread': ctx.fillStyle = '#d8a050'; ctx.beginPath(); ctx.ellipse(x, y, 8, 5, 0, 0, 7); ctx.fill(); break;
+    case 'stairs': case 'stairsup': case 'down': ctx.fillStyle = '#111'; ctx.fillRect(x - 14, y - 10, 28, 20); ctx.fillStyle = '#555'; for (let k = 0; k < 4; k++) ctx.fillRect(x - 14 + k * 2, y - 10 + k * 5, 28 - k * 4, 3); break;
+    case 'gate': ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x - e.w * T / 2, y - 10, e.w * T, 20); ctx.fillStyle = '#3a2a1a'; for (let k = 0; k < e.w * 2; k++) ctx.fillRect(x - e.w * T / 2 + k * 16 + 6, y - 10, 3, 20); break;
+    case 'boulder': ctx.fillStyle = '#7a7268'; ctx.beginPath(); ctx.ellipse(x, y, 30, 16, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#2a2a2a'; ctx.beginPath(); ctx.moveTo(x - 10, y - 12); ctx.lineTo(x, y); ctx.lineTo(x - 4, y + 12); ctx.stroke(); break;
+    case 'ore': ctx.fillStyle = '#8a6a5a'; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#c09070'; ctx.fillRect(x - 3, y - 3, 4, 4); break;
+    case 'thicket': ctx.fillStyle = '#3a2a1a'; for (let k = 0; k < 5; k++) ctx.fillRect(x - 14 + k * 6, y - 8 + (k % 2) * 4, 4, 14); break;
+    case 'shrine': ctx.fillStyle = '#6a6a70'; ctx.fillRect(x - 14, y - 6, 28, 16); ctx.fillRect(x - 4, y - 22, 8, 18); break;
+    case 'door': ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 16, y - 16, 32, 32); ctx.fillStyle = '#c0a040'; ctx.fillRect(x + 6, y - 2, 4, 4); break;
+    case 'crack': ctx.fillStyle = '#2a2830'; ctx.fillRect(x - 16, y - 16, 32, 32); ctx.strokeStyle = '#88868e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 10, y - 14); ctx.lineTo(x, y - 2); ctx.lineTo(x - 6, y + 6); ctx.lineTo(x + 6, y + 14); ctx.stroke(); break;
+    case 'mural': ctx.fillStyle = '#4a4050'; ctx.fillRect(x - 40, y - 10, 80, 14); ctx.fillStyle = '#c08040'; for (let k = 0; k < 4; k++) ctx.fillRect(x - 34 + k * 20, y - 7, 6, 8); break;
+    case 'block': ctx.fillStyle = '#7a7480'; ctx.fillRect(x - 15, y - 15, 30, 30); ctx.strokeStyle = '#3a3640'; ctx.strokeRect(x - 15, y - 15, 30, 30); break;
+    case 'plate': ctx.fillStyle = '#5a5060'; ctx.fillRect(x - 13, y - 13, 26, 26); ctx.strokeStyle = '#c0a060'; ctx.strokeRect(x - 13, y - 13, 26, 26); break;
+    case 'bonegate': ctx.fillStyle = '#d8d0b8'; for (let k = 0; k < 6; k++) ctx.fillRect(x - 30 + k * 11, y - 16, 4, 32); break;
+    case 'seal': { const a = 1 - (e.melt || 0) / ((e.melting || 1) * 2); ctx.fillStyle = 'rgba(150,200,255,' + clamp(a, .2, .9) + ')'; ctx.fillRect(x - (e.w || 1) * T / 2, y - (e.h || 1) * T / 2, (e.w || 1) * T, (e.h || 1) * T); break; }
+    case 'brazier': ctx.fillStyle = '#5a5a60'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); ctx.fillStyle = G.flags.lit ? '#ffb030' : '#222'; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); break;
+    case 'torch': ctx.fillStyle = '#ffb040'; ctx.beginPath(); ctx.arc(x, y, 5 + Math.sin(G.t * 10) * 1.5, 0, 7); ctx.fill(); break;
+  }
+}
+function drawDark(cx, cy, zoom) {
+  if (dark.width !== cv.width || dark.height !== cv.height) { dark.width = cv.width; dark.height = cv.height; }
+  const d = dctx; d.setTransform(DPR, 0, 0, DPR, 0, 0); d.globalCompositeOperation = 'source-over';
+  d.fillStyle = 'rgba(4,4,14,' + cur.dark + ')'; d.fillRect(0, 0, VW, VH);
+  d.globalCompositeOperation = 'destination-out';
+  const light = (x, y, r) => { const sx = (x - cx) * zoom, sy = (y - cy) * zoom, sr = r * zoom; const g = d.createRadialGradient(sx, sy, sr * .15, sx, sy, sr); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.beginPath(); d.arc(sx, sy, sr, 0, 7); d.fill(); };
+  if (cur === V) light(27.5 * T, 17 * T, G.dawn);
+  party.forEach(h => { if (!h.m || h.m === cur) light(h.x, h.y, h.light + (G.lantern && h === party[leader] ? 40 : 0)); });
+  for (const e of cur.ents) { if (e.type === 'lantern' && e.lit) light(e.x, e.y, 110); if (e.type === 'torch') light(e.x, e.y, 150); if (e.type === 'brazier') light(e.x, e.y, 70); }
+  for (const s of shots) light(s.x, s.y, 60);
+  if (cur === U) { const k = foes.find(f => f.type === 'keeper' && f.m === U); if (k) light(k.x, k.y, 120); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dark, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function drawHUD() {
+  const small = VW < 700;
+  party.forEach((h, i) => {
+    const x = 10 + i * (small ? 82 : 150), y = 10, w = small ? 76 : 142;
+    ctx.fillStyle = i === leader ? 'rgba(60,44,20,.9)' : 'rgba(16,12,8,.8)'; ctx.fillRect(x, y, w, 44);
+    ctx.strokeStyle = i === leader ? '#ffd040' : '#4a3a28'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, 44);
+    ctx.fillStyle = h.col; ctx.fillRect(x + 6, y + 6, 14, 14);
+    ctx.fillStyle = '#f3e6c4'; ctx.font = (small ? 11 : 13) + 'px Georgia'; ctx.textAlign = 'left'; ctx.fillText((i + 1) + ' ' + h.name, x + 24, y + 17);
+    if (!small) { ctx.fillStyle = '#b8a888'; ctx.font = '10px Georgia'; ctx.fillText(i === leader ? 'LEADER' : (order === 'wait' ? 'waiting' : 'helper'), x + 92, y + 17); }
+    bar(x + 6, y + 26, w - 12, 6, h.hp / h.maxhp, h.down ? '#804040' : '#60c060');
+    bar(x + 6, y + 35, w - 12, 3, 1 - Math.max(0, h.heavy) / 4, '#d0a040');
+  });
+  ctx.textAlign = 'right'; ctx.font = '13px Georgia'; ctx.fillStyle = '#f3e6c4';
+  ctx.fillText('Gold ' + G.gold + '   Food ' + G.food + (G.lantern ? '   Lantern' : '') + '   ' + cur.name, VW - 12, small ? 72 : 24);
+  const ob = objective();
+  if (ob) { ctx.font = (small ? 13 : 15) + 'px Georgia'; const w = ctx.measureText(ob).width + 20; ctx.fillStyle = 'rgba(16,12,8,.8)'; ctx.fillRect(VW - w - 10, small ? 80 : 34, w, 26); ctx.fillStyle = '#ffe9b0'; ctx.fillText(ob, VW - 20, small ? 98 : 52); }
+  if (bannerT > 0) { ctx.globalAlpha = Math.min(1, bannerT); ctx.font = 'bold ' + (small ? 16 : 20) + 'px Georgia'; ctx.textAlign = 'center'; const w = ctx.measureText(bannerS).width + 40; const by = small ? 112 : 70; ctx.fillStyle = 'rgba(30,20,8,.9)'; ctx.fillRect(VW / 2 - w / 2, by, w, 38); ctx.fillStyle = '#ffd070'; ctx.fillText(bannerS, VW / 2, by + 26); ctx.globalAlpha = 1; }
+  if (hintT > 0 && !dlg) { ctx.globalAlpha = Math.min(1, hintT); ctx.font = '14px Georgia'; ctx.textAlign = 'center'; wrapText(hint, VW / 2, touch.on ? 260 : VH - 100, Math.min(VW - 40, 760), 18, 'rgba(16,12,8,.85)', '#e8dcc0'); ctx.globalAlpha = 1; }
+  if (!touch.on) { ctx.font = '12px Georgia'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(232,220,192,.6)'; ctx.fillText('WASD move · Space attack · Shift heavy · E use · Tab/1-4 switch hero · F follow/wait · Q eat · J journal', 12, VH - 12); }
+}
+function wrapText(s, x, y, maxw, lh, bg, fg) {
+  const words = s.split(' '), lines = []; let ln = '';
+  for (const w of words) { const t = ln ? ln + ' ' + w : w; if (ctx.measureText(t).width > maxw - 24) { lines.push(ln); ln = w; } else ln = t; } if (ln) lines.push(ln);
+  const h = lines.length * lh + 14, w = Math.min(maxw, Math.max(...lines.map(l => ctx.measureText(l).width)) + 28);
+  if (bg) { ctx.fillStyle = bg; ctx.fillRect(x - w / 2, y - h + 6, w, h); }
+  ctx.fillStyle = fg; lines.forEach((l, i) => ctx.fillText(l, x, y - h + 6 + 18 + i * lh));
+}
+function drawDialogue() {
+  const L = dlg.lines[dlg.i], w = Math.min(VW - 20, 820), x = (VW - w) / 2;
+  const nch = L.choices ? L.choices.length : 0, h = 110 + nch * 30, y = VH - h - 16;
+  ctx.fillStyle = 'rgba(20,14,8,.94)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#a08050'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+  const hero = party.find(p => L.who.startsWith(p.name));
+  ctx.fillStyle = hero ? hero.col : (L.who.startsWith('The Lich') ? '#c050ff' : '#ffd070'); ctx.font = 'bold 16px Georgia'; ctx.textAlign = 'left'; ctx.fillText(L.who, x + 18, y + 26);
+  ctx.font = '16px Georgia'; ctx.fillStyle = '#f3e6c4';
+  const words = L.text.split(' '); let ln = '', ly = y + 52;
+  for (const wd of words) { const t = ln ? ln + ' ' + wd : wd; if (ctx.measureText(t).width > w - 40) { ctx.fillText(ln, x + 18, ly); ln = wd; ly += 22; } else ln = t; } ctx.fillText(ln, x + 18, ly);
+  choiceRects = null;
+  if (L.choices) { choiceRects = []; L.choices.forEach((c, k) => { const cy = y + 84 + k * 30 + (ly - y - 52); ctx.fillStyle = 'rgba(80,60,30,.6)'; ctx.fillRect(x + 14, cy - 18, w - 28, 26); ctx.fillStyle = '#ffe9b0'; ctx.fillText((k + 1) + '.  ' + c, x + 24, cy); choiceRects.push({ x: x + 14, y: cy - 18, w: w - 28, h: 26, k }); }); }
+  else { ctx.fillStyle = '#a89878'; ctx.font = 'italic 12px Georgia'; ctx.textAlign = 'right'; ctx.fillText(touch.on ? 'tap to continue' : 'Space to continue', x + w - 14, y + h - 10); }
+}
+function drawJournal() {
+  const w = Math.min(VW - 20, 760), h = Math.min(VH - 40, 560), x = (VW - w) / 2, y = (VH - h) / 2;
+  ctx.fillStyle = 'rgba(28,20,10,.96)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#a08050'; ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = '#ffd070'; ctx.font = 'bold 20px Georgia'; ctx.textAlign = 'left'; ctx.fillText('Journal', x + 20, y + 32);
+  let ly = y + 64; ctx.font = '15px Georgia';
+  for (const q of Object.values(Q)) {
+    ctx.fillStyle = q.done ? '#8a8070' : '#ffe9b0'; ctx.fillText((q.type === 'main' ? 'Main  ' : 'Side  ') + q.title + (q.done ? '  (done)' : ''), x + 20, ly); ly += 20;
+    ctx.fillStyle = '#c8b898'; q.steps.forEach((s, i) => { if (i <= q.step) { ctx.fillText((i < q.step || q.done ? '✓ ' : '› ') + s, x + 40, ly); ly += 18; } }); ly += 8;
+    if (ly > y + h - 140) break;
+  }
+  ctx.fillStyle = '#ffd070'; ctx.fillText('The fellowship', x + 20, y + h - 112);
+  ctx.font = '13px Georgia'; ctx.fillStyle = '#c8b898';
+  party.forEach((p, i) => ctx.fillText((i + 1) + '. ' + p.name + ' the ' + p.cls + ': ' + p.skill, x + 20, y + h - 90 + i * 18));
+  ctx.fillText('Press J to close', x + w - 130, y + h - 14);
+}
+function drawIntro() {
+  const [t, b] = INTRO[introI];
+  ctx.fillStyle = '#0a0806'; ctx.fillRect(0, 0, VW, VH);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#c84a2a'; ctx.font = 'bold ' + (introI === 0 ? 44 : 32) + 'px Georgia'; ctx.fillText(t, VW / 2, VH * .3);
+  const hero = party.find(p => t.startsWith(p.name)); if (hero) { drawBody(VW / 2, VH * .3 - 70, 22, hero.col, false); }
+  ctx.fillStyle = '#e8dcc0'; ctx.font = '18px Georgia';
+  let y = VH * .3 + 50; for (const para of b.split('\n')) { const words = para.split(' '); let ln = ''; for (const w of words) { const s = ln ? ln + ' ' + w : w; if (ctx.measureText(s).width > Math.min(VW - 60, 680)) { ctx.fillText(ln, VW / 2, y); y += 26; ln = w; } else ln = s; } ctx.fillText(ln, VW / 2, y); y += 34; }
+  ctx.fillStyle = '#a89878'; ctx.font = 'italic 14px Georgia'; ctx.fillText((touch.on ? 'Tap' : 'Press Space') + ' to continue', VW / 2, VH - 40);
+}
+function drawEnd() {
+  ctx.fillStyle = '#0a0806'; ctx.fillRect(0, 0, VW, VH); ctx.textAlign = 'center';
+  ctx.fillStyle = '#c84a2a'; ctx.font = 'bold 34px Georgia'; ctx.fillText('End of the Hearthvale preview', VW / 2, VH * .32);
+  ctx.fillStyle = '#e8dcc0'; ctx.font = '18px Georgia';
+  const side = ['round', 'iron', 'aurel'].filter(k => Q[k] && Q[k].done).length;
+  [ 'The fellowship sets out for ' + (G.vote || 'the north') + '.', 'Side quests completed: ' + side + ' of 3 · Gold: ' + G.gold, 'Act II (the open kingdom) comes in a later build.', 'Reload the page to play again.' ].forEach((s, i) => ctx.fillText(s, VW / 2, VH * .32 + 60 + i * 32));
+}
+function drawTouch() {
+  touch.btns = [];
+  const B = [['Space', 'Atk', 70, 90, 34], ['KeyE', 'Use', 70, 175, 28], ['ShiftLeft', 'Heavy', 155, 70, 28], ['Tab', 'Swap', 155, 150, 28], ['KeyQ', 'Eat', 235, 60, 24], ['KeyJ', 'Log', 235, 130, 24]];
+  for (const [code, label, dx, dy, r] of B) { const x = VW - dx, y = VH - dy; touch.btns.push({ code, x, y, r }); ctx.fillStyle = 'rgba(40,30,16,.6)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe9b0'; ctx.font = '13px Georgia'; ctx.textAlign = 'center'; ctx.fillText(label, x, y + 4); }
+  if (touch.id !== null) { ctx.strokeStyle = 'rgba(255,233,176,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(touch.sx, touch.sy, 50, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,233,176,.4)'; ctx.beginPath(); ctx.arc(touch.sx + touch.dx * 50, touch.sy + touch.dy * 50, 18, 0, 7); ctx.fill(); }
+}
+
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  try { update(dt); draw(); } catch (err) { console.error(err); }
+  pressed = {};
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// test hooks for automated play-throughs
+window.__story = { G, Q, party, foes, N, maps, use, talk, go, get cur() { return cur; }, get dlg() { return dlg; }, dlgNext, switchTo, nearestUse, get leader() { return leader; } };
+</script>
+</body>
+</html>

@@ -46,6 +46,8 @@ HOOKS = [
     ("if(lpOn){const pv=[V3.fx,12,V3.fz]", "if(lpOn){const pv=[V3.fx,12+GHc,V3.fz]"),
     ("const sl=(p.slow>0?.5:1)", "const sl=(STORY.on&&STORY.snowK?STORY.snowK():1)*(p.slow>0?.5:1)"),
     ("   g3composite(gl,FB.t);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);g3drawModels(gl,M,ML,V3.lr,rt,fw,true)}\n  else g3drawModels(gl,M,ML,V3.lr,rt,fw);", "   g3composite(gl,FB.t);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);g3drawModels(gl,M,ML,V3.lr,rt,fw,true)}\n  else g3drawModels(gl,M,ML,V3.lr,rt,fw);if(STORY.on&&STORY.glowThrough)STORY.glowThrough(gl,ML,g3silhouettes);"),
+    ("else if(V3.z<=.06){", "else if(V3.z<=.06||STORY.on){"),
+    ("if(camOf().inv)lv=-lv;", "if(camOf().inv)lv=-lv;if(STORY.on&&STORY.lookV)lv+=STORY.lookV();"),
     ("function g3follow(){", "function g3follow(){if(STORY.on&&STORY.camFol)return STORY.camFol;"),
     # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
     ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),
@@ -58,9 +60,10 @@ HOOKS = [
     # the guide arrow and villager markers in the play view
     ("function drawParty(cx,cy){if(state!=='play'||!tiles)return;", "function drawParty(cx,cy){if(state!=='play'||!tiles)return;if(STORY.on)STORY.guide(cx,cy);"),
     # controller: Talk / use and Story journal are their own controls, listed in the controls menu and remappable
-    ("['wsw','Switch weapon'],", "['wsw','Switch weapon'],['talk','Talk / use / next line (Story Mode)'],['journal','Story journal (Story Mode)'],"),
-    ("wsw:{t:'b',i:3},", "wsw:{t:'b',i:3},talk:{t:'b',i:3},"),
-    ("map:padOn(g,map.map),", "map:padOn(g,map.map),talk:padOn(g,map.talk),journal:padOn(g,map.journal),"),
+    ("['wsw','Switch weapon'],", "['wsw','Switch weapon'],['talk','Talk / use / next line (Story Mode)'],['journal','Story journal (Story Mode)'],['jump','Jump (Story Mode)'],"),
+    ("wsw:{t:'b',i:3},", "wsw:{t:'b',i:3},talk:{t:'b',i:3},jump:{t:'b',i:5},"),
+    ("fire:[{t:'b',i:0},{t:'b',i:5}],", "fire:{t:'b',i:0},"),
+    ("map:padOn(g,map.map),", "map:padOn(g,map.map),talk:padOn(g,map.talk),journal:padOn(g,map.journal),jump:padOn(g,map.jump),"),
     # the pause menu opens the journal too
     ('<button class="big alt" id="quit" type="button">Quit to heroes</button>', '<button class="big alt" id="quit" type="button">Quit to heroes</button>\'+(STORY.on?STORY.pauseHtml():\'\')+\''),
     ("$('res').onclick=togglePause;", "$('res').onclick=togglePause;if(STORY.on)STORY.pauseWire();"),

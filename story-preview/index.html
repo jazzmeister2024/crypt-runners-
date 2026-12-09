@@ -2761,11 +2761,11 @@ cv.addEventListener('auxclick',e=>e.preventDefault());
 const DODGE_T=30,dodgeSafe=p=>p.dodge&&p.dodge.t<(p.dodge.inv||24);
 function dodgeKind(p){const h=p.h;if(h.cu){const sp=h.st?h.st[3]:3;return sp>=4?'roll':sp<=2?'step':(R()<.5?'roll':'step')}return({warrior:'step',wizard:'step',valkyrie:'roll',elf:'roll'})[h.id]||(R()<.5?'roll':'step')}
 const PADCTL=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['aimL','Turn camera left, stick (3D)'],['aimR','Turn camera right, stick (3D)'],
- ['fire','Attack'],['hv','Heavy / special attack'],['magic','Potion'],['wsw','Switch weapon'],['talk','Talk / use / next line (Story Mode)'],['journal','Story journal (Story Mode)'],['dg','Dodge'],['view','2D / 3D view'],['map','Map (show / hide)'],['swap','Swap hero'],['start','Pause / Start'],
+ ['fire','Attack'],['hv','Heavy / special attack'],['magic','Potion'],['wsw','Switch weapon'],['talk','Talk / use / next line (Story Mode)'],['journal','Story journal (Story Mode)'],['jump','Jump (Story Mode)'],['dg','Dodge'],['view','2D / 3D view'],['map','Map (show / hide)'],['swap','Swap hero'],['start','Pause / Start'],
  ['lock','Lock on to enemy (3D)'],['zin','Zoom in (3D)'],['zout','Zoom out (3D)'],['camL','Turn camera left (3D)'],['camR','Turn camera right (3D)']];
 /* what a standard-layout pad (Xbox, PlayStation…) does before it is customised; a binding can be a list of inputs */
 const PADSTD={up:[{t:'a',i:1,s:-1},{t:'b',i:12}],down:[{t:'a',i:1,s:1},{t:'b',i:13}],left:[{t:'a',i:0,s:-1},{t:'b',i:14}],right:[{t:'a',i:0,s:1},{t:'b',i:15}],
- aimU:{t:'a',i:3,s:-1},aimD:{t:'a',i:3,s:1},aimL:{t:'a',i:2,s:-1},aimR:{t:'a',i:2,s:1},fire:[{t:'b',i:0},{t:'b',i:5}],hv:{t:'b',i:7},magic:{t:'b',i:2},wsw:{t:'b',i:3},talk:{t:'b',i:3},dg:[{t:'b',i:1},{t:'b',i:6}],
+ aimU:{t:'a',i:3,s:-1},aimD:{t:'a',i:3,s:1},aimL:{t:'a',i:2,s:-1},aimR:{t:'a',i:2,s:1},fire:{t:'b',i:0},hv:{t:'b',i:7},magic:{t:'b',i:2},wsw:{t:'b',i:3},talk:{t:'b',i:3},jump:{t:'b',i:5},dg:[{t:'b',i:1},{t:'b',i:6}],
  view:{t:'b',i:10},map:{t:'b',i:8},lock:{t:'b',i:11},swap:{t:'b',i:4},start:{t:'b',i:9},zin:{t:'b',i:12},zout:{t:'b',i:13},camL:{t:'b',i:14},camR:{t:'b',i:15}};
 const PADBN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L-stick press','R-stick press','D-pad up','D-pad down','D-pad left','D-pad right','Home'];
 function padDesc(bd,std){if(!bd)return 'not set';if(Array.isArray(bd))return bd.map(b=>padDesc(b,std)).join(' or ');
@@ -2797,7 +2797,7 @@ function padRead(g){const map=padMapOf(g);const B=k=>padBtn(g,k);let dx=g.axes[0
    dirOn=bd=>{if(!bd)return 0;const l=Array.isArray(bd)?bd:[bd];return Math.max(0,...l.filter(b=>!(V3.on&&cams.some(c=>same(c,b)))).map(b=>padVal(g,b)))};
   // movement: analogue when bound to a stick, full speed for buttons; in 3D a button that also zooms or turns the camera does that instead
   dx=dirOn(map.right)-dirOn(map.left);dy=dirOn(map.down)-dirOn(map.up);const ax=padVal(g,map.aimR)-padVal(g,map.aimL),ay=padVal(g,map.aimD)-padVal(g,map.aimU);
-  return{dx,dy,ax,ay,fire:padOn(g,map.fire),hv:padOn(g,map.hv),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view),lock:padOn(g,map.lock),map:padOn(g,map.map),talk:padOn(g,map.talk),journal:padOn(g,map.journal),
+  return{dx,dy,ax,ay,fire:padOn(g,map.fire),hv:padOn(g,map.hv),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view),lock:padOn(g,map.lock),map:padOn(g,map.map),talk:padOn(g,map.talk),journal:padOn(g,map.journal),jump:padOn(g,map.jump),
    zin:padOn(g,map.zin),zout:padOn(g,map.zout),camL:padOn(g,map.camL),camR:padOn(g,map.camR)}}
  if(g.mapping==='standard'){const dp=[B(14),B(15),B(12),B(13)];if(!V3.on){if(dp[0])dx=-1;if(dp[1])dx=1;if(dp[2])dy=-1;if(dp[3])dy=1}return{dp,ax:g.axes[2]||0,ay:g.axes[3]||0,dx,dy,fire:B(0)||B(5),hv:B(7),magic:B(2),start:B(9),swap:B(4),wsw:B(3),view:B(10),map:B(8),dg:B(1)||B(6),lock:B(11)}}
  // unknown layout until it is set up: left stick, a hat d-pad on axis 9 if there is one, and sensible guesses for buttons
@@ -4874,10 +4874,10 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  const atk=!!(fol&&V3.fire&&fol.alive);let man=0;if(!VS.on||VS.kb){if(down.has('KeyZ'))man-=1;if(down.has('KeyX'))man+=1}for(let q=0;q<4;q++){const pd=pads[q];if(!pd||(VS.on&&padTo[q]!==VS.slot))continue;if(pd.camL)man-=1;if(pd.camR)man+=1;if(V3.cm==='follow'&&Math.abs(pd.ax||0)>.2)man+=Math.sign(pd.ax)*(Math.abs(pd.ax)-.2)/.8*1.8}
  let lv=0;for(let q=0;q<4;q++){const pd=pads[q];if(!pd||(VS.on&&padTo[q]!==VS.slot))continue;if(Math.abs(pd.ay||0)>.2)lv+=Math.sign(pd.ay)*(Math.abs(pd.ay)-.2)/.8}
  if(!VS.on||VS.kb){if(down.has('PageUp'))lv-=1;if(down.has('PageDown'))lv+=1}
- if(camOf().inv)lv=-lv;
+ if(camOf().inv)lv=-lv;if(STORY.on&&STORY.lookV)lv+=STORY.lookV();
  const LK=lockTarget(fol);
  if(LK){V3.lp=(V3.lp||0)*.85;if(Math.abs(lv)>.7&&!V3.lkV){V3.lkV=1;switchLockDepth(fol,lv<0?1:-1)}else if(Math.abs(lv)<.3)V3.lkV=0}
- else if(V3.z<=.06){if(Math.abs(lv)<.05){V3.lhT=0;V3.lpv=0}else{const SN=sensOf();V3.lhT=Math.min(SN.r,(V3.lhT||0)+1);const u=SN.r?V3.lhT/SN.r:1;V3.lpv=lv*SN.v*.86*(.18+.82*u*u*(3-2*u));V3.lp=clamp((V3.lp||0)+V3.lpv,Math.max(-1.2,V3.lpMin??-1.2),.8)}}else{V3.lp=(V3.lp||0)*.9;V3.lpv=0}
+ else if(V3.z<=.06||STORY.on){if(Math.abs(lv)<.05){V3.lhT=0;V3.lpv=0}else{const SN=sensOf();V3.lhT=Math.min(SN.r,(V3.lhT||0)+1);const u=SN.r?V3.lhT/SN.r:1;V3.lpv=lv*SN.v*.86*(.18+.82*u*u*(3-2*u));V3.lp=clamp((V3.lp||0)+V3.lpv,Math.max(-1.2,V3.lpMin??-1.2),.8)}}else{V3.lp=(V3.lp||0)*.9;V3.lpv=0}
  if(LK){if(Math.abs(man)>.7&&!V3.lkF){V3.lkF=1;switchLock(fol,Math.sign(man))}else if(Math.abs(man)<.3)V3.lkF=0;man=0}
  // camera turn: stops the moment the stick is let go; while held it starts slowly and builds to full speed over about a second
  if(Math.abs(man)<.05||(V3.yv&&Math.sign(man)!==Math.sign(V3.yv))){V3.hT=0;V3.yv=0}
@@ -5629,7 +5629,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- things that block: trees, fences, furniture (circles the heroes, monsters and creatures are pushed out of) ----------
  S.cols=[];const addCol=(x,y,r)=>S.cols.push([x,y,r]);
- const pushOut=(e,er)=>{for(const c of S.cols){const dx=e.x-c[0],dy=e.y-c[1],rr=c[2]+er;if(dx>rr||dx<-rr||dy>rr||dy<-rr)continue;const d=Math.hypot(dx,dy);if(d<rr){const k=d>.01?(rr-d)/d:1,nx=e.x+(d>.01?dx:1)*k,ny=e.y+(d>.01?dy:0)*k;if(floorAt(nx,ny,true)){e.x=nx;e.y=ny}}}};
+ const pushOut=(e,er)=>{const air=e.jmp&&(e.rz||0)>4;for(const c of S.cols){if(air&&c[2]<=3.6)continue;const dx=e.x-c[0],dy=e.y-c[1],rr=c[2]+er;if(dx>rr||dx<-rr||dy>rr||dy<-rr)continue;const d=Math.hypot(dx,dy);if(d<rr){const k=d>.01?(rr-d)/d:1,nx=e.x+(d>.01?dx:1)*k,ny=e.y+(d>.01?dy:0)*k;if(floorAt(nx,ny,true)){e.x=nx;e.y=ny}}}};
 
  // ---------- the village outdoors ----------
  S.trees=[];S.grassT=[];S.fences=[];S.flags2=[];S.smoke=[];S.chim=[];
@@ -5782,7 +5782,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.06}S.smoke=S.smoke.filter(p=>p.t<p.max)};
 
  // ---------- the per-frame world step ----------
- S.world=()=>{stepWind();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+ S.world=()=>{stepWind();if(S.lookRelax)S.lookRelax();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
   if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad()};
@@ -5830,8 +5830,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   else if(k==='brazier'){F([0,0,0],[0,10,0],4,10,'#3a3430');const lit=S.flags.relit?1:.45;E(0,14+4*lit,0,7*lit,11*lit,7*lit,'#ff8a2a',1);E(0,15+5*lit,0,4*lit,7*lit,4*lit,'#ffe070',1)}
   else if(k==='stairsUp'){for(let i=0;i<8;i++)B(0,(i+1)*1.5,13-(i+.5)*3.2,20,(i+1)*1.5,1.6,i%2?wd2:wd);B(21,13,0,1,13,13,dk)}
   else if(k==='stairsDown'){B(0,.15,0,20,.15,12,'#050403');for(let i=0;i<4;i++)B(0,.3-i*.01,-10+i*5,19,.1,1.2,'#2a1a0e');for(const x of [-20,20])F([x,0,12],[x,12,12],.8,.8,wd);B(0,12,12,20,.6,.6,wd2)}
-  else if(k==='ladder'){for(const x of [-4.5,4.5])F([x,0,2],[x,34,.5],.7,.7,wd2);for(let y=3;y<33;y+=3.6)F([-4.5,y,2-y*.045],[4.5,y,2-y*.045],.45,.45,wd)}
-  else if(k==='hatch'){B(0,.25,0,8,.25,8,dk);B(0,.5,0,7,.25,7,wd);for(const z of [-3.5,0,3.5])B(0,.8,z,7,.1,.3,dk);E(4,1,0,1,.3,1,'#a8a8a8');for(const x of [-3,3])F([x,0,-6],[x,8,-6.5],.5,.5,wd2)}
+  else if(k==='ladder'){for(const x of [-4.5,4.5])F([x,0,2],[x,50,.3],.7,.7,wd2);for(let y=3;y<49;y+=3.6)F([-4.5,y,2-y*.034],[4.5,y,2-y*.034],.45,.45,wd);B(0,49.6,-1,8,.4,8,'#050403');B(0,49.4,-1,9.5,.3,.8,wd2)}
+  else if(k==='hatch'){B(0,.12,0,7.4,.12,7.4,'#030202');for(const x of [-3,3])F([x,-4,4.5],[x,10,5.5],.55,.55,wd2);for(const y of [2,6])F([-3,y,4.8],[3,y,5],.4,.4,wd);B(0,.3,0,8.4,.3,.7,dk);B(0,.3,0,.7,.3,8.4,dk);B(0,6.5,-8.4,7,6.5,.35,wd);for(const y of [2,6.5,11])B(0,y,-8.9,6.6,.4,.12,dk);E(0,9,-9.1,.8,.8,.8,'#a8a8a8')}
   else if(k==='dframe'){B(0,23.6,-.7,7.4,1,.7,dk);for(const x of [-6.6,6.6])B(x,11.5,-.7,.8,11.5,.7,dk);B(0,11.5,.4,6,11.5,.3,'#050302')}
   else if(k==='dleaf'){B(6,11.5,-.5,6,11.5,.5,'#5a3418');for(const y of [5,17])B(6,y,-1.05,5.6,.5,.12,'#3a2010');E(9.6,11,-1.1,.7,.7,.7,'#d8b050')}
   else if(k==='dhole'){B(0,11.5,.6,6.2,11.6,.4,'#050302')}
@@ -6014,6 +6014,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   // a ruined watchtower or old ruins where the map marks one
   for(const [list,kd] of [[K.towers,'tower'],[K.ruins,'ruin'],[K.beacons,'beacon']])for(const p of list){const tx=Math.round((p[0]-rx*RX)*2),ty=Math.round((p[1]-ry*RY)*2);if(tx>3&&ty>3&&tx<MW-4&&ty<MH-4){marks.push({k:kd,x:tx,y:ty,name:p[2]||''});if(kd!=='ruin')for(let yy=ty-1;yy<=ty;yy++)for(let xx=tx-1;xx<=tx;xx++){tl[xx+yy*MW]=1;gm[xx+yy*MW]=0}else for(let i=0;i<6;i++){const xx=tx-3+(rnd2(40+i)*7|0),yy=ty-2+(rnd2(50+i)*5|0);if(tl[xx+yy*MW]===0)tl[xx+yy*MW]=1}}}
   // the road out of Hearthvale's North Gate always joins up
+  if(rx===HV[0]+1&&ry===HV[1])for(let x=0;x<=14;x++)for(let y=19;y<=21;y++){const t=x+y*MW;tl[t]=tl[t]===7?9:0;gm[t]=0;B[t]=B[t]==='river'?'bridge':'road'}
+  if(rx===HV[0]-1&&ry===HV[1])for(let x=MW-15;x<MW;x++)for(let y=19;y<=21;y++){const t=x+y*MW;tl[t]=tl[t]===7?9:0;gm[t]=0;B[t]=B[t]==='river'?'bridge':'road'}
   if(rx===HV[0]&&ry===HV[1]-1)for(let y=MH-1;y>=MH-14;y--)for(let x=20;x<=22;x++){const t=x+y*MW;tl[t]=tl[t]===7?9:0;gm[t]=0;B[t]=B[t]==='river'?'bridge':'road'}
   const LV=S.levelsFor(rx,ry,tl,gm,B);for(let t=0;t<MW*MH;t++)ro[t]=tl[t]===0||tl[t]===9?0:-1;return{tl,ro,gm,houses,marks,B,lv:LV.lv,rp:LV.rp,lvm:LV.lvm,bridges:LV.bridges,ropes:LV.ropes}};
  S.regionTiles=regionTiles;
@@ -6053,7 +6055,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const villageLand=()=>{S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[];
   const near2=t=>{const x=t%MW,y=t/MW|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=MW||yy>=MH)continue;const v=tiles[xx+yy*MW];if(v!==1)return true}return false};
   const conv=[];for(let t=0;t<MW*MH;t++)if(tiles[t]===1&&!near2(t))conv.push(t);for(const t of conv){tiles[t]=0;gmap[t]=1;roomOf[t]=-1;S.ftiles.push(t)}
-  if(S.flags.northOpen)for(let x=20;x<=22;x++)for(let y=0;y<=3;y++){const t=x+y*MW;tiles[t]=0;gmap[t]=0}};
+  if(S.flags.northOpen){for(let x=20;x<=22;x++)for(let y=0;y<=3;y++){const t=x+y*MW;tiles[t]=0;gmap[t]=0}for(let y=19;y<=21;y++)for(const x of [0,1,46,47]){const t=x+y*MW;tiles[t]=0;gmap[t]=0;roomOf[t]=0}}};
 
  // ---------- models for the land ----------
  const rockModel=v=>{const {M,E}=mkModel(),c=['#6a6660','#5a5650','#77716a'][v];E(0,0,2,7,6,5,c);E(3,2,4,4,4,4,c);if(v!==1)E(-3,-1,3,4,3.5,3.5,c);return M};
@@ -6312,7 +6314,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.afterMap=()=>{if(S.map==='region'){const px=mapPix();if(!px)return;const acc={};const V={tl:tiles,gm:gmap,B:S.rB};
    for(let t=0;t<MW*MH;t+=3){const x=t%MW,y=t/MW|0,k=gkey(V,t);if(k==='mount'&&tiles[t]!==1)continue;const c=tileCol(px,x,y),a=acc[k]||(acc[k]=[0,0,0,0]);a[0]+=c[0];a[1]+=c[1];a[2]+=c[2];a[3]++}
    for(const k in acc){const a=acc[k];if(a[3]>=6)S.pal[k]=[a[0]/a[3],a[1]/a[3],a[2]/a[3]]}}
-  else if(S.map==='village'&&!S.vSnap){const px=mapPix();if(!px)return;const col=new Int32Array(MW*MH);
+  else if(S.map==='village'){const px=mapPix();if(!px)return;const col=new Int32Array(MW*MH);
    for(let t=0;t<MW*MH;t++){const c=tileCol(px,t%MW,t/MW|0).map(v=>Math.round(v/5)*5);col[t]=(Math.min(255,c[0])<<16)|(Math.min(255,c[1])<<8)|Math.min(255,c[2])}
    const V={village:true,tl:tiles.slice(),gm:gmap.slice(),col,houses:HOUSES,marks:[],pieces:S.pieces||[],mk:'village',gk:'grvillageg',ready:true};V.ro=roomOf.slice();S.vSnap=V}};
  // the pieces of land: whole pieces far off, single blocks (which fade when they hide the party) close by
@@ -6339,8 +6341,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // past the edge of the map: the edge row carries on into the neighbour where you could walk there, so you can step over
  S.edgeT=(x,y)=>{if(!S.on||!(S.map==='region'||S.map==='village')||S.cine)return -1;const ox=x<0?-1:x>=MW?1:0,oy=y<0?-1:y>=MH?1:0;if(ox&&oy)return -1;
   const cx=clamp(x,0,MW-1),cy=clamp(y,0,MH-1),cur=S.map==='village'?HV:S.rgn,nx=cur[0]+ox,ny=cur[1]+oy;
-  if(S.map==='village'){if(!(oy===-1&&cx>=20&&cx<=22&&S.flags.northOpen))return -1}
-  else if(isHV(nx,ny)){if(!(oy===1&&cx>=20&&cx<=22&&S.flags.northOpen))return -1}
+  const gateOK=(o)=>S.flags.northOpen&&((o.y===-1&&cx>=20&&cx<=22)||(o.x!==0&&cy>=19&&cy<=21));
+  if(S.map==='village'){if(!gateOK({x:ox,y:oy}))return -1}
+  else if(isHV(nx,ny)){if(!gateOK({x:-ox,y:-oy}))return -1}
   else{const V=virt(nx,ny);if(!V)return -1;const t=(ox?(ox<0?MW-1:0):cx)+(oy?(oy<0?MH-1:0):cy)*MW;if(!(V.tl[t]===0||V.tl[t]===9)||V.gm[t])return -1}
   return cx+cy*MW};
  // walking over: the next region becomes the one you are in, at the same spot in the world
@@ -6382,13 +6385,14 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // Regions two away get a light version (floor, water and wall tops only, with a smaller map texture).
  const G3N=new Map();
  const W3=MW*T,H3=MH*T;
- const splitV=v=>{const mat=[],tx=[];for(let i=0;i<v.length;i+=30){let sh=v[i+7];let base=sh>99.5?sh-100-Math.floor((sh-100)/40)*40:sh;
+ const coverSet=(houses,village)=>{const c=new Uint8Array(MW*MH);for(const h of houses||[])for(let y=h[1];y<=h[3];y++)for(let x=h[0];x<=h[2];x++)c[x+y*MW]=1;if(village)for(let y=9;y<=10;y++)for(let x=13;x<=14;x++)c[x+y*MW]=1;return c};
+ const splitV=(v,cov)=>{const mat=[],tx=[];for(let i=0;i<v.length;i+=30){if(cov){const tx0=Math.floor(v[i+8]/T),ty0=Math.floor(v[i+9]/T);if(tx0>=0&&ty0>=0&&tx0<MW&&ty0<MH&&cov[tx0+ty0*MW]&&v[i+1]>.5)continue}let sh=v[i+7];let base=sh>99.5?sh-100-Math.floor((sh-100)/40)*40:sh;
    if(sh>99.5&&base>11.5)continue;if(base<0)continue;if(base>5.5&&base<11.5){for(let k=0;k<3;k++)v[i+k*10+7]-=6}
    (sh>99.5?mat:tx).push(...v.slice(i,i+30))}return[new Float32Array(mat),new Float32Array(tx)]};
  const mkTex=(gl,cv)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.bindTexture(gl.TEXTURE_2D,V3.tMap);return t};
- const g3store=(key,v,cv,lo)=>{const gl=V3.gl;if(!gl)return;const old=G3N.get(key);if(old)g3free(old);const [a,b]=splitV(v),N={lo,ver:tilesVer};
+ const g3store=(key,v,cv,lo,cov)=>{const gl=V3.gl;if(!gl)return;const old=G3N.get(key);if(old)g3free(old);const [a,b]=splitV(v,cov),N={lo,ver:tilesVer};
   N.bM=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,N.bM);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);N.nM=a.length/10;
   N.bT=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,N.bT);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);N.nT=b.length/10;N.tex=mkTex(gl,cv);
   gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);G3N.set(key,N);return N};
@@ -6415,7 +6419,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const nKey=(rx,ry)=>isHV(rx,ry)?'g3village':'g3r'+rx+'x'+ry;
  // the region you are standing in is kept too, straight from the engine's last build, so it is ready the moment you leave it
  const keepCur=()=>{if(!V3.lastV||V3.tv!==tiles)return;const key=S.map==='village'?'g3village':S.map==='region'?'g3r'+S.rgn[0]+'x'+S.rgn[1]:null;if(!key)return;
-  const N=G3N.get(key);if(N&&!N.lo&&N.ver===tilesVer)return;g3store(key,V3.lastV.slice(),copyMC(1),false)};
+  const N=G3N.get(key);if(N&&!N.lo&&N.ver===tilesVer)return;g3store(key,V3.lastV.slice(),copyMC(1),false,coverSet(S.map==='village'?HOUSES:S.houses,S.map==='village'))};
  let g3busy=0;
  S.ground3=(gl,W,attrs)=>{if(!S.on||!S.outdoor()||!(S.map==='region'||S.map==='village'))return;try{keepCur();
   const cur=S.map==='village'?HV:S.rgn,U=W.U,M=gl.getUniform(W.p,U.uM),uR=gl.getUniform(W.p,U.uR),uRL=gl.getUniform(W.p,U.uRL),uSR=gl.getUniform(W.p,U.uSR);
@@ -6424,7 +6428,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const e=V3.eye||[0,0,0],fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);let built=false;
   for(const [dx,dy] of RING){const r2=Math.max(Math.abs(dx),Math.abs(dy))===2,nx=cur[0]+dx,ny=cur[1]+dy,key=nKey(nx,ny);let N=G3N.get(key);
    // build what is missing (one a frame): near ones in full, far ones light; a far one that comes near is rebuilt in full
-   if(!built&&(!N||(!r2&&N.lo))){const V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(V&&(isHV(nx,ny)||V.ro||(V.ro=new Int16Array(MW*MH)))){const r=g3sandbox(V,r2);if(r){N=g3store(key,r[0],r[1],r2)}built=true}}
+   if(!built&&(!N||(!r2&&N.lo))){const V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(V&&(isHV(nx,ny)||V.ro||(V.ro=new Int16Array(MW*MH)))){const r=g3sandbox(V,r2);if(r){N=g3store(key,r[0],r[1],r2,coverSet(V.village?HOUSES:V.houses,!!V.village))}built=true}}
    if(!N)continue;const ox=dx*W3,oz=dy*H3,cx=ox+W3/2,cz=oz+H3/2;
    // skip regions wholly behind the camera
    const ddx=cx-e[0],ddz=cz-e[2],dd=Math.hypot(ddx,ddz);if(dd>560&&(ddx*fx+ddz*fz)/dd<-.35)continue;
@@ -6538,13 +6542,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    [36,kk=>{walkLine(ps,dx,dy-8,dx,dy+24,kk);fadeTo(1-Math.min(1,kk*2.2))}],
    [16,kk=>{if(kk<.1)thud();S.doorA[key]=1.7*(1-ease(kk));for(const p of ps)p.smv=false}]])};
  // ---- climbing ----
- const CL={ladder:{up:1,h:30},hatch:{up:-1,h:26},stairsUp:{up:1,h:14,walk:1},stairsDown:{up:-1,h:12,walk:1}};
+ const CL={ladder:{up:1,h:46},hatch:{up:-1,h:30},stairsUp:{up:1,h:14,walk:1},stairsDown:{up:-1,h:12,walk:1}};
  S.startClimb=(Ln)=>{const L=lead(),c=CL[Ln.m]||CL.ladder,bx=Ln.mp[0]*T,by=Ln.mp[1]*T+(Ln.m==='ladder'?10:Ln.m==='stairsUp'?26:0);
   S.climb={Ln,c,ph:'a',t:0,bx,by,p:L,f:0};L.x=bx;L.y=by;L.swing=null;L.dodge=null;face(L,0,-1);
-  S.tip(c.up>0?'Hold up to climb, down to come back.':'Hold down to climb down, up to come back.',220)};
+  S.tip('Climbing. Push the other way to turn back.',180)};
  const pressed=()=>{const L=lead();let dy=0;try{const r=rawIn(L.src,L.i);dy=r.dy||0}catch(e){}for(const d of pads)if(d&&Math.abs(d.dy||0)>.4)dy=d.dy;return dy};
  S.climbTick=()=>{const C=S.climb;if(!C)return false;const L=C.p,c=C.c;C.f++;
-  if(C.ph==='a'){const dy=pressed(),want=c.up>0?-dy:dy;C.t=Math.max(-.01,Math.min(1,C.t+want*.014));L.smv=Math.abs(want)>.3;
+  if(C.ph==='a'){const dy=pressed(),want=c.up>0?-dy:dy;if(want<-.5)C.back=1;else if(want>.5)C.back=0;C.t=Math.max(-.01,Math.min(1,C.t+(C.back?-.016:.013)));L.smv=true;
    L.rz=C.Ln.down?c.h*(1-C.t):c.up*c.h*C.t;if(c.walk){L.y=C.by-C.t*22}else{L.x=C.bx;L.y=C.by}face(L,...(C.fd||[0,-1]));
    if(C.Ln.local&&C.Ln.down&&C.t>=1){L.rz=0;S.climb=null;return false}
    if(C.t<0){L.rz=0;S.climb=null;return false}
@@ -6570,8 +6574,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.ropeAt=()=>{if(S.map!=='region'||!S.ropes)return null;const L=lead();for(const r of S.ropes){const bx=(r.t%MW)*T+8+DIRS[r.d][0]*6,by=((r.t/MW)|0)*T+8+DIRS[r.d][1]*6,tx=(r.n%MW)*T+8-DIRS[r.d][0]*3,ty=((r.n/MW)|0)*T+8-DIRS[r.d][1]*3;
    if(Math.hypot(L.x-bx,L.y-by)<16)return{r,up:true,bx,by,tx,ty};if(Math.hypot(L.x-tx,L.y-ty)<14)return{r,up:false,bx,by,tx,ty}}return null};
  S.startRope=(R)=>{const L=lead(),h=R.r.dl*LVH,fd=DIRS[R.r.d];S.climb={Ln:{m:'rope',local:1,arrive:[R.tx,R.ty],down:!R.up},c:{up:1,h},ph:'a',t:0,bx:R.bx,by:R.by,p:L,f:0,fd:[fd[0],fd[1]]};
-  L.x=R.bx;L.y=R.by;L.swing=null;L.dodge=null;face(L,fd[0],fd[1]);if(!R.up)L.ghS=null;S.tip(R.up?'Hold up to climb the rope.':'Hold down to climb down.',200)};
- S.ropeModels=(add,inR)=>{if(S.map!=='region')return;
+  L.x=R.bx;L.y=R.by;L.swing=null;L.dodge=null;face(L,fd[0],fd[1]);if(!R.up)L.ghS=null;S.tip('Climbing. Push the other way to turn back.',180)};
+ const gateModel=open=>()=>{const {M,B,F,E}=yUp(),w='#4a3018',d='#2e1e10';for(const z of [-26,26]){B(0,17,z,4,17,4,w);E(0,36,z,4.4,2,4.4,d)}B(0,33,0,4.6,2.4,30,w);B(0,37,0,3,1.6,24,d);
+   for(const s of [-1,1]){const a=open?1.2:0,cx=Math.sin(a)*11*s,cz=s*(22-Math.cos(a)*11);B(cx,14,cz,open?9.5:1.2,12,open?1.2:11,'#5a3a1e')}E(4.6,26,-24,1.2,1.6,1.2,'#ffc860',1);E(4.6,26,24,1.2,1.6,1.2,'#ffc860',1);return M};
+ const GATES=[{x:47*T+8,y:20*T+8,f:[1,0]},{x:8,y:20*T+8,f:[-1,0]}];
+ S.gateModels=(add,inR)=>{let ox=0,oz=0;if(S.map==='region'){const dx=HV[0]-S.rgn[0],dy=HV[1]-S.rgn[1];if(Math.abs(dx)>1||Math.abs(dy)>1)return;ox=dx*MW*T;oz=dy*MH*T}else if(S.map!=='village')return;
+  const op=!!S.flags.northOpen;for(const g of GATES){const X=g.x+ox,Z=g.y+oz;if(inR(X,Z,60))add('vgate'+(op?1:0)+'g',gateModel(op),X,Z,{f:g.f,noGh:1})}};
+ S.ropeModels=(add,inR)=>{if(S.gateModels)S.gateModels(add,inR);if(S.map!=='region')return;
   for(const r of S.ropes||[]){const d=DIRS[r.d],X=(r.t%MW)*T+8+d[0]*7.6,Z=((r.t/MW)|0)*T+8+d[1]*7.6;if(!inR(X,Z,30))continue;add('rope'+r.dl+'r',ropeModel(r.dl*LVH),X,Z,{f:[d[0],d[1]]})}
   for(const b of S.rbr||[]){const a=b.span[0],z=b.span[b.span.length-1],X=((a%MW)+(z%MW)+1)/2*T,Z=(((a/MW)|0)+((z/MW)|0)+1)/2*T;if(!inR(X,Z,60))continue;add('rbr'+b.span.length+'b',railModel(b.span.length),X,Z,{f:b.d==='h'?[1,0]:[0,1]})}
   const fr=(frame>>2)%3;for(const f of S.falls||[]){if(!inR(f.x,f.y,30))continue;add('wf'+Math.round(f.top-f.bot)+'_'+fr+'w',fallModel(f.top-f.bot,fr),f.x,f.y,{f:f.dn,noGh:1,lift:f.bot})}};
@@ -6628,6 +6637,27 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const one=(key,mk,ox,oz)=>{if(meshReady(key,mk))add(key,mk,ox+MW*T/2,oz+MH*T/2,{f:[0,1],noGh:1,lift,sh:.4})};
   one('snow'+S.mapKey()+'s',snowModel(S.map==='region'?S.lv:null,S.map==='region'?S.rp:null,tiles,gmap),0,0);
   for(const [dx,dy] of RING.slice(0,8)){const nx=cur[0]+dx,ny=cur[1]+dy;const V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(!V||!V.tl)continue;one('snowr'+nx+'x'+ny+'s',snowModel(V.village?null:V.lv,V.village?null:V.rp,V.tl,V.gm),dx*MW*T,dy*MH*T)}};
+ // ================= jumping =================
+ // B (keyboard) or RB (controller, remappable as "Jump"): a short hop. You clear fences, low walls, logs and small
+ // creatures' burrows, and land softly off a ledge; it isn't high enough to get up a whole level of cliff.
+ S.doJump=p=>{if(!p||!p.alive||p.jmp||S.climb||S.tr||S.dlg||S.cine)return;p.jmp={t:0,dur:30};try{tone(300,.05,'triangle',.03,420)}catch(e){}};
+ S.jumpTick=()=>{for(const p of players){const J=p.jmp;if(!J)continue;J.t++;const k=J.t/J.dur;if(S.climb&&S.climb.p===p){p.jmp=null;continue}
+  p.rz=Math.sin(Math.PI*Math.min(1,k))*13;if(k>=1){p.jmp=null;p.rz=0;try{tone(140,.05,'square',.02,100)}catch(e){}}}
+  // the others hop too when you do, a moment later, if they are close behind
+  const L=lead();if(L&&L.jmp&&L.jmp.t===6)for(const p of players)if(p!==L&&p.alive&&p.ai&&Math.hypot(p.x-L.x,p.y-L.y)<70)S.doJump(p)};
+ addEventListener('keydown',e=>{if(!S.on||state!=='play'||e.code!=='KeyB'||e.repeat||S.dlg)return;if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();S.doJump(lead())},true);
+ {let pj=false;S.padJump=()=>{const j=pads.some(d=>d&&d.jump);if(j&&!pj)S.doJump(lead());pj=j}}
+ // ================= free look =================
+ // At any zoom: right stick, PageUp/PageDown, or hold the right mouse button and drag to look up, down and around.
+ // The view stays where you leave it; it settles back when you walk off.
+ {let rd=false,lx=0,ly=0,acc=0;const cv0=document.getElementById('screen')||document.body;
+  cv0.addEventListener('contextmenu',e=>{if(S.on&&state==='play')e.preventDefault()});
+  addEventListener('pointerdown',e=>{if(S.on&&state==='play'&&e.button===2){rd=true;lx=e.clientX;ly=e.clientY}},true);
+  addEventListener('pointerup',e=>{if(e.button===2)rd=false},true);
+  addEventListener('pointermove',e=>{if(!rd)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(V3.on){V3.yaw-=dx*.006;if('yawT' in V3)V3.yawT=V3.yaw}acc+=dy*.012},true);
+  S.lookV=()=>{const v=clamp(acc,-2,2);acc=0;return v}}
+ // walking a while with the view tipped up or down lets it ease back to the normal view
+ S.lookRelax=()=>{const L=lead();if(!L||!V3.lp)return;if(L.mv){S.lpWalk=(S.lpWalk||0)+1;if(S.lpWalk>90)V3.lp*=.96}else S.lpWalk=0};
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
  // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at

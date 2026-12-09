@@ -1043,7 +1043,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   // Vael Khor, always there on the northern horizon with its burning eye
   put(900,150,(X,Z,k)=>{const s=k*PXU*.75,o=[['F',[X,Z,0],[X,Z,s*70],s*14,s*9,'#0c0a10'],['F',[X-s*20,Z,0],[X-s*20,Z,s*46],s*8,s*5,'#0c0a10'],['F',[X+s*20,Z,0],[X+s*20,Z,s*46],s*8,s*5,'#0c0a10'],['F',[X,Z,s*70],[X,Z,s*92],s*6,s*.5,'#0c0a10'],['E',X,Z-s*4,s*78,s*4,s*4,s*4,'#ff3a1a',1],['E',X,Z-s*3,s*78,s*9,s*2,s*9,'#801808',1]];return o});
   // rivers and roads near enough to see, laid on the ground
-  const strip=(p,w,c)=>{for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],D=Math.hypot((a[0]+b[0])/2-cxM,(a[1]+b[1])/2-cyM),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(D>NEAR_PX||(Math.abs(mx-cxM)<RX*2.5&&Math.abs(my-cyM)<RY*2.5))continue;
+  const strip=(p,w,c)=>{for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],D=Math.hypot((a[0]+b[0])/2-cxM,(a[1]+b[1])/2-cyM),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(D>NEAR_PX||(Math.abs(mx-cxM)<RX*4.5&&Math.abs(my-cyM)<RY*4.5))continue;
     put((a[0]+b[0])/2,(a[1]+b[1])/2,()=>{const ax=(a[0]-cxM)*PXU,az=(a[1]-cyM)*PXU,bx=(b[0]-cxM)*PXU,bz=(b[1]-cyM)*PXU,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;
      return[['S',[[ax+nx,az+nz,.2],[bx+nx,bz+nz,.2],[bx-nx,bz-nz,.2],[ax-nx,az-nz,.2]],.4,c]]})}};
   for(const r of K.rivers)strip(r.p,r.w*PXU*.9,dawn?'#3a4a60':'#16243a');for(const r of K.roads.concat(K.red))strip(r,PXU*.5,dawn?'#5a4a36':'#2a2218');
@@ -1168,10 +1168,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    for(let x=0;x<MW;x++)j.B[x+j.y*MW]=biome(x0+(x+.5)*.5,y0+(j.y+.5)*.5,j.C);if(++j.y>=MH){j.done=true;j.C=null;NBQ.shift()}}};
  S.nbTake=(rx,ry)=>{const j=NB.get(rk(rx,ry));return j&&j.done?j.B.slice():null};
  // a neighbour as it will be: tiles, houses, landmarks, and its woods as blocks and pieces (built in a sandbox so nothing in play is touched)
- const virt=(rx,ry)=>{const k=rk(rx,ry);const v=VL.get(k);if(v)return v.ready?v:null;VL.set(k,{rx,ry,ready:false});VQ.push(k);nbJob(rx,ry);return null};
+ const ringOf=(rx,ry)=>{const c=S.map==='village'?HV:S.rgn||HV;return Math.max(Math.abs(rx-c[0]),Math.abs(ry-c[1]))};
+ const virt=(rx,ry)=>{const k=rk(rx,ry),lite=ringOf(rx,ry)>2;let v=VL.get(k);if(v){if(v.ready&&v.lite&&!lite){v.ready=false;v.lite=false;VQ.unshift(k)}return v.ready?v:null}VL.set(k,{rx,ry,ready:false,lite});if(lite)VQ.push(k);else VQ.unshift(k);nbJob(rx,ry);return null};
  S.virt=virt;
  const SBK=['trees','cols','fences','flags2','chim','smoke','ftiles','rocks','reeds','bushes','deep','_chk','rB','houses','rgn','map','marks','lv','rp','lvm','ropes','rbr','falls'];
  const virtBuild=v=>{const j=NB.get(rk(v.rx,v.ry));if(!j||!j.done)return false;const RT=regionTiles(v.rx,v.ry,j.B.slice()),mk='r'+v.rx+'x'+v.ry;
+  if(v.lite){Object.assign(v,{ropes:RT.ropes,rbr:RT.bridges,lv:RT.lv,rp:RT.rp,lvm:RT.lvm,tl:RT.tl,gm:RT.gm,ro:RT.ro,B:RT.B,houses:RT.houses,marks:RT.marks,mk,pieces:[],ready:true});return true}
   const sv={tiles,gmap,roomOf},so={};for(const k of SBK)so[k]=S[k];
   try{tiles=RT.tl;gmap=RT.gm;roomOf=RT.ro;S.rB=RT.B;S.houses=RT.houses;S.rgn=[v.rx,v.ry];S.map='region';S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;landWorld();const bl=makeBlocks(S.blockItems(),mk);v.pieces=makePieces(bl,mk)}
   finally{tiles=sv.tiles;gmap=sv.gmap;roomOf=sv.roomOf;for(const k of SBK)S[k]=so[k]}
@@ -1244,13 +1246,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const t=((pn?pn+' · ':'')+(BNAME[top]||'')).toUpperCase();if(t!==S.lastPlace||before==='village')S.placeNote(t);S.lastPlace=t}};
  let edgeTipF=-999;
  // the eight round about first, then the ring beyond them so crossing over never shows an empty horizon
- const RING=[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];for(let r=2,dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dy))===2)RING.push([dx,dy]);
+ const RING=[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];for(let r=2;r<=4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dy))===r)RING.push([dx,dy]);
  S.edgeGo=()=>{if(!(S.map==='region'||S.map==='village'))return;
   // get the land round about ready, nearest first
   nbStep(3);if(VQ.length){const v=VL.get(VQ[0]);if(!v)VQ.shift();else if(v.ready||virtBuild(v))VQ.shift();else if(!NB.has(VQ[0]))nbJob(v.rx,v.ry)}
   const cur=S.map==='village'?HV:S.rgn;for(const [dx,dy] of RING)if(!isHV(cur[0]+dx,cur[1]+dy))virt(cur[0]+dx,cur[1]+dy);
   // forget land more than three regions away
-  if(frame%240===0)for(const [k,v] of VL){if(Math.max(Math.abs(v.rx-cur[0]),Math.abs(v.ry-cur[1]))>3){VL.delete(k);NB.delete(k);const i=VQ.indexOf(k);if(i>=0)VQ.splice(i,1)}}
+  if(frame%240===0)for(const [k,v] of VL){if(Math.max(Math.abs(v.rx-cur[0]),Math.abs(v.ry-cur[1]))>5){VL.delete(k);NB.delete(k);const i=VQ.indexOf(k);if(i>=0)VQ.splice(i,1)}}
   if(S.dlg||S.cine)return;const L=lead();if(!L||!L.alive)return;
   let d=null;if(L.y<0)d=[0,-1];else if(L.y>=MH*T)d=[0,1];else if(L.x<0)d=[-1,0];else if(L.x>=MW*T)d=[1,0];
   if(d){S.crossTo(d);return}
@@ -1303,7 +1305,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const uHl=[];for(let i=0;i<6;i++){const l=gl.getUniformLocation(W.p,'uH['+i+']');uHl.push([l,gl.getUniform(W.p,l)])}
   for(const [l] of uHl)gl.uniform4f(l,0,0,0,0);
   const e=V3.eye||[0,0,0],fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);let built=false;
-  for(const [dx,dy] of RING){const r2=Math.max(Math.abs(dx),Math.abs(dy))===2,nx=cur[0]+dx,ny=cur[1]+dy,key=nKey(nx,ny);let N=G3N.get(key);
+  const rMax=S.gfx===0?1:S.gfx===1?3:4;for(const [dx,dy] of RING){if(Math.max(Math.abs(dx),Math.abs(dy))>rMax)continue;const r2=Math.max(Math.abs(dx),Math.abs(dy))>=2,nx=cur[0]+dx,ny=cur[1]+dy,key=nKey(nx,ny);let N=G3N.get(key);
    // build what is missing (one a frame): near ones in full, far ones light; a far one that comes near is rebuilt in full
    if(!built&&(!N||(!r2&&N.lo))){const V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(V&&(isHV(nx,ny)||V.ro||(V.ro=new Int16Array(MW*MH)))){const r=g3sandbox(V,r2);if(r){N=g3store(key,r[0],r[1],r2,coverSet(V.village?HOUSES:V.houses,!!V.village))}built=true}}
    if(!N)continue;const ox=dx*W3,oz=dy*H3,cx=ox+W3/2,cz=oz+H3/2;
@@ -1316,7 +1318,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   gl.uniformMatrix4fv(U.uM,false,M);gl.uniform4fv(U.uR,uR);gl.uniform4fv(U.uRL,uRL);gl.uniform4fv(U.uSR,uSR);for(const [l,v] of uHl)gl.uniform4fv(l,v);
   gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);
   // forget ground more than three regions away
-  if(frame%240===0)for(const [k,N] of G3N){const m=/^g3r(-?\d+)x(-?\d+)$/.exec(k);if(m&&Math.max(Math.abs(+m[1]-cur[0]),Math.abs(+m[2]-cur[1]))>3){g3free(N);G3N.delete(k)}}}
+  if(frame%240===0)for(const [k,N] of G3N){const m=/^g3r(-?\d+)x(-?\d+)$/.exec(k);if(m&&Math.max(Math.abs(+m[1]-cur[0]),Math.abs(+m[2]-cur[1]))>5){g3free(N);G3N.delete(k)}}}
   catch(err){console.warn('ground3',err)}};
  // ================= saving the story =================
  // A snapshot is taken whenever things are settled (no conversation or cutscene running); it is written to this
@@ -1548,6 +1550,20 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const trailPost=(L,k)=>{const T0=S.trail;let want=26+k*20,acc=0,px=L.x,py=L.y;for(let i=T0.length-1;i>=0;i--){const q=T0[i],d=Math.hypot(q[0]-px,q[1]-py);if(acc+d>=want){const u=(want-acc)/(d||1);return[px+(q[0]-px)*u,py+(q[1]-py)*u]}acc+=d;px=q[0];py=q[1]}return[px,py]};
  S.trailTick=()=>{const L=lead();if(!L)return;const T0=S.trail,l=T0[T0.length-1];if(!l||Math.hypot(L.x-l[0],L.y-l[1])>5){T0.push([L.x,L.y]);if(T0.length>80)T0.shift()}if(l&&Math.hypot(L.x-l[0],L.y-l[1])>200)S.trail=[[L.x,L.y]]};
  S.followPosts=L=>{const cs=players.filter(p=>p.joined&&p.alive&&p.ai&&p!==L).sort((a,b)=>a.i-b.i),posts={};cs.forEach((q,k)=>{const P=trailPost(L,k);let side=(k%2?1:-1)*(k===0?0:7);const fx=L.fx||0,fy=L.fy||1;let px=P[0]-fy*side,py=P[1]+fx*side;const vx=px-L.x,vy=py-L.y,dv=Math.hypot(vx,vy);if(dv<44&&(vx*fx+vy*fy)>0){const sd=k%2?1:-1;px=L.x-fx*10-fy*22*sd;py=L.y-fy*10+fx*22*sd}posts[q.i]=[px,py]});return posts};
+ // ================= seeing far: distant ground lit like open ground, and haze that thickens with distance =================
+ // Ground beyond the lit patch round the camera takes the same dim light as unlit ground near you (so the night stays
+ // dark but the land runs on), and everything fades into a haze the colour of the horizon: thin on a clear night,
+ // thick in mist and rain. Indoors and underground there is none.
+ S.farDaV=.6;const UL=new Map();const uloc=(gl,p,n)=>{let m=UL.get(p);if(!m){m={};UL.set(p,m)}if(!(n in m))m[n]=gl.getUniformLocation(p,n);return m[n]};
+ S.fogSet=(gl,prog,isW)=>{const on=S.on&&S.outdoor&&S.outdoor()&&V3.eye;
+  if(isW){if(frame%30===0&&S.on)try{const w=lmc.width,h=lmc.height,a=[];for(const [x,y] of [[1,1],[w-2,1],[1,h-2],[w-2,h-2]])a.push(lmg.getImageData(x,y,1,1).data[3]/255);S.farDaV=Math.max(...a)}catch(e){}
+   gl.uniform1f(uloc(gl,prog,'uFarDa'),S.on?S.farDaV:1)}
+  const e=V3.eye||[0,0,0];gl.uniform3f(uloc(gl,prog,'uEyeF'),e[0],e[1],e[2]);
+  if(!on){gl.uniform4f(uloc(gl,prog,'uFogC'),0,0,0,0);return}
+  const dk=S.dawnF?S.dawnF():0,W=S.wx||{k:'clear',a:0},wk=W.k,wa=W.a||0;
+  const col=[.035+.25*dk,.045+.2*dk,.08+.2*dk];
+  let st=700,rg=3600,mx=.86;if(wk==='mist'){st+=(120-st)*wa;rg+=(700-rg)*wa;mx=.97}else if(wk==='rain'||wk==='storm'){st+=(350-st)*wa;rg+=(2000-rg)*wa;mx=.92}else if(wk==='snow'){st+=(300-st)*wa;rg+=(1600-rg)*wa;mx=.93;col[0]+=.08*wa;col[1]+=.08*wa;col[2]+=.1*wa}
+  gl.uniform4f(uloc(gl,prog,'uFogC'),col[0],col[1],col[2],mx);gl.uniform2f(uloc(gl,prog,'uFogR'),st,rg)};
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
  // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at

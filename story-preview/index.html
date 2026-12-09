@@ -4078,7 +4078,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;uniform float uPass;uniform sampler2D uFd;uniform vec2 uFdN;uniform float uCeil;uniform sampler2D uMat;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;varying vec2 vC;varying float vWl;varying float vUp;varying float vMat;varying float vCn;uniform vec3 uGrm;uniform float uTm;uniform float uTop;uniform sampler2D uShd;uniform vec4 uSR;varying vec2 vSP;varying float vPY;
+uniform float uFarDa;uniform vec4 uFogC;uniform vec2 uFogR;uniform vec3 uEyeF;uniform sampler2D uTex;uniform sampler2D uDk;uniform sampler2D uTn;uniform sampler2D uDy;uniform vec4 uSil;uniform vec2 uE;uniform vec2 uEL;uniform float uPass;uniform sampler2D uFd;uniform vec2 uFdN;uniform float uCeil;uniform sampler2D uMat;varying vec2 vT;varying vec2 vL;varying vec2 vL2;varying float vS;varying float vF;varying float vW;varying vec2 vC;varying float vWl;varying float vUp;varying float vMat;varying float vCn;uniform vec3 uGrm;uniform float uTm;uniform float uTop;uniform sampler2D uShd;uniform vec4 uSR;varying vec2 vSP;varying float vPY;
 float hs2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hs2(i),hs2(i+vec2(1.0,0.0)),f.x),mix(hs2(i+vec2(0.0,1.0)),hs2(i+vec2(1.0,1.0)),f.x),f.y);}
 
@@ -4088,11 +4088,11 @@ void main(){if(vUp>0.5&&uCeil<0.5)discard;bool fp=uPass>0.5&&uPass<1.5;float W=v
  if(vF>0.5&&vF<1.5){vec4 g=texture2D(uDy,q);c.rgb=mix(c.rgb*vS,g.rgb,g.a);}else c.rgb*=vS;
  if(vF>1.5){gl_FragColor=c;return;}
  vec2 q2=clamp(vL2,vec2(0.0),uEL);vec4 d=texture2D(uDk,q2);vec4 t=texture2D(uTn,q2);
- float e=smoothstep(0.0,0.03,min(min(vL2.x,uEL.x-vL2.x),min(vL2.y,uEL.y-vL2.y)));float da=mix(1.0,d.a,e);
+ float e=smoothstep(0.0,0.03,min(min(vL2.x,uEL.x-vL2.x),min(vL2.y,uEL.y-vL2.y)));float da=mix(uFarDa,d.a,e);
  vec3 o=c.rgb*(1.0-da)+d.rgb*da+t.rgb*t.a*e;
  /* soft shadows of the figures on the floor, from a small blurred map */
  if(uSR.z>0.0&&vF<1.5&&abs(vPY)<0.8){vec2 sq=(vSP-uSR.xy)*uSR.zw;if(sq.x>0.0&&sq.y>0.0&&sq.x<1.0&&sq.y<1.0){float k=uSR.z*1.8;float sv=texture2D(uShd,sq).r*0.4+(texture2D(uShd,sq+vec2(k,k)).r+texture2D(uShd,sq+vec2(-k,k)).r+texture2D(uShd,sq+vec2(k,-k)).r+texture2D(uShd,sq+vec2(-k,-k)).r)*0.15;o*=1.0-min(1.0,sv*1.3)*0.78;}}
- gl_FragColor=vec4(o,fp?c.a*(1.0-W):c.a);}`,['aP','aT','aL','aS','aC']);
+ o=mix(o,uFogC.rgb,clamp((length(vec3(vSP.x,vPY,vSP.y)-uEyeF)-uFogR.x)/max(uFogR.y,1.0),0.0,uFogC.a));gl_FragColor=vec4(o,fp?c.a*(1.0-W):c.a);}`,['aP','aT','aL','aS','aC']);
   V3.Pt=prog(`attribute vec3 aP;attribute vec4 aCol;attribute float aZ;uniform mat4 uM;uniform float uF;uniform float uPm;varying vec4 vC;
 void main(){gl_Position=uM*vec4(aP,1.0);gl_PointSize=clamp(aZ*uF*0.4/gl_Position.w,1.0,uPm);vC=aCol;}`,
 `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -4483,7 +4483,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec3 uLD;uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;uniform sampler2D uTn;uniform vec2 uLp;uniform vec4 uSolid;uniform vec4 uPL[4];uniform vec4 uPC[4];uniform vec4 uWd;varying vec3 vN;varying vec4 vC;varying vec2 vT;varying vec3 vW;varying float vSf;varying vec3 vMP;
+uniform vec4 uFogC;uniform vec2 uFogR;uniform vec3 uEyeF;uniform vec3 uLD;uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;uniform sampler2D uTn;uniform vec2 uLp;uniform vec4 uSolid;uniform vec4 uPL[4];uniform vec4 uPC[4];uniform vec4 uWd;varying vec3 vN;varying vec4 vC;varying vec2 vT;varying vec3 vW;varying float vSf;varying vec3 vMP;
 float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 sh(vec3 c,float f){return f>1.0?c+(1.0-c)*(f-1.0):c*f;}
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -4509,7 +4509,7 @@ void main(){if(uSolid.a>0.0){gl_FragColor=uSolid*vSf;return;}float ai=floor(vC.a
   /* wounds: as a figure is hurt, cuts and blood spread over it (chunky patches and runs, darker where older) */
   if(uWd.x>0.02&&(mt<3.5||mt>4.5)){vec3 q=floor(vMP*2.6)/2.6;float f=n3(q*1.15+uWd.y),g=n3(vec3(q.x*1.9,q.y*1.9,q.z*0.32)+uWd.y*1.7);float th=1.0-0.2*uWd.x;float m=max(step(th,f),step(th+0.02,g)*0.9);
    if(m>0.0){float dk=0.55+0.45*n3(q*3.0+5.0);c=mix(c,vec3(0.5,0.03,0.04)*dk,0.8*m);if(f>th+0.08)c=mix(c,vec3(0.22,0.0,0.02),0.6);}}}
- gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}`,['aP','aN','aC','aT'],['uM','uPos','uF','uX','uLD','uTint','uSh','uDk','uTn','uLp','uSolid','uEye','uSL','uPL','uPC','uSw','uId','uPv','uA1','uA2','uA3','uWd'])}
+ c=mix(c,uFogC.rgb,clamp((length(vW-uEyeF)-uFogR.x)/max(uFogR.y,1.0),0.0,uFogC.a));gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}`,['aP','aN','aC','aT'],['uM','uPos','uF','uX','uLD','uTint','uSh','uDk','uTn','uLp','uSolid','uEye','uSL','uPL','uPC','uSw','uId','uPv','uA1','uA2','uA3','uWd'])}
 /* everything that stands on the floor, as models: returns the list to draw */
 function hazList(){if(V3.hzV!==tilesVer||V3.hzT!==tiles){V3.hzV=tilesVer;V3.hzT=tiles;V3.spk=[];V3.vnt=[];for(let t=0;t<MW*MH;t++){if(tiles[t]===5)V3.spk.push(t);else if(tiles[t]===13)V3.vnt.push(t)}}}
 function spikeModel(){const {M,E}=mkModel();for(const [a,b] of [[-3.5,-3.5],[2.5,-3.5],[-3.5,2.5],[2.5,2.5],[-.5,-.5]]){for(let k=0;k<6;k++){const u=k/6,r=1.25*(1-u)+.15;E(a,b,.4+k*1.05,r,r,.7,k>3?'#f4f6fa':k>1?'#c9cfe0':'#8a90a0')}}return M}
@@ -4647,7 +4647,7 @@ function g3shadowMap(gl,L){const W=V3.W,N=256;if(V3.noShadow||!L||!L.length){gl.
  gl.uniform4f(P.U.uSL,0,0,0,0);gl.uniform4f(P.U.uSolid,0,0,0,0);if(F.max)gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);gl.disableVertexAttribArray(3);if(dt)gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(cc[0],cc[1],cc[2],cc[3]);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(sc)gl.enable(gl.SCISSOR_TEST);g3vp(gl);
  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,F.t);gl.activeTexture(gl.TEXTURE0);gl.useProgram(W.p);gl.uniform1i(W.U.uShd,6);gl.uniform4f(W.U.uSR,x0,z0,1/S,1/S);V3.shDrawn=n}
-function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){if(!depthOnly)g3meshJobs(gl,MESHQ.length>40?8:4);const P=V3.Ms;gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);gl.uniformMatrix4fv(P.U.uM,false,M);
+function g3drawModels(gl,M,L,lr,rt,fw,depthOnly){if(!depthOnly)g3meshJobs(gl,MESHQ.length>40?8:4);const P=V3.Ms;gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);if(typeof STORY==='object'&&STORY.fogSet)STORY.fogSet(gl,P.p,false);gl.uniformMatrix4fv(P.U.uM,false,M);
  const ld=[-.55,.72,.5],LD=[rt[0]*ld[0]-fw[0]*ld[2],ld[1],rt[1]*ld[0]-fw[1]*ld[2]],ll=Math.hypot(...LD);gl.uniform3f(P.U.uLD,LD[0]/ll,LD[1]/ll,LD[2]/ll);
  gl.uniform1i(P.U.uDk,1);gl.uniform1i(P.U.uTn,2);for(let i=3;i<5;i++)gl.disableVertexAttribArray(i);
  const bind=m=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(0,3,gl.FLOAT,false,48,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,48,12);gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,48,40)};
@@ -4963,7 +4963,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  g3up(V3.tDyn,dyc);if(lightNow){g3up(V3.tDk,lmc);g3up(V3.tTn,tnc)}g3up(V3.tAtl,atc);if(!V3.signUp){g3up(V3.tSign,sgc);V3.signUp=1}
  g3vp(gl);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(STORY.on)STORY.sky(gl);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
- g3shadowMap(gl,ML);const W=V3.W;gl.useProgram(W.p);gl.uniform1f(W.U.uPass,0);gl.uniformMatrix4fv(W.U.uM,false,M);gl.uniform4f(W.U.uR,rx0,rz0,1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uE,RW/V3.cw,RH/V3.ch);gl.uniform4f(W.U.uRL,V3.lr[0],V3.lr[1],1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);gl.uniform4f(W.U.uSil,0,0,0,0);
+ g3shadowMap(gl,ML);const W=V3.W;gl.useProgram(W.p);gl.uniform1f(W.U.uPass,0);gl.uniformMatrix4fv(W.U.uM,false,M);gl.uniform4f(W.U.uR,rx0,rz0,1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uE,RW/V3.cw,RH/V3.ch);gl.uniform4f(W.U.uRL,V3.lr[0],V3.lr[1],1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);if(typeof STORY==='object'&&STORY.fogSet)STORY.fogSet(gl,W.p,true);gl.uniform4f(W.U.uSil,0,0,0,0);
  gl.uniform1i(W.U.uTex,0);gl.uniform1i(W.U.uDk,1);gl.uniform1i(W.U.uTn,2);gl.uniform1i(W.U.uDy,3);gl.uniform2f(W.U.uYaw,sy,cy);
  {const hp=new Float32Array(24);let j=0;for(const e of players)if(e.alive&&!e.inExit&&j<4&&inR(e.x,e.y,0)){hp[j*4]=e.x;hp[j*4+1]=e.y;hp[j*4+2]=1;j++}
   // tall guardians: the tunnel roof above and around them is left out, so they never poke through it
@@ -6166,7 +6166,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   // Vael Khor, always there on the northern horizon with its burning eye
   put(900,150,(X,Z,k)=>{const s=k*PXU*.75,o=[['F',[X,Z,0],[X,Z,s*70],s*14,s*9,'#0c0a10'],['F',[X-s*20,Z,0],[X-s*20,Z,s*46],s*8,s*5,'#0c0a10'],['F',[X+s*20,Z,0],[X+s*20,Z,s*46],s*8,s*5,'#0c0a10'],['F',[X,Z,s*70],[X,Z,s*92],s*6,s*.5,'#0c0a10'],['E',X,Z-s*4,s*78,s*4,s*4,s*4,'#ff3a1a',1],['E',X,Z-s*3,s*78,s*9,s*2,s*9,'#801808',1]];return o});
   // rivers and roads near enough to see, laid on the ground
-  const strip=(p,w,c)=>{for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],D=Math.hypot((a[0]+b[0])/2-cxM,(a[1]+b[1])/2-cyM),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(D>NEAR_PX||(Math.abs(mx-cxM)<RX*2.5&&Math.abs(my-cyM)<RY*2.5))continue;
+  const strip=(p,w,c)=>{for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],D=Math.hypot((a[0]+b[0])/2-cxM,(a[1]+b[1])/2-cyM),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(D>NEAR_PX||(Math.abs(mx-cxM)<RX*4.5&&Math.abs(my-cyM)<RY*4.5))continue;
     put((a[0]+b[0])/2,(a[1]+b[1])/2,()=>{const ax=(a[0]-cxM)*PXU,az=(a[1]-cyM)*PXU,bx=(b[0]-cxM)*PXU,bz=(b[1]-cyM)*PXU,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;
      return[['S',[[ax+nx,az+nz,.2],[bx+nx,bz+nz,.2],[bx-nx,bz-nz,.2],[ax-nx,az-nz,.2]],.4,c]]})}};
   for(const r of K.rivers)strip(r.p,r.w*PXU*.9,dawn?'#3a4a60':'#16243a');for(const r of K.roads.concat(K.red))strip(r,PXU*.5,dawn?'#5a4a36':'#2a2218');
@@ -6291,10 +6291,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    for(let x=0;x<MW;x++)j.B[x+j.y*MW]=biome(x0+(x+.5)*.5,y0+(j.y+.5)*.5,j.C);if(++j.y>=MH){j.done=true;j.C=null;NBQ.shift()}}};
  S.nbTake=(rx,ry)=>{const j=NB.get(rk(rx,ry));return j&&j.done?j.B.slice():null};
  // a neighbour as it will be: tiles, houses, landmarks, and its woods as blocks and pieces (built in a sandbox so nothing in play is touched)
- const virt=(rx,ry)=>{const k=rk(rx,ry);const v=VL.get(k);if(v)return v.ready?v:null;VL.set(k,{rx,ry,ready:false});VQ.push(k);nbJob(rx,ry);return null};
+ const ringOf=(rx,ry)=>{const c=S.map==='village'?HV:S.rgn||HV;return Math.max(Math.abs(rx-c[0]),Math.abs(ry-c[1]))};
+ const virt=(rx,ry)=>{const k=rk(rx,ry),lite=ringOf(rx,ry)>2;let v=VL.get(k);if(v){if(v.ready&&v.lite&&!lite){v.ready=false;v.lite=false;VQ.unshift(k)}return v.ready?v:null}VL.set(k,{rx,ry,ready:false,lite});if(lite)VQ.push(k);else VQ.unshift(k);nbJob(rx,ry);return null};
  S.virt=virt;
  const SBK=['trees','cols','fences','flags2','chim','smoke','ftiles','rocks','reeds','bushes','deep','_chk','rB','houses','rgn','map','marks','lv','rp','lvm','ropes','rbr','falls'];
  const virtBuild=v=>{const j=NB.get(rk(v.rx,v.ry));if(!j||!j.done)return false;const RT=regionTiles(v.rx,v.ry,j.B.slice()),mk='r'+v.rx+'x'+v.ry;
+  if(v.lite){Object.assign(v,{ropes:RT.ropes,rbr:RT.bridges,lv:RT.lv,rp:RT.rp,lvm:RT.lvm,tl:RT.tl,gm:RT.gm,ro:RT.ro,B:RT.B,houses:RT.houses,marks:RT.marks,mk,pieces:[],ready:true});return true}
   const sv={tiles,gmap,roomOf},so={};for(const k of SBK)so[k]=S[k];
   try{tiles=RT.tl;gmap=RT.gm;roomOf=RT.ro;S.rB=RT.B;S.houses=RT.houses;S.rgn=[v.rx,v.ry];S.map='region';S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;landWorld();const bl=makeBlocks(S.blockItems(),mk);v.pieces=makePieces(bl,mk)}
   finally{tiles=sv.tiles;gmap=sv.gmap;roomOf=sv.roomOf;for(const k of SBK)S[k]=so[k]}
@@ -6367,13 +6369,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const t=((pn?pn+' · ':'')+(BNAME[top]||'')).toUpperCase();if(t!==S.lastPlace||before==='village')S.placeNote(t);S.lastPlace=t}};
  let edgeTipF=-999;
  // the eight round about first, then the ring beyond them so crossing over never shows an empty horizon
- const RING=[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];for(let r=2,dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dy))===2)RING.push([dx,dy]);
+ const RING=[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];for(let r=2;r<=4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dy))===r)RING.push([dx,dy]);
  S.edgeGo=()=>{if(!(S.map==='region'||S.map==='village'))return;
   // get the land round about ready, nearest first
   nbStep(3);if(VQ.length){const v=VL.get(VQ[0]);if(!v)VQ.shift();else if(v.ready||virtBuild(v))VQ.shift();else if(!NB.has(VQ[0]))nbJob(v.rx,v.ry)}
   const cur=S.map==='village'?HV:S.rgn;for(const [dx,dy] of RING)if(!isHV(cur[0]+dx,cur[1]+dy))virt(cur[0]+dx,cur[1]+dy);
   // forget land more than three regions away
-  if(frame%240===0)for(const [k,v] of VL){if(Math.max(Math.abs(v.rx-cur[0]),Math.abs(v.ry-cur[1]))>3){VL.delete(k);NB.delete(k);const i=VQ.indexOf(k);if(i>=0)VQ.splice(i,1)}}
+  if(frame%240===0)for(const [k,v] of VL){if(Math.max(Math.abs(v.rx-cur[0]),Math.abs(v.ry-cur[1]))>5){VL.delete(k);NB.delete(k);const i=VQ.indexOf(k);if(i>=0)VQ.splice(i,1)}}
   if(S.dlg||S.cine)return;const L=lead();if(!L||!L.alive)return;
   let d=null;if(L.y<0)d=[0,-1];else if(L.y>=MH*T)d=[0,1];else if(L.x<0)d=[-1,0];else if(L.x>=MW*T)d=[1,0];
   if(d){S.crossTo(d);return}
@@ -6426,7 +6428,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const uHl=[];for(let i=0;i<6;i++){const l=gl.getUniformLocation(W.p,'uH['+i+']');uHl.push([l,gl.getUniform(W.p,l)])}
   for(const [l] of uHl)gl.uniform4f(l,0,0,0,0);
   const e=V3.eye||[0,0,0],fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);let built=false;
-  for(const [dx,dy] of RING){const r2=Math.max(Math.abs(dx),Math.abs(dy))===2,nx=cur[0]+dx,ny=cur[1]+dy,key=nKey(nx,ny);let N=G3N.get(key);
+  const rMax=S.gfx===0?1:S.gfx===1?3:4;for(const [dx,dy] of RING){if(Math.max(Math.abs(dx),Math.abs(dy))>rMax)continue;const r2=Math.max(Math.abs(dx),Math.abs(dy))>=2,nx=cur[0]+dx,ny=cur[1]+dy,key=nKey(nx,ny);let N=G3N.get(key);
    // build what is missing (one a frame): near ones in full, far ones light; a far one that comes near is rebuilt in full
    if(!built&&(!N||(!r2&&N.lo))){const V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(V&&(isHV(nx,ny)||V.ro||(V.ro=new Int16Array(MW*MH)))){const r=g3sandbox(V,r2);if(r){N=g3store(key,r[0],r[1],r2,coverSet(V.village?HOUSES:V.houses,!!V.village))}built=true}}
    if(!N)continue;const ox=dx*W3,oz=dy*H3,cx=ox+W3/2,cz=oz+H3/2;
@@ -6439,7 +6441,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   gl.uniformMatrix4fv(U.uM,false,M);gl.uniform4fv(U.uR,uR);gl.uniform4fv(U.uRL,uRL);gl.uniform4fv(U.uSR,uSR);for(const [l,v] of uHl)gl.uniform4fv(l,v);
   gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);
   // forget ground more than three regions away
-  if(frame%240===0)for(const [k,N] of G3N){const m=/^g3r(-?\d+)x(-?\d+)$/.exec(k);if(m&&Math.max(Math.abs(+m[1]-cur[0]),Math.abs(+m[2]-cur[1]))>3){g3free(N);G3N.delete(k)}}}
+  if(frame%240===0)for(const [k,N] of G3N){const m=/^g3r(-?\d+)x(-?\d+)$/.exec(k);if(m&&Math.max(Math.abs(+m[1]-cur[0]),Math.abs(+m[2]-cur[1]))>5){g3free(N);G3N.delete(k)}}}
   catch(err){console.warn('ground3',err)}};
  // ================= saving the story =================
  // A snapshot is taken whenever things are settled (no conversation or cutscene running); it is written to this
@@ -6671,6 +6673,20 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const trailPost=(L,k)=>{const T0=S.trail;let want=26+k*20,acc=0,px=L.x,py=L.y;for(let i=T0.length-1;i>=0;i--){const q=T0[i],d=Math.hypot(q[0]-px,q[1]-py);if(acc+d>=want){const u=(want-acc)/(d||1);return[px+(q[0]-px)*u,py+(q[1]-py)*u]}acc+=d;px=q[0];py=q[1]}return[px,py]};
  S.trailTick=()=>{const L=lead();if(!L)return;const T0=S.trail,l=T0[T0.length-1];if(!l||Math.hypot(L.x-l[0],L.y-l[1])>5){T0.push([L.x,L.y]);if(T0.length>80)T0.shift()}if(l&&Math.hypot(L.x-l[0],L.y-l[1])>200)S.trail=[[L.x,L.y]]};
  S.followPosts=L=>{const cs=players.filter(p=>p.joined&&p.alive&&p.ai&&p!==L).sort((a,b)=>a.i-b.i),posts={};cs.forEach((q,k)=>{const P=trailPost(L,k);let side=(k%2?1:-1)*(k===0?0:7);const fx=L.fx||0,fy=L.fy||1;let px=P[0]-fy*side,py=P[1]+fx*side;const vx=px-L.x,vy=py-L.y,dv=Math.hypot(vx,vy);if(dv<44&&(vx*fx+vy*fy)>0){const sd=k%2?1:-1;px=L.x-fx*10-fy*22*sd;py=L.y-fy*10+fx*22*sd}posts[q.i]=[px,py]});return posts};
+ // ================= seeing far: distant ground lit like open ground, and haze that thickens with distance =================
+ // Ground beyond the lit patch round the camera takes the same dim light as unlit ground near you (so the night stays
+ // dark but the land runs on), and everything fades into a haze the colour of the horizon: thin on a clear night,
+ // thick in mist and rain. Indoors and underground there is none.
+ S.farDaV=.6;const UL=new Map();const uloc=(gl,p,n)=>{let m=UL.get(p);if(!m){m={};UL.set(p,m)}if(!(n in m))m[n]=gl.getUniformLocation(p,n);return m[n]};
+ S.fogSet=(gl,prog,isW)=>{const on=S.on&&S.outdoor&&S.outdoor()&&V3.eye;
+  if(isW){if(frame%30===0&&S.on)try{const w=lmc.width,h=lmc.height,a=[];for(const [x,y] of [[1,1],[w-2,1],[1,h-2],[w-2,h-2]])a.push(lmg.getImageData(x,y,1,1).data[3]/255);S.farDaV=Math.max(...a)}catch(e){}
+   gl.uniform1f(uloc(gl,prog,'uFarDa'),S.on?S.farDaV:1)}
+  const e=V3.eye||[0,0,0];gl.uniform3f(uloc(gl,prog,'uEyeF'),e[0],e[1],e[2]);
+  if(!on){gl.uniform4f(uloc(gl,prog,'uFogC'),0,0,0,0);return}
+  const dk=S.dawnF?S.dawnF():0,W=S.wx||{k:'clear',a:0},wk=W.k,wa=W.a||0;
+  const col=[.035+.25*dk,.045+.2*dk,.08+.2*dk];
+  let st=700,rg=3600,mx=.86;if(wk==='mist'){st+=(120-st)*wa;rg+=(700-rg)*wa;mx=.97}else if(wk==='rain'||wk==='storm'){st+=(350-st)*wa;rg+=(2000-rg)*wa;mx=.92}else if(wk==='snow'){st+=(300-st)*wa;rg+=(1600-rg)*wa;mx=.93;col[0]+=.08*wa;col[1]+=.08*wa;col[2]+=.1*wa}
+  gl.uniform4f(uloc(gl,prog,'uFogC'),col[0],col[1],col[2],mx);gl.uniform2f(uloc(gl,prog,'uFogR'),st,rg)};
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
  // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at

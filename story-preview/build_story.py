@@ -34,6 +34,13 @@ HOOKS = [
     (" c.restore()}\n/* the overlays for the whole screen when it isn't split", " if(STORY.on)STORY.mapMark(c,ox,oy,sc,cs);c.restore()}\n/* the overlays for the whole screen when it isn't split"),
     # the guide arrow and villager markers in the play view
     ("function drawParty(cx,cy){if(state!=='play'||!tiles)return;", "function drawParty(cx,cy){if(state!=='play'||!tiles)return;if(STORY.on)STORY.guide(cx,cy);"),
+    # controller: Talk / use and Story journal are their own controls, listed in the controls menu and remappable
+    ("['wsw','Switch weapon'],", "['wsw','Switch weapon'],['talk','Talk / use / next line (Story Mode)'],['journal','Story journal (Story Mode)'],"),
+    ("wsw:{t:'b',i:3},", "wsw:{t:'b',i:3},talk:{t:'b',i:3},"),
+    ("map:padOn(g,map.map),", "map:padOn(g,map.map),talk:padOn(g,map.talk),journal:padOn(g,map.journal),"),
+    # the pause menu opens the journal too
+    ('<button class="big alt" id="quit" type="button">Quit to heroes</button>', '<button class="big alt" id="quit" type="button">Quit to heroes</button>\'+(STORY.on?\'<button class="big alt" id="pzJ" type="button">Story journal</button>\':\'\')+\''),
+    ("$('res').onclick=togglePause;", "$('res').onclick=togglePause;if(STORY.on&&$('pzJ'))$('pzJ').onclick=()=>{togglePause();STORY.toggleLog()};"),
     ("refreshCards();refreshContinue();requestAnimationFrame(loop);", "refreshCards();refreshContinue();\n" + block + "\nrequestAnimationFrame(loop);"),
 ]
 out = src

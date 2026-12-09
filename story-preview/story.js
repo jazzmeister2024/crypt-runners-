@@ -17,7 +17,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  for(const k in NL){const key='npc_'+k;LOOK[key]=NL[k];MON[key]={hp:1,spd:0,score:0,col:'#ffd070'};try{IMG[key+'2']=buildChar(key,1)}catch(e){console.warn('npc look',k,e)}}
  STHEME.village={wl:'#6e6250',hi:'#a8987a',lo:'#3a3224',mo:'#58503e',face:'#4c4434',fl:'#34452a',f2:'#3e5230',gr:'#18200f',hi2:'#56693c',fs:'rock',ws:'rock',pit:'abyss',water:'#1e4a6a'};
  DECW.village={dirt:3,moss:3,roots:2};
- const NPCDEF={maren:['Old Maren',13,26,'#e8e0c8'],greaves:['Mother Greaves',12,25.4,'#e0a060'],hale:['Captain Hale',32.5,20,'#a8b0c8'],wenna:['Wenna',31,17.5,'#ffc070'],brann:['Brann Coldhand',27,11.5,'#c08060'],osric:['Brother Osric',28,17.5,'#e8e8f0']};
+ const NPCDEF={maren:['Old Maren',13,26,'#e8e0c8'],greaves:['Mother Greaves',7.3,25.9,'#e0a060'],hale:['Captain Hale',32.5,20,'#a8b0c8'],wenna:['Wenna',31,17.5,'#ffc070'],brann:['Brann Coldhand',29.6,11.6,'#c08060'],osric:['Brother Osric',25.2,17.6,'#e8e8f0']};
  S.npc=k=>S.npcs.find(n=>n.k===k);
  const mkNpc=(k,id)=>{const d=NPCDEF[k],p=TC(d[1],d[2]);return{k,name:d[0],col:d[3],t:'npc_'+k,lvl:2,x:p[0],y:p[1],fx:0,fy:1,mv:false,dead:false,flash:0,inv:false,id:3900+id,hp:1,maxhp:1,seen:0,map:'village',hidden:false}};
  S.npcs=Object.keys(NPCDEF).map(mkNpc);S.npc('maren').hidden=true;
@@ -30,7 +30,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.genVillage=()=>{begin();STY={k:'village',theme:STHEME.village};theme=STY.theme;
   for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const v=((x-21)/15.5)**2+((y-20)/17)**2;if(v<1){tiles[idx(x,y)]=0;roomOf[idx(x,y)]=0}}
   fill(33,19,39,20,0,0);fill(38,5,46,24,0,1);fill(42,24,43,28,0,1);fill(38,28,46,37,0,2);fill(41,32,45,37,1);fill(42,33,44,36,0,2);
-  fill(1,13,4,27,0,3);for(const [x,y] of [[2,14],[3,16],[1,18],[3,22],[2,24],[4,26],[1,15],[4,15],[1,25]])fill(x,y,x,y,1);fill(4,20,7,20,0,3);
+  fill(1,13,4,27,0,3);fill(4,20,7,20,0,3);
   fill(20,1,22,3,0,0);
   if(!S.flags.northOpen)fill(20,3,22,3,6);
   for(const [x0,y0,x1,y1] of [[13,9,14,10],[10,22,15,24],[26,9,28,10],[26,14,30,16],[15,30,16,31],[8,15,9,16],[31,24,32,25],[23,27,24,28],[7,27,8,28],[28,30,29,31],[17,15,18,16],[37,9,37,9],[40,12,40,12],[44,14,44,14],[39,18,39,18],[45,8,45,8],[41,21,41,21]])fill(x0,y0,x1,y1,1);
@@ -67,8 +67,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   else for(const [t,k] of S.keepItems.under||[])items.set(t,k);
   startRoom={x:3,y:3,w:5,h:4,cx:5,cy:5};exitIdx=-MW*400;renderMap();drawTraps()};
  S.keepItems={};
- S.gen=()=>{S.map==='under'?S.genUnder():S.genVillage()};
- S.go=(map,tx,ty)=>{if(items)S.keepItems[S.map]=[...items];S.tip('',1);S.map=map;genLevel(level);
+ S.gen=()=>{S.map==='under'?S.genUnder():S.map==='inside'?S.genInside():S.genVillage();if(S.afterGen){S.afterGen();renderMap()}};
+ S.go=(map,tx,ty,grp)=>{if(items)S.keepItems[S.map==='inside'?'inside:'+S.inGrp:S.map]=[...items];S.tip('',1);S.map=map;if(grp)S.inGrp=grp;genLevel(level);
   for(const p of players)if(p.alive){const s=freeSpot(tx,ty);p.x=s[0];p.y=s[1];p.swing=null;p.dodge=null}updateCam();hud()};
  const openT=list=>{for(const t of list)tiles[t]=0;tilesVer++;renderMap()};
 
@@ -88,7 +88,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  #story #stCh button{display:block;width:100%;margin-top:7px;text-align:left;font:inherit;font-size:11px;background:#2a1e0e;color:#ffe9b0;border:2px solid #7a5a30;padding:7px;cursor:pointer}
  #story #stMore{position:absolute;right:10px;bottom:6px;font-size:8px;color:#a08050}
  #story #stLog{position:absolute;inset:6% 6%;z-index:70;background:#0a0806f4;border:3px solid #ffd23b;padding:14px;overflow:auto;font-size:9px;line-height:1.8}
- #story #stLog h2{font-size:11px;color:#ffd23b;margin:0 0 10px}#story #stLog .q{margin-bottom:10px}#story #stLog .d{color:#8a8070}
+ #story #stLog h2{font-size:11px;color:#ffd23b;margin:0 0 10px}#story #stLog .q{margin-bottom:10px}#story #stLog button{font:inherit;font-size:9px;background:#5a3e14;color:#ffd23b;border:2px solid #ffd23b;padding:4px 8px;margin:4px 6px 4px 0;cursor:pointer}#story #stLog .d{color:#8a8070}
  #story #stBtns{position:absolute;right:8px;top:30%;z-index:45;display:none;flex-direction:column;gap:8px}
  body.touch #story #stBtns{display:flex}#story #stBtns button{font:inherit;font-size:8px;background:#000c;color:#ffe9b0;border:2px solid #ffd23b;padding:10px 8px}
  #stCard{font-family:"Press Start 2P",monospace;position:fixed;inset:0;z-index:80;background:#07050a;display:flex;align-items:center;justify-content:center;text-align:center}
@@ -115,7 +115,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const objective=()=>{const m=Object.values(S.Q).find(q=>q.type==='main'&&!q.done);if(!m)return'';return S.objFix?S.objFix(m):m.steps[m.step]};
  const drawLog=()=>{let h='<h2>JOURNAL</h2>';for(const q of Object.values(S.Q)){h+=`<div class="q${q.done?' d':''}">${q.type==='main'?'MAIN':'SIDE'} · ${q.title}${q.done?' (DONE)':''}<br>`;q.steps.forEach((s,i)=>{if(i<=q.step&&!(q.done&&i>=q.steps.length))h+=`${i<q.step||q.done?'✓':'›'} ${s}<br>`});h+='</div>'}
   h+='<h2>THE FELLOWSHIP</h2>'+S.NAMES.map((n,i)=>`<span style="color:${HEROES[i].col}">${S.FULL[i]}</span> · ${S.CLS[i]} · ${S.SKILL[i]}`).join('<br>');
-  h+='<br><br>R or TALK: talk and use · Tab: switch hero · J or LOG: this journal';$s('stLog').innerHTML=h};
+  h+=`<h2>LARDER</h2>${S.larder||0} caught game. ${S.larder?'<button id="stEat" type="button">Eat one (E / Y)</button> Heals the whole party.':'Hunt rabbits, birds, frogs and rats: they are quick and wary. Creep up slowly, or use arrows and spells.'}`;
+  h+='<br><br>Keyboard: R talk/use · Tab switch hero · J journal. Controller: Y talk/use · A next · up/down choose · B close. Touch: TALK and LOG.';$s('stLog').innerHTML=h};
  S.toggleLog=()=>{const L=$s('stLog');L.hidden=!L.hidden;if(!L.hidden)drawLog()};
 
  // ---------- the cards: intro and ending ----------
@@ -159,7 +160,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
      {who:'Old Maren',text:'Under this tower lies the Undercroft, and under that, older things. Go down. Find what chokes the flame.'},
      {who:'Old Maren',text:'Take Wenna\'s hooded lantern. Down there, fire opens doors that iron cannot.'},
      {who:'Aldous',text:'Older things? You mean the Dark Barrow. That is a story for frightening apprentices.'},{who:'Old Maren',text:'Then be frightened, apprentice. It is a true story.'}],
-     ()=>{qstep('night',7);S.lantern=true;S.state='under';quest('under','The Hearthvale Undercroft','main',['Take the stairs down at the foot of the Dawnfire Tower','Find a way through the Keepers\' Cellars','Open the bone gate in the Ossuary','Melt the frozen seals with fire (0/2)','Defeat the Warden beneath the tower','Relight the Dawnfire']);say('Received Wenna\'s lantern',2,false);S.tip('The stairs are at the foot of the tower. Stand by them and press R (Y on a controller, or TALK).')});
+     ()=>{qstep('night',7);S.lantern=true;S.state='under';quest('under','The Hearthvale Undercroft','main',['Go into the Dawnfire Tower and down through the trapdoor','Find a way through the Keepers\' Cellars','Open the bone gate in the Ossuary','Melt the frozen seals with fire (0/2)','Defeat the Warden beneath the tower','Relight the Dawnfire']);say('Received Wenna\'s lantern',2,false);S.tip('The way down is a trapdoor inside the Dawnfire Tower. Go in by the door at its foot, then press R (Y on a controller, or TALK) by the trapdoor.')});
    else if(ready)S.say([{who:'Old Maren',text:'The roads north can wait a little. Help the village if you wish. When you are ready, the gate opens.',choices:['We are ready to leave Hearthvale','Not yet'],on:c=>{if(c===0)S.state='sendoff'}}],()=>{if(S.state==='sendoff')sendOff()});
    else S.say([{who:'Old Maren',text:S.state==='under'?'The stairs are at the foot of the tower. Go carefully.':'Hold the gate first. We talk after.'}]);return}
   if(n.k==='hale'){if(S.state==='toGate'){gateFight();return}S.say([{who:'Captain Hale',text:ready?'The watch will hold Hearthvale while you are gone. Bring the sun back.':'Stay sharp.'}]);return}
@@ -208,14 +209,16 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const nearT=(t,r=26)=>near((t%MW)*T+8,(t/MW|0)*T+8,r);
  const needs=(i,why)=>S.tip(why+' Switch to '+S.NAMES[i]+' with Tab ('+S.CLS[i]+').');
  const usable=()=>{const L=lead();if(!L||!L.alive)return null;const h=hid(L);
-  if(S.map==='village'){if(S.state==='under'&&near((13.5)*T+8,11*T+8,24))return{label:'Take the stairs down into the Undercroft',go:()=>{S.go('under',5,5);if(S.Q.under.step===0)qstep('under',1);S.cp={map:'under',x:5,y:5}}};
+  if(S.map==='inside')return S.useWorld(h);
+  if(S.map==='village'){
    for(const n of S.npcs)if(!n.hidden&&near(n.x,n.y,30))return{label:'Talk to '+n.name,go:()=>talk(n)};
    if(S.Q.round&&S.Q.round.step===0)for(const s of sconces)if(s.round&&!s.lit&&nearT(s.t,30))return{label:'Light the lantern',go:()=>{s.lit=true;S.flags.round=S.flags.round||{};S.flags.round[s.t]=1;tone(660,.1,'triangle',.05,990);const n=sconces.filter(q=>q.round&&q.lit).length;S.Q.round.steps[0]='Relight six village lanterns ('+n+'/6)';if(n>=6)qstep('round',1)}};
    if(S.Q.iron&&!S.flags.boulder&&nearT(S.boulderT,30))return{label:h===0?'Smash the boulder (Korrin)':'Cracked boulder',go:()=>{if(h!==0)return needs(0,'The boulder is cracked but huge.');S.flags.boulder=1;openT([S.boulderT]);SFX.boom();flashT=6;qstep('iron',1);items.set(idx(43,35),'hoard');S.oreT=idx(43,35);for(let i=0;i<3;i++)spawnAt('grunt',39,28,46,31,1)}};
    if(S.Q.aurel&&!S.medallion&&nearT(S.thicketT,30))return{label:h===3?'Search the roots (Elowen)':'Tangled roots',go:()=>{if(h!==3)return needs(3,'Something may be hidden here, but you cannot see it.');S.medallion=true;qstep('aurel',1);S.say([{who:'Elowen',text:'Fresh marks in the roots. Someone hid this in a hurry. There: a medallion.'},{who:'Aldous',text:'Scorched black. The same sigil as on our letters.'}])}};
+   {const u=S.useWorld(h);if(u)return u}
    if(S.state==='free'&&near(13.5*T+8,11*T+8,34))return{label:'Talk to Maren about leaving',go:()=>talk(S.npc('maren'))};
   }else{
-   if(nearT(idx(3,3),30))return{label:'Climb back up to Hearthvale',go:()=>{S.go('village',13,12)}};
+   if(nearT(idx(3,3),30))return{label:'Climb back up into the tower',go:()=>{S.go('inside',26,7,'tower')}};
    if(!S.flags.door&&S.doorT.some(t=>nearT(t,28))){const kp=players.find(p=>p.alive&&(p.keys|0)>0);if(kp)return{label:'Unlock the door with the cellar key',go:()=>{kp.keys--;S.flags.door=1;openDoor(S.doorT[0]);say('The key turns. The door opens.',1,false);hud()}};
     return{label:h===3?'Pick the lock (Elowen)':'Locked door',go:()=>{if(h!==3)return needs(3,'Locked. The key is in the store room to the south, or a nimble hand could pick it.');S.flags.door=1;openDoor(S.doorT[0]);say('Elowen picks the lock',1,false)}}}
    if(!S.flags.crack&&S.crackT.some(t=>nearT(t,28)))return{label:h===0?'Smash the cracked wall (Korrin)':'Cracked wall',go:()=>{if(h!==0)return needs(0,'The wall is cracked. Someone strong could break it.');S.flags.crack=1;openT(S.crackT);SFX.boom();flashT=6}};
@@ -233,7 +236,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- the per-frame story tick ----------
  S.hold=()=>{if(S.pad)S.pad();return !!S.dlg||!$s('stLog').hidden||S.ended};
- S.tick=()=>{const L=lead();
+ S.tick=()=>{const L=lead();if(S.world)S.world();
   if(tipT>0&&--tipT===0)$s('stTip').textContent='';
   S.objUI();
   const u=usable();$s('stPrompt').textContent=u?(document.body.classList.contains('touch')?'TALK: ':pads.some(Boolean)?'Y / R · ':'R · ')+u.label:'';$s('stUse').textContent=u&&/^Talk/.test(u.label)?'TALK':'USE';
@@ -252,7 +255,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(S.state==='nests'&&!gens.length&&!alive())startKnight();
    if(S.state==='out'&&L.y<3*T){S.state='end';ending()}
    if(S.Q.iron&&S.Q.iron.step===1&&S.oreT!=null&&!items.has(S.oreT)){S.ore=true;qstep('iron',2);say('Iron ore found',1,false)}
-  }else{
+  }else if(S.map==='under'){
    const tx=L.x/T,ty=L.y/T;
    if(!S.flags.door&&tiles[S.doorT[0]]!==2)S.flags.door=1;
    if(!S.flags.underIntro){S.flags.underIntro=1;S.say([{who:'Narrator',text:'The stairs end in the Keepers\' Cellars. Cold air, old bones, and a heavy door to the east.'},{who:'Old Maren (from above)',text:'That door will be locked. The keepers kept a spare key in the store room, south of where you stand. Or let Elowen try her picks.'},{who:'Elowen',text:'Locks are only puzzles with a keyhole. Switch to me if you want it open.'}])}
@@ -289,7 +292,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const foe=()=>{const L=lead();let b=null,bd=1e9;if(!L)return null;for(const m of mons){if(m.dead||(m.t&&String(m.t).startsWith('npc_')))continue;const d=Math.hypot(m.x-L.x,m.y-L.y);if(d<bd){bd=d;b=m}}return b};
  const BTN=()=>document.body.classList.contains('touch')?'TALK':pads.some(Boolean)?'Y':'R';
  S.objFix=m=>{const s=m.steps[m.step];
-  if(m.id==='under'&&S.map==='village'&&m.step===0)return'Take the stairs at the foot of the Dawnfire Tower, north of the square';
+  if(m.id==='under'&&S.map==='village'&&m.step===0)return'Go into the Dawnfire Tower (the door at its foot) and open the trapdoor in its floor';
+  if(m.id==='under'&&S.map==='inside'&&m.step===0)return'Open the trapdoor in the tower floor and climb down into the Undercroft';
   if(m.id==='under'&&S.map==='under'&&!S.flags.door)return hasKey()?'You have the key: unlock the cellar door to the east ('+BTN()+' at the door)':'Find the cellar key in the store room to the south, or switch to Elowen to pick the lock';
   if(m.id==='under'&&S.flags.keeper&&!S.flags.relit)return'Stand in the light at the centre of the vault and relight the Dawnfire';
   if(m.id==='ready')return'When you are ready, talk to Maren by the Dawnfire Tower';
@@ -304,10 +308,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(st==='nests'){const L=lead();let b=null,bd=1e9;for(const g of gens){const d=Math.hypot(g.x*T+8-L.x,g.y*T+8-L.y);if(d<bd){bd=d;b=g}}if(b)return{p:P(b.x,b.y),l:'GRAVE NEST'};const m=foe();return m?{p:[m.x,m.y],l:'THE DEAD'}:null}
    if(st==='knight'){const k=mons.find(m=>!m.dead&&m.nm==='GRAVE KNIGHT');return k?{p:[k.x,k.y],l:'GRAVE KNIGHT'}:null}
    if(st==='toHill')return{p:NP('maren'),l:'MAREN'};
-   if(st==='under')return{p:P(13.5,11),l:'STAIRS DOWN'};
+   if(st==='under')return{p:[14*T,11*T+6],l:'DAWNFIRE TOWER'};
    if(st==='free')return{p:NP('maren'),l:'MAREN · WHEN READY'};
    if(st==='out')return{p:P(21,2),l:'NORTH GATE'};
    return null}
+  if(S.map==='inside'){const L=lead(),rk=L&&S.roomAt(L.x,L.y);if(!rk)return null;
+   if(S.state==='under'){if(rk==='tw1')return{p:[26.6*T,8.2*T],l:'TRAPDOOR DOWN'};if(rk==='tw2')return{p:[5.8*T,32.8*T],l:'LADDER DOWN'};if(rk==='tw3')return{p:[37.6*T,32.4*T],l:'WAY DOWN'}}
+   const back={inn2:[42.5*T,30.4*T],tw2:[5.8*T,32.8*T],tw3:[37.6*T,32.4*T]}[rk];if(back)return{p:back,l:'WAY DOWN'};const e=S.exitOf(rk);return e?{p:[e[0],e[1]-8],l:'WAY OUT'}:null}
   if(S.state!=='under')return{p:P(3,3),l:'STAIRS UP'};
   if(!S.flags.door){const k=itemAt('key');if(!hasKey()&&k>=0)return{p:TT(k),l:'CELLAR KEY'};return{p:P(11,5.5),l:'LOCKED DOOR'}}
   if(!S.flags.u2)return{p:P(24,4.5),l:'OSSUARY'};
@@ -342,7 +349,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(label)lbl(label,ax-dx*34,clamp(ay-dy*26+3,14,VH-6),col,6)};
  // which way a world point lies, as a far-off screen point for the edge arrows
  const dirPt=(x,y,cx,cy)=>{if(V3.proj){const fx=V3.fol?V3.fol.x:V3.fx,fz=V3.fol?V3.fol.y:V3.fz;const a=wrapA(Math.atan2(x-fx,-(y-fz))-V3.yaw);return[VW/2+Math.sin(a)*4000,VH/2-Math.cos(a)*4000]}return SP(x,y,cx,cy)};
- S.guide=(cx,cy)=>{if(S.dlg||S.ended||!S.on)return;ctx.save();try{ctx.globalAlpha=1;
+ S.guide=(cx,cy)=>{if(!S.on)return;ctx.save();try{ctx.globalAlpha=1;if(S.drawWorld)S.drawWorld(cx,cy);if(S.dlg||S.ended){ctx.restore();return}
   if(S.map==='village'&&!V3.proj){const q=SP(14*T,10*T,cx,cy),f=S.flags.relit?1:.5,r=(5+Math.sin(frame/4))*f;ctx.fillStyle='rgba(255,140,40,.35)';ctx.beginPath();ctx.arc(q[0],q[1],r*2.2,0,7);ctx.fill();ctx.fillStyle='#ffb040';ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();ctx.fillStyle='#fff0a0';ctx.beginPath();ctx.arc(q[0],q[1],r*.45,0,7);ctx.fill()}
   const L=lead();
   if(S.map==='village')for(const n of S.npcs){if(n.hidden)continue;const mk=S.mark(n),close=L&&Math.hypot(L.x-n.x,L.y-n.y)<90;if(!mk&&!close)continue;const q=scr(n.x,n.y,V3.proj?23:14,cx,cy);if(!q||q[0]<0||q[0]>VW||q[1]<0||q[1]>VH)continue;
@@ -405,7 +412,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  {let cp=false;const cardPad=()=>{requestAnimationFrame(cardPad);if(S.on&&!S.ended)return;const a=pads.some(d=>d&&d.fire);if(a&&!cp&&!$s('stCard').hidden)cardGo();cp=a};requestAnimationFrame(cardPad)}
 
  // ---------- the village in 3D: proper houses over the wall blocks, the Dawnfire Tower, and a sky ----------
- S.outdoor=()=>S.map==='village';
+ S.outdoor=()=>S.outdoorW?S.outdoorW():S.map==='village';
  // outdoors the camera tilts a little lower than in the crypts, so a strip of sky shows above the rooftops
  {const cam0=g3cam;g3cam=function(){const c=cam0();if(STORY.on&&STORY.outdoor()){c.pitch=clamp(c.fov/2-7*Math.PI/180,12*Math.PI/180,c.pitch);c.far*=1.5}return c}}
  const HOUSES=[[10,22,15,24,'inn'],[26,9,28,10,'forge'],[26,14,30,16,'chapel'],[15,30,16,31],[8,15,9,16],[31,24,32,25],[23,27,24,28],[7,27,8,28],[28,30,29,31],[17,15,18,16]];
@@ -442,13 +449,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const f=(lv?1:.42)*(fr?1.08:.94);E(0,TOP+12+4*f,0,6*f,9.5*f,6*f,'#ff8a2a',1);E(0,TOP+13+5*f,0,3.4*f,6.8*f,3.4*f,'#ffe070',1);if(lv)E(0,TOP+10,0,9,2.8,9,'#ff6a20',1);
   return M};
  const solidOf=(x0,y0,x1,y1)=>{let a=1;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)a=Math.min(a,wallSolid(idx(x,y)));return a};
- S.models=(add,inR)=>{try{if(!S.outdoor())return;
+ S.models=(add,inR)=>{try{if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village')return;
   HOUSES.forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2;if(!inR(X,Z,Math.max(w,d)/2+50))return;const a=solidOf(x0,y0,x1,y1);if(a<.06)return;
    const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1);add('hs:'+i+'h',()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl),X,Z,{f:rot?[1,0]:[0,1],a})});
   const X=14*T,Z=10*T;if(inR(X,Z,90)){const a=solidOf(13,9,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1;add('tw:'+lv+fr+'t',()=>towerModel(lv,fr),X,Z,{f:[0,1],a})}}
  }catch(e){}};
  // roofs in the flat view
- S.paint2D=()=>{if(S.map!=='village')return;const g=mg;g.save();
+ S.paint2D=()=>{if(S.paintWorld)S.paintWorld();if(S.map!=='village')return;const g=mg;g.save();
   HOUSES.forEach((h,i)=>{const [x0,y0,x1,y1]=h,X=x0*T,Y=y0*T,W=(x1-x0+1)*T,H=(y1-y0+1)*T,hor=W>=H;g.fillStyle='#1a120a';g.fillRect(X,Y,W,H);g.fillStyle=roofOf(h,i);g.fillRect(X+1,Y+1,W-2,H-2);
    g.fillStyle='rgba(0,0,0,.3)';if(hor)g.fillRect(X+1,Y+H/2,W-2,H/2-1);else g.fillRect(X+W/2,Y+1,W/2-1,H-2);
    g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1;for(let k=4;k<(hor?H:W);k+=4){g.beginPath();if(hor){g.moveTo(X+1,Y+k+.5);g.lineTo(X+W-1,Y+k+.5)}else{g.moveTo(X+k+.5,Y+1);g.lineTo(X+k+.5,Y+H-1)}g.stroke()}
@@ -471,5 +478,270 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    else{const q=P(Math.PI/2,.05,9000);if(q){disc(q,22,[.98,.72,.45]);disc(q,13,[1,.86,.6]);disc(q,8,[1,.96,.8])}}}
   gl.clearColor(0,0,0,1);g3vp(gl)}catch(e){try{g3vp(gl)}catch(_){}}};
 
- window.__story={S,usable,talk,next,get G(){return{items,players,mons,pads,padTo}},get lead(){return lead()}};
+
+ // ================= the living world: trees, grass, fences, wind, flags, smoke, small creatures, interiors =================
+ const MR=Math.random,TAU=Math.PI*2;
+ const h32=(x,y,k=0)=>{let h=Math.imul(x*73856093^y*19349663^k*83492791,2654435761)>>>0;h^=h>>>13;return(Math.imul(h,1274126177)>>>0)/4294967296};
+ const floorAt=(x,y,water)=>{const t=tAt(x,y);if(t<0)return false;const v=tiles[t];return v===0||v===9||(water&&v===7)};
+ const tileFloor=(tx,ty)=>tx>0&&ty>0&&tx<MW-1&&ty<MH-1&&tiles[idx(tx,ty)]===0;
+
+ // ---------- wind: a slowly turning direction and a strength that gusts ----------
+ S.wind={a:.6,s:.5};
+ const stepWind=()=>{const w=S.wind,f=frame;w.a+=Math.sin(f/1300)*.0009+Math.sin(f/377)*.0004;w.s=clamp(.48+.22*Math.sin(f/520)+.16*Math.sin(f/131+1.3)+.08*Math.sin(f/37),.08,1)};
+ let wnd=null;
+ const windSound=()=>{try{if(!ac)return;const on=S.on&&state==='play'&&!paused&&!muted&&S.outdoor();
+   if(!wnd){if(!on)return;const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.03*(Math.random()*2-1))/1.03;d[i]=l*3}
+    n.buffer=b;n.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.7;f.frequency.value=500;const g=ac.createGain();g.gain.value=0;n.connect(f);f.connect(g);g.connect(ac.destination);n.start();wnd={n,f,g}}
+   const v=on?.02+.07*S.wind.s*S.wind.s:0;wnd.g.gain.setTargetAtTime(v,ac.currentTime,.4);wnd.f.frequency.setTargetAtTime(260+700*S.wind.s,ac.currentTime,.5)}catch(e){}};
+ {const lp=()=>{requestAnimationFrame(lp);windSound()};requestAnimationFrame(lp)}
+
+ // ---------- things that block: trees, fences, furniture (circles the heroes, monsters and creatures are pushed out of) ----------
+ S.cols=[];const addCol=(x,y,r)=>S.cols.push([x,y,r]);
+ const pushOut=(e,er)=>{for(const c of S.cols){const dx=e.x-c[0],dy=e.y-c[1],rr=c[2]+er;if(dx>rr||dx<-rr||dy>rr||dy<-rr)continue;const d=Math.hypot(dx,dy);if(d<rr){const k=d>.01?(rr-d)/d:1,nx=e.x+(d>.01?dx:1)*k,ny=e.y+(d>.01?dy:0)*k;if(floorAt(nx,ny,true)){e.x=nx;e.y=ny}}}};
+
+ // ---------- the village outdoors ----------
+ S.trees=[];S.grassT=[];S.fences=[];S.flags2=[];S.smoke=[];S.chim=[];
+ const COPSE=[[2,14],[3,16],[1,18],[3,22],[2,24],[4,26],[1,15],[4,15],[1,25]];
+ const XTREES=[[6,9],[9,5],[30,5],[35,8],[5,31],[33,33],[17,37],[27,37],[36,26],[8,20],[16,26],[25,23],[19,8],[11,35],[31,36],[39,27],[44,30],[40,8],[46,20]];
+ const villageWorld=()=>{S.trees=[];S.cols=[];S.fences=[];S.flags2=[];S.chim=[];S.smoke=[];
+  for(const [x,y] of COPSE){S.trees.push({x:x*T+8,y:y*T+8,v:h32(x,y)<.5?1:0,sd:h32(x,y,2)*9,sc:.95+h32(x,y,3)*.2});addCol(x*T+8,y*T+8,5)}
+  for(const [x,y] of XTREES)if(tileFloor(x,y)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>tileFloor(x+a,y+b))){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.75?1:2,sd:h32(x,y,2)*9,sc:.9+h32(x,y,3)*.25});addCol(x*T+8,y*T+8,5)}
+  // the forest beyond the village wall
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(tiles[idx(x,y)]!==1)continue;const v=((x-21)/15.5)**2+((y-20)/17)**2;let edge=false;for(let dy=-2;dy<=2&&!edge;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>0&&yy>0&&xx<MW&&yy<MH&&tiles[idx(xx,yy)]!==1){edge=true;break}}
+   if(v>1&&edge&&h32(x,y,7)<.4)S.trees.push({x:x*T+8+(h32(x,y,8)-.5)*8,y:y*T+8+(h32(x,y,9)-.5)*8,v:h32(x,y,1)<.55?1:0,sd:h32(x,y,2)*9,sc:1.1+h32(x,y,3)*.35,wall:1})}
+  // fences: garden pens, checked tile by tile so they never stand in a wall
+  const runs=[['h',12,4,8],['v',4,9,11],['h',33,29,34],['v',34,30,32],['h',7,25,30],['h',36,5,8],['v',9,33,35]];
+  for(const [d,a,b0,b1] of runs)for(let b=b0;b<=b1;b++){const x=d==='h'?b:a,y=d==='h'?a:b;if(!tileFloor(x,y))continue;S.fences.push({x:x*T+8,y:y*T+8,d});for(const o of [-6,0,6])addCol(x*T+8+(d==='h'?o:0),y*T+8+(d==='v'?o:0),2.5)}
+  // flags: by the East Gate, by the North Gate, and on top of the Dawnfire Tower
+  for(const [x,y] of [[34,18.2],[34,21.8],[19.2,4.6],[22.8,4.6]])if(tileFloor(x|0,y|0)){S.flags2.push({x:x*T,y:y*T,lift:0,pole:40});addCol(x*T,y*T,2)}
+  S.flags2.push({x:14*T+10,y:10*T-8,lift:126,pole:18});
+  // chimneys, worked out from the same numbers the house models use
+  HOUSES.forEach((h,i)=>{const [x0,y0,x1,y1,k]=h;if(k==='chapel')return;const w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2,n=k==='inn'?2:k?1:(i%2?2:1),H=n*23+1,rh=Math.min(24,d*.68),big=k==='forge';
+   S.chim.push({x:X+(big?w/2*.45:w/2*.55),y:Z-d/2*.3,h:H+rh+12,dark:big})})};
+
+ // ---------- inside the buildings ----------
+ STHEME.inside={...STHEME.village,wl:'#8a7458',hi:'#b89c74',lo:'#4a3a28',mo:'#6a5640',face:'#5a4630',fl:'#5a3c22',f2:'#6a4a2a',gr:'#2a1a0e',hi2:'#7a5a36',fs:'wood'};
+ DECW.inside={dirt:1};
+ // r: a rectangle of floor tiles; c: a round room [cx,cy,radius]. out: back outside (village tile); up/down: ladders and stairs
+ S.IR={
+  inn1:{name:'the Lantern Inn',r:[2,2,15,9],out:[13,25],g:'inn'},
+  inn2:{name:'the inn, upstairs',r:[30,28,43,34],g:'inn'},
+  tw1:{name:'the Dawnfire Tower',c:[24,6,4.3],out:[14,11],g:'tower'},
+  tw2:{name:"Maren's study",c:[8,30,4.3],g:'tower'},
+  tw3:{name:'the top of the Dawnfire Tower',c:[40,30,4.6],open:1,g:'tower'},
+  chapel:{name:'the chapel of Saint Aurel',r:[30,2,41,8],out:[28,17],g:'chapel'},
+  forge:{name:"Brann's forge",r:[30,12,37,17],out:[27,11],g:'forge'},
+  cot:{name:'a cottage',r:[30,21,36,26],out:[32,26],g:'cot'}};
+ S.IRK=Object.keys(S.IR);
+ // the doors in the village (world position of the door, the room it leads to)
+ S.BLD={inn:{p:[13*T,25*T],room:'inn1'},tower:{p:[14*T,11*T],room:'tw1'},chapel:{p:[28.5*T,17*T],room:'chapel'},forge:{p:[27.5*T,11*T],room:'forge'},cot:{p:[32*T,26*T],room:'cot'}};
+ // stairs, ladders and trapdoors: where they are (tile units), where they lead
+ S.LINKS=[
+  {room:'inn1',at:[14.5,4.4],to:'inn2',arrive:[41,30],label:'Go upstairs',m:'stairsUp',mp:[14.5,2.8],f:[0,1],col:[[13.2,2.2,15.8,3.6]]},
+  {room:'inn2',at:[42.5,30.4],to:'inn1',arrive:[13,5],label:'Go downstairs',m:'stairsDown',mp:[42.5,28.9],f:[0,1],col:[[41.4,28.3,43.6,29.4]]},
+  {room:'tw1',at:[24.5,3.2],to:'tw2',arrive:[8,28],label:'Climb the ladder',m:'ladder',mp:[24.5,2.1],f:[0,1]},
+  {room:'tw2',at:[8.5,27.2],to:'tw3',arrive:[40,28],label:'Climb the ladder to the beacon',m:'ladder',mp:[8.5,26.1],f:[0,1]},
+  {room:'tw2',at:[5.8,32.8],to:'tw1',arrive:[24,4],label:'Climb down the ladder',m:'hatch',mp:[5.8,32.8],f:[0,1]},
+  {room:'tw3',at:[37.6,32.4],to:'tw2',arrive:[8,28],label:'Climb down from the roof',m:'hatch',mp:[37.6,32.4],f:[0,1]},
+  {room:'tw1',at:[26.6,8.2],under:1,label:'Open the trapdoor to the Undercroft',m:'hatch',mp:[26.6,8.2],f:[0,1]}];
+ // furniture: kind, x, y (tile units), facing, and how big it is to bump into
+ const FURNG={
+  inn1:[['bar',7,3.2,[0,1],0],['barrel',3,2.7],['barrel',11.2,2.7],['hearth',2.35,6,[1,0]],['table',6,6.4],['table',10.5,6.4],['table',6.5,8.6,[0,1],1],['stool',4.6,6.4],['stool',7.4,6.4],['stool',9.1,6.4],['stool',11.9,6.4],['shelf',14.6,8.2,[-1,0]]],
+  inn2:[['bed',31.6,29.3],['bed',31.6,33.4,[0,-1]],['bed',38.6,29.3],['bed',40.4,33.4,[0,-1]],['crate',34.6,28.7],['table',39.5,31.4,[0,1],1]],
+  tw1:[['crate',21.5,5],['crate',22.3,4.2,[0,1],1],['barrel',27.2,5],['barrel',22,8.4]],
+  tw2:[['desk',5.6,29.4,[1,0]],['shelf',4.4,31.4,[1,0]],['bed',11.2,31.6],['crate',10.8,28]],
+  tw3:[['brazier',40.5,30.5]],
+  chapel:[['altar',35.5,2.9,[0,1]],['pew',33,5],['pew',38,5],['pew',33,7.2],['pew',38,7.2]],
+  forge:[['forgeH',31.2,12.9,[0,1]],['anvil',34,14.5],['barrel',36.6,16.5],['rack',36.8,12.6,[0,1]]],
+  cot:[['bed',31.2,21.9],['table',34,24],['stool',32.6,24],['stool',35.4,24],['hearth',36.65,22.4,[-1,0]],['shelf',30.4,25.6,[1,0]]]};
+ const FURN=[];for(const k in FURNG)for(const f of FURNG[k]){f.room=k;FURN.push(f)}
+ const myF=f=>S.IR[f.room].g===S.inGrp;
+ const FR={bar:[[-6,0],[-3,0],[0,0],[3,0],[6,0]],table:9,bed:9,shelf:6,hearth:9,barrel:5,crate:6,stool:3,desk:8,altar:10,pew:[[-1.5,0],[0,0],[1.5,0]],forgeH:11,anvil:6,rack:5,brazier:8};
+ S.roomAt=(x,y)=>{const t=tAt(x,y);if(t<0)return null;const r=roomOf[t];return r>=0?S.IRK[r]:null};
+ S.exitOf=k=>{const r=S.IR[k];if(!r)return null;if(r.r){const [x0,,x1,y1]=r.r;return[(x0+x1+1)/2*T,(y1+1)*T]}const [cx,cy,rad]=r.c;return[(cx+.5)*T,(cy+Math.floor(rad-.01)+1)*T]};
+ S.inGrp='inn';
+ const inGrp=t=>{if(t<0)return false;const r=roomOf[t];return r>=0&&S.IR[S.IRK[r]].g===S.inGrp};
+ S.genInside=()=>{begin();STY={k:'inside',theme:STHEME.inside};theme=STY.theme;const rooms=[];
+  S.IRK.forEach((k,i)=>{const r=S.IR[k];if(r.g!==S.inGrp){rooms.push({x:0,y:0,w:0,h:0,cx:0,cy:0,dark:false});return}
+   if(r.r){const [x0,y0,x1,y1]=r.r;fill(x0,y0,x1,y1,0,i);rooms.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,cx:(x0+x1)>>1,cy:(y0+y1)>>1,dark:false})}
+   else{const [cx,cy,rad]=r.c;for(let y=cy-6;y<=cy+6;y++)for(let x=cx-6;x<=cx+6;x++)if(Math.hypot(x-cx,y-cy)<rad){tiles[idx(x,y)]=0;roomOf[idx(x,y)]=i}rooms.push({x:cx-4,y:cy-4,w:9,h:9,cx,cy,dark:false})}});
+  if(S.inGrp==='inn'){fill(36,28,36,34,1);fill(36,30,36,31,0,S.IRK.indexOf('inn2'))}
+  placeSconces(rooms);S.cols=[];
+  for(const f of FURN){const [k,x,y,fc,small]=f,r=FR[k],X=x*T,Y=y*T;if(!myF(f))continue;if(Array.isArray(r)){const hz=!fc||fc[0]===0;for(const [a] of r)addCol(X+(hz?a*T*.6:0),Y+(hz?0:a*T*.6),k==='bar'?6:5)}else addCol(X,Y,small?r*.6:r)}
+  for(const L of S.LINKS)if(L.col&&S.IR[L.room].g===S.inGrp)for(const [x0,y0,x1,y1] of L.col)for(let x=x0;x<=x1;x+=.5)for(let y=y0;y<=y1;y+=.5)addCol(x*T,y*T,5);
+  const ik='inside:'+S.inGrp;
+  if(!S.flags['items_'+ik]){S.flags['items_'+ik]=1;for(const [x,y,k,rm] of [[9,4.6,'cider','inn1'],[12,8.4,'food','inn1'],[34.2,33.2,'treasure','inn2'],[39.4,29.2,'potion','inn2'],[27,7,'food','tw1'],[10.6,32.2,'treasure','tw2'],[35,21.8,'food','cot'],[34.6,22.6,'food','cot'],[33,16.4,'treasure','forge']]){const t=idx(x|0,y|0);if(tiles[t]===0&&S.IR[rm].g===S.inGrp)items.set(t,k)}}
+  else for(const [t,k] of S.keepItems[ik]||[])items.set(t,k);
+  startRoom={x:5,y:5,w:4,h:3,cx:9,cy:8};exitIdx=-MW*400;renderMap();drawTraps()};
+ S.hop=(tx,ty)=>{const f=$s('stFade');if(f){f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity=0})}
+  for(const p of players)if(p.alive){const s=freeSpot(tx,ty);p.x=s[0];p.y=s[1];p.swing=null;p.dodge=null}updateCam();tone(220,.08,'triangle',.03,330)};
+ const fightOn=()=>['gate','gateTalk','escort','nests','knight'].includes(S.state);
+ // what can be used here (called from usable())
+ S.useWorld=(h)=>{const L=lead();
+  if(S.map==='village'){for(const k in S.BLD){const b=S.BLD[k];if(!near(b.p[0],b.p[1]+4,22))continue;const r=S.IR[b.room];
+    if(fightOn())return{label:'The door is barred',go:()=>S.tip('Every door is barred while the dead are in the village. Drive them off first.')};
+    return{label:'Go into '+r.name,go:()=>{const e=S.exitOf(b.room);S.go('inside',e[0]/T|0,(e[1]-10)/T|0,r.g);S.say([{who:'Narrator',text:S.enterLine(b.room)}])}}}
+   return null}
+  if(S.map!=='inside')return null;
+  const rk=S.roomAt(L.x,L.y);if(!rk)return null;
+  for(const Ln of S.LINKS)if(Ln.room===rk&&near(Ln.at[0]*T,Ln.at[1]*T,22)){
+   if(Ln.under){if(!S.Q.under)return{label:'Trapdoor (bolted from below)',go:()=>S.tip('The trapdoor is bolted. Old Maren keeps the way down shut.')};
+    return{label:Ln.label,go:()=>{S.go('under',5,5);if(S.Q.under.step===0)qstep('under',1);S.cp={map:'under',x:5,y:5}}}}
+   return{label:Ln.label,go:()=>{S.hop(Ln.arrive[0],Ln.arrive[1]);const r=S.IR[Ln.to];S.tip('You are in '+r.name+'.',200)}}}
+  const r=S.IR[rk];if(r.out){const e=S.exitOf(rk);if(near(e[0],e[1]-8,22))return{label:'Leave '+r.name,go:()=>S.go('village',r.out[0],r.out[1])}}
+  if(rk==='tw2'&&near(5.6*T,29.4*T,26))return{label:"Read Maren's journal",go:()=>S.say([{who:'Narrator',text:'A thick book in a careful old hand. Most pages are lists of oil, wicks and weather.'},{who:'Old Maren (her journal)',text:'"Forty years I have watched the flame. Forty years it has burned steady. This winter it gutters, and the Wardens under the hill grow restless."'},{who:'Old Maren (her journal)',text:'"The Order is gone. If the fire fails, it falls to whoever is left. Gods help them."'},{who:'Aldous',text:'She has known for a long time that this was coming.'}])};
+  if(rk==='chapel'&&near(35.5*T,2.9*T+12,30))return{label:'Pray at the altar',go:()=>{if(S.prayed)return S.tip('You have already prayed. Come back another time.');S.prayed=1;for(const p of players)if(p.alive)p.hp=Math.max(p.hp,800);jingle(['C5','E5','G5','C6'],.1,1,1.6);S.say([{who:'Narrator',text:'A warm stillness settles over the four of you. Wounds close and tired arms feel strong again.'}])}};
+  if(rk==='forge'&&near(34*T,14.5*T,24))return{label:"Look at Brann's anvil",go:()=>S.say([{who:'Korrin',text:'Good iron, well hammered. Brann knows his trade.'},{who:'Narrator',text:'Notches in the anvil count the swords made for the Watch. The newest ones are deep and hurried.'}])};
+  return null};
+ S.enterLine=k=>({inn1:'The Lantern Inn: low beams, a warm hearth, and the smell of stew. Stairs in the corner lead up to the rooms.',tw1:'Inside the Dawnfire Tower. Crates of oil, a ladder up to the study, and a trapdoor in the floor.',chapel:'The chapel of Saint Aurel. Candles burn on the altar. It is very quiet in here.',forge:'Brann\'s forge. The fire is banked low, and the air smells of iron and coal.',cot:'A small cottage. Someone keeps a well-stocked larder.'})[k]||'';
+ if(!$s('stFade')){const f=document.createElement('div');f.id='stFade';f.style.cssText='position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40';($s('stCard')&&false?document.body:document.getElementById('screen')||document.body).append(f)}
+ S.outdoorW=()=>S.map==='village'||(S.map==='inside'&&(()=>{const L=lead();return L&&S.roomAt(L.x,L.y)==='tw3'})());
+
+ // ---------- small creatures ----------
+ // they notice you and run or fly off; sneaking (standing still or creeping up) gets you closer. Arrows and spells hit them
+ // on the ground; a bird in the air is out of reach. Each one caught goes into the larder (eat from the journal).
+ const CR={rabbit:{spd:2.5,see:78,sc:.55,name:'a rabbit',hop:1},rat:{spd:2.2,see:58,sc:.55,name:'a rat'},frog:{spd:1.8,see:46,sc:.5,name:'a frog',hop:1,water:1},
+  crow:{spd:.45,see:70,sc:.7,name:'a crow',fly:1,col:'#26262c',dk:'#141418'},pigeon:{spd:.45,see:60,sc:.7,name:'a pigeon',fly:1,col:'#8a8a98',dk:'#62626e'}};
+ S.cr=[];S.drops=[];S.larder=0;
+ const spawnCr=(k,far)=>{const D=CR[k];for(let tries=0;tries<60;tries++){const tx=1+(MR()*(MW-2)|0),ty=1+(MR()*(MH-2)|0),t=idx(tx,ty);
+   if(D.water){if(tiles[t]!==0||![1,-1,MW,-MW].some(o=>tiles[t+o]===7))continue}else if(tiles[t]!==0)continue;
+   if(S.map==='village'&&k!=='crow'&&k!=='pigeon'&&((tx-21)/15.5)**2+((ty-20)/17)**2<.25)continue;
+   const x=tx*T+8,y=ty*T+8;if(players.some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<(far||120)))continue;
+   S.cr.push({k,x,y,a:MR()*TAU,st:'idle',t:MR()*200|0,h:0,alert:0,react:6+MR()*14|0,ft:0});return}};
+ const WANT={village:{rabbit:6,rat:2,frog:3,crow:4,pigeon:4},inside:{rat:3},under:{rat:3}};
+ S.spawnAll=()=>{S.cr=[];S.drops=[];const w=WANT[S.map]||{};for(const k in w)for(let i=0;i<w[k];i++)spawnCr(k,90)};
+ const crMove=(c,s,water)=>{const nx=c.x+Math.cos(c.a)*s,ny=c.y+Math.sin(c.a)*s;if(floorAt(nx,ny,water)){c.x=nx;c.y=ny;return true}c.a+=Math.PI*(.5+MR());return false};
+ const killCr=c=>{c.dead=true;puff(c.x,c.y,'#9a1c1c',6);tone(900,.06,'square',.03,300);S.drops.push({x:c.x,y:c.y,k:c.k,t:0})};
+ const stepCr=()=>{
+  for(const c of S.cr){if(c.dead)continue;const D=CR[c.k];c.t++;
+   let th=null,td=1e9;for(const p of players)if(p.alive){const d=Math.hypot(p.x-c.x,p.y-c.y);if(d<td){td=d;th=p}}
+   const see=D.see*(th&&!th.mv?.5:1);
+   if(c.st==='fly'){c.ft++;c.h=Math.min(c.tgtH,c.h+1.1);const sp=2.1+Math.sin(c.t/9)*.3;c.x+=Math.cos(c.a)*sp;c.y+=Math.sin(c.a)*sp;c.a+=Math.sin(c.t/40+c.react)*.03;
+    const cx=21*T,cy=20*T;if(Math.hypot(c.x-cx,c.y-cy)>17*T)c.a+=wrapA(Math.atan2(cy-c.y,cx-c.x)-c.a)*.06;
+    if(c.ft>220&&td>150){c.st='land';}
+    continue}
+   if(c.st==='land'){c.h=Math.max(0,c.h-.7);c.x+=Math.cos(c.a)*1.3;c.y+=Math.sin(c.a)*1.3;if(c.h<=0){if(floorAt(c.x,c.y)){c.st='idle';c.h=0;c.alert=0}else{c.st='fly';c.ft=150;c.tgtH=40}}continue}
+   if(th&&td<see){if(++c.alert>c.react){if(D.fly){c.st='fly';c.ft=0;c.tgtH=36+MR()*30;c.a=Math.atan2(c.y-th.y,c.x-th.x)+(MR()-.5);tone(1400,.05,'triangle',.02,2200)}
+     else if(c.st!=='flee'){c.st='flee';c.ft=50+MR()*50|0;c.a=Math.atan2(c.y-th.y,c.x-th.x)}}}
+   else c.alert=Math.max(0,c.alert-1);
+   if(c.st==='flee'){c.ft--;if(c.t%11===0)c.a+=(MR()-.5)*1.3;if(th)c.a+=wrapA(Math.atan2(c.y-th.y,c.x-th.x)-c.a)*.12;
+    crMove(c,D.spd*(D.hop?.55+.9*Math.abs(Math.sin(c.t/5)):1),D.water);c.h=D.hop?Math.abs(Math.sin(c.t/5))*3:0;if(c.ft<=0&&td>see)c.st='idle'}
+   else{c.h=0;if(c.t%90===0&&MR()<.6)c.a+=(MR()-.5)*2.6;if(c.t%170<45){crMove(c,D.spd*.16,D.water);if(D.hop)c.h=Math.abs(Math.sin(c.t/4))*1.5}}}
+  // hits: arrows, spells and thrown things on the ground; a weapon swing that catches one before it runs
+  for(const s of shots){if(!s.o||!s.o.h||!(s.life>0))continue;for(const c of S.cr){if(c.dead||c.h>14)continue;if(Math.abs(s.x-c.x)<6&&Math.abs(s.y-c.y)<6){killCr(c);s.life=0;break}}}
+  for(const p of players){const sw=p.swing;if(!p.alive||!sw||sw.crk||sw.t<sw.dur*.25)continue;sw.crk=1;const reach=(p.h.reach||20)+3;
+   for(const c of S.cr){if(c.dead||c.h>10)continue;const dx=c.x-p.x,dy=c.y-p.y,d=Math.hypot(dx,dy);if(d<reach&&(sw.heavy==='spin'||(dx*p.fx+dy*p.fy)/(d||1)>.2))killCr(c)}}
+  // picking up what was caught
+  for(const d of S.drops){d.t++;if(d.got)continue;for(const p of players)if(p.alive&&Math.hypot(p.x-d.x,p.y-d.y)<13){d.got=1;S.larder++;SFX.food();say('+1 '+CR[d.k].name.replace(/^an? /,'').toUpperCase()+' FOR THE LARDER ('+S.larder+')',1,false);
+    if(!S.flags.larderTip){S.flags.larderTip=1;S.tip('Caught game goes into the larder. Open the journal (J, or Story journal in the pause menu) and press E or Y to eat when you need it.',600)}break}}
+  S.cr=S.cr.filter(c=>!c.dead);S.drops=S.drops.filter(d=>!d.got&&d.t<60*240);
+  if(frame%240===0){const w=WANT[S.map]||{};for(const k in w)if(S.cr.filter(c=>c.k===k).length<w[k])spawnCr(k,200)}};
+ S.eat=()=>{if(!S.larder){S.tip('The larder is empty. Hunt rabbits, birds and other small game in the village.');return}S.larder--;for(const p of players)if(p.alive&&p.hp<800)p.hp=Math.min(800,p.hp+150);SFX.food();say('THE PARTY SHARES A MEAL',1,false);if(!$s('stLog').hidden)drawLog()};
+ addEventListener('keydown',e=>{if(!STORY.on||$s('stLog').hidden||e.code!=='KeyE')return;e.preventDefault();e.stopImmediatePropagation();S.eat()},true);
+ $s('stLog').addEventListener('click',e=>{if(e.target&&e.target.id==='stEat')S.eat()});
+
+ // ---------- chimney smoke ----------
+ const stepSmoke=()=>{if(S.map!=='village'){S.smoke.length=0;return}const L=lead(),w=S.wind,wx=Math.cos(w.a)*w.s,wy=Math.sin(w.a)*w.s;
+  if(frame%8===0&&L)for(const c of S.chim)if(Math.hypot(c.x-L.x,c.y-L.y)<420)S.smoke.push({x:c.x+(MR()-.5)*2,y:c.y+(MR()-.5)*2,h:c.h,r:2,t:0,max:110+MR()*50|0,dark:c.dark});
+  for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.045}S.smoke=S.smoke.filter(p=>p.t<p.max)};
+
+ // ---------- the per-frame world step ----------
+ S.world=()=>{stepWind();try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+  stepCr();stepSmoke()};
+ S.afterGen=()=>{if(S.map==='village')villageWorld();else if(S.map!=='inside')S.cols=[];S.prayed=0;S.spawnAll()};
+
+ // ---------- 3D models: trees, grass, fences, flags, smoke, creatures, furniture ----------
+ const treeModel=v=>{const {M,E,F}=yUp();
+  if(v===1){F([0,0,0],[0,52,0],2.6,1.4,'#4a3020');F([0,12,0],[0,32,0],15,5,'#1e4a2a');F([0,24,0],[0,46,0],12,3.4,'#22522e');F([0,36,0],[0,64,0],9,.5,'#285a32');return M}
+  if(v===2){F([0,0,0],[0,44,0],1.9,1.2,'#d8d4c8');for(const y of [10,19,27,36])F([0,y,0],[0,y+.8,0],2,2,'#3a3634');E(0,42,0,10,12,10,'#6a9a3a');E(-5,36,3,7,7,7,'#7aa84a');E(5,47,-2,6,6,6,'#5a8a30');return M}
+  F([0,0,0],[0,30,0],3.4,2.3,'#5a4028');F([0,24,0],[-9,36,3],1.5,.8,'#5a4028');F([0,26,0],[8,38,-2],1.5,.8,'#5a4028');
+  E(0,44,0,16,12,15,'#2e5a2a');E(-9,38,4,10,9,10,'#386a30');E(9,40,-5,11,9,11,'#2a5226');E(2,52,2,10,8,10,'#3e7234');E(-3,46,-7,8,7,8,'#335f2c');return M};
+ const grassModel=v=>{const {M,E,F}=yUp(),c=['#3e6a2a','#4a7a30','#567e34'];for(let k=0;k<6;k++){const a=k*1.1+v,r=1.2+(k%3)*.7;F([Math.cos(a)*r,0,Math.sin(a)*r],[Math.cos(a)*(r+1.5),4.5+(k%3)*1.6,Math.sin(a)*(r+1.5)],.55,.05,c[k%3])}
+  if(v===2){E(1.5,6,0,.9,.9,.9,'#e8d860');E(-1.2,5,1,.8,.8,.8,'#f0f0f0')}if(v===3){E(0,6.5,0,1,1,1,'#c84a6a')}return M};
+ const fenceModel=()=>{const {M,B,F}=yUp(),c='#6a4a2a';for(const x of [-8,0])F([x,0,0],[x,12,0],.9,.75,c);B(0,5,0,8,.55,.35,'#7a5a34');B(0,9.5,0,8,.55,.35,'#7a5a34');return M};
+ const flagModel=(ph,ab,pole)=>{const {M,E,B}=mkModel(),P=pole;M.push(partF([0,0,0],[0,0,P],.75,.55,'#4a3a28'));E(0,0,P+.9,1.1,1.1,1.1,'#d8b050');
+  const amp=[.7,1.8,3.1][ab],lift=[.35,.65,.95][ab],N=7,L=15;for(let i=0;i<N;i++){const x=(i+.5)*L/N+.5,y=amp*Math.sin(ph*TAU/6-i*.95)*(i+1)/N,z=P-4.5-(1-lift)*(i+.5)*1.5;
+   B(x,y,z+2.2,L/N/2+.2,.3,2.2,'#b8302a');B(x,y,z-2.2,L/N/2+.2,.3,2.2,i%2?'#e8c040':'#d8b030')}return M};
+ const smokeModel=r=>{const {M,E}=mkModel();E(0,0,0,r,r,r*.85,'#8a8a90');return M};
+ const crModel=(k,fr)=>{const {M,E}=mkModel(),D=CR[k];
+  if(k==='rabbit'){const c='#8a6a4a';E(0,0,4,3,4.6,3.2,c);E(0,4.2,6.6,2.3,2.6,2.3,c);E(-.9,3.4,10,.6,.7,2.6,'#7a5a3a');E(.9,3.4,10,.6,.7,2.6,'#7a5a3a');E(-1.2,5.6,7.2,.45,.45,.45,'#111');E(1.2,5.6,7.2,.45,.45,.45,'#111');E(0,-4.7,5,1.4,1.4,1.4,'#e8e0d0');E(-1.7,1.6,.9,1,2.2,.9,c);E(1.7,1.6,.9,1,2.2,.9,c)}
+  else if(k==='rat'){const c='#4a4038';E(0,0,2.2,2,4,2,c);E(0,4,2.4,1.3,2.2,1.3,'#5a4a40');E(-1,3,3.6,.8,.3,.8,'#a07a70');E(1,3,3.6,.8,.3,.8,'#a07a70');for(let i=0;i<5;i++)E(Math.sin(i*.9+fr)*.6,-4.5-i*1.3,1,.35,.8,.35,'#a07a70')}
+  else if(k==='frog'){E(0,0,1.8,2.6,2.8,1.6,'#4a8a3a');E(-1.2,1.8,3.2,.8,.8,.8,'#e8e870');E(1.2,1.8,3.2,.8,.8,.8,'#e8e870');E(-1.3,2.3,3.4,.35,.35,.35,'#111');E(1.3,2.3,3.4,.35,.35,.35,'#111');E(-2.4,-1.4,.8,1.2,2.2,.8,'#3a7a2a');E(2.4,-1.4,.8,1.2,2.2,.8,'#3a7a2a')}
+  else{const c=D.col,dk=D.dk;E(0,0,0,1.6,3.2,1.7,c);E(0,3,1.3,1.3,1.3,1.3,c);E(0,4.3,1.1,.4,1,.35,'#d8a030');E(-.7,3.6,1.8,.3,.3,.3,'#eee');E(.7,3.6,1.8,.3,.3,.3,'#eee');E(0,-3.8,.3,1.1,1.8,.3,c);
+   if(fr===0){E(-1.5,-.2,.6,.5,2.6,1.1,dk);E(1.5,-.2,.6,.5,2.6,1.1,dk);E(-.6,0,-2,.25,.25,1.2,'#d8a030');E(.6,0,-2,.25,.25,1.2,'#d8a030')}
+   else{const z=fr===1?2.4:-1.2;E(-3.6,0,z,3.4,1.7,.35,dk);E(3.6,0,z,3.4,1.7,.35,dk)}}
+  return M};
+ const furnModel=(k)=>{const {M,B,E,F}=yUp(),wd='#6a4626',wd2='#7a5430',dk='#3a2414';
+  if(k==='table'){B(0,11,0,9,1,6,wd2);for(const [x,z] of [[-7,-4],[7,-4],[-7,4],[7,4]])F([x,0,z],[x,10,z],.9,.9,wd);E(-3,13,1,1.2,1.4,1.2,'#a8a8a8');E(4,12.6,-2,2,.6,2,'#e8e0c8')}
+  else if(k==='stool'){F([0,0,0],[0,6,0],2.4,2,wd);B(0,6.5,0,3,.6,3,wd2)}
+  else if(k==='bar'){B(0,6,0,30,6,4,'#5a3a1e');B(0,12.4,0,31,.8,4.8,wd2);for(const x of [-18,-6,7,20])F([x,13,0],[x,16,0],1.2,1.1,'#a8a8a8')}
+  else if(k==='barrel'){F([0,0,0],[0,14,0],5,5,wd);for(const y of [2.5,11])F([0,y,0],[0,y+.8,0],5.3,5.3,'#2a2a2a')}
+  else if(k==='crate'){B(0,6,0,6,6,6,'#8a6a3a');B(0,6,6.1,6.2,.6,.2,dk);B(0,6,-6.1,6.2,.6,.2,dk)}
+  else if(k==='hearth'){B(0,12,0,12,12,4,'#6a6258');B(0,7,4.2,7,6,.4,'#1a0a04');E(0,4,4.3,5,3.5,.5,'#ff7a28',1);E(0,3,4.5,3,2,.5,'#ffd070',1);B(0,24.5,0,13,1,5,'#5a5248')}
+  else if(k==='bed'){B(0,4,0,7,4,11,wd);B(0,8.6,1.5,7.2,.8,9,'#7a2a2a');E(0,9.4,-8,5,1.5,2.5,'#e8e0d0');B(0,9,-11.2,7.5,9,.8,wd)}
+  else if(k==='shelf'){B(0,16,0,3,16,10,'#5a3a1e');for(const y of [6,14,22,30])for(let i=0;i<6;i++)B(2.6,y+2.4,-8+i*3.2,.6,2.4,1.3,['#8a2a2a','#2a4a7a','#6a5a2a','#3a6a3a'][(i+y)%4])}
+  else if(k==='desk'){B(0,11,0,6,1,10,wd2);for(const [x,z] of [[-5,-8],[5,-8],[-5,8],[5,8]])F([x,0,z],[x,10,z],.9,.9,wd);B(0,12.6,0,3.4,.6,4.4,'#8a2a2a');B(0,13.2,0,3,.2,4,'#e8e0c8');F([2,12,-7],[2,16,-7],.5,.5,'#e8e0c8');E(2,17,-7,.6,.6,1,'#ffd070',1)}
+  else if(k==='pew'){B(0,6,0,22,.8,3.6,wd2);B(0,10,-3.4,22,4.5,.6,wd);for(const x of [-20,0,20])B(x,3,0,.8,3,3,wd)}
+  else if(k==='altar'){B(0,8,0,12,8,5,'#d8d0c0');B(0,16.3,0,12.5,.3,5.5,'#8a1a2a');for(const x of [-8,8]){F([x,16.6,0],[x,22,0],.6,.6,'#e8e0c8');E(x,23,0,.7,.7,1.2,'#ffd070',1)}B(0,24,-5.5,4,8,.5,'#d8b050')}
+  else if(k==='forgeH'){B(0,8,0,12,8,9,'#6a4034');B(0,16.3,0,9,.6,6,'#ff6a20',1);F([0,17,0],[0,30,0],10,3,'#3a3430')}
+  else if(k==='anvil'){B(0,3,0,3,3,2.4,'#3a3a3a');B(0,7,0,7,1.6,2.8,'#4a4a50');F([7,7,0],[11,7,0],1.6,.2,'#4a4a50')}
+  else if(k==='rack'){B(0,12,0,10,12,.8,wd);for(const x of [-6,-2,2,6])F([x,4,1],[x,22,1],.5,.3,'#b8b8c0')}
+  else if(k==='brazier'){F([0,0,0],[0,10,0],4,10,'#3a3430');const lit=S.flags.relit?1:.45;E(0,14+4*lit,0,7*lit,11*lit,7*lit,'#ff8a2a',1);E(0,15+5*lit,0,4*lit,7*lit,4*lit,'#ffe070',1)}
+  else if(k==='stairsUp'){for(let i=0;i<8;i++)B(0,(i+1)*1.5,13-(i+.5)*3.2,20,(i+1)*1.5,1.6,i%2?wd2:wd);B(21,13,0,1,13,13,dk)}
+  else if(k==='stairsDown'){B(0,.15,0,20,.15,12,'#050403');for(let i=0;i<4;i++)B(0,.3-i*.01,-10+i*5,19,.1,1.2,'#2a1a0e');for(const x of [-20,20])F([x,0,12],[x,12,12],.8,.8,wd);B(0,12,12,20,.6,.6,wd2)}
+  else if(k==='ladder'){for(const x of [-4.5,4.5])F([x,0,2],[x,34,.5],.7,.7,wd2);for(let y=3;y<33;y+=3.6)F([-4.5,y,2-y*.045],[4.5,y,2-y*.045],.45,.45,wd)}
+  else if(k==='hatch'){B(0,.25,0,8,.25,8,dk);B(0,.5,0,7,.25,7,wd);for(const z of [-3.5,0,3.5])B(0,.8,z,7,.1,.3,dk);E(4,1,0,1,.3,1,'#a8a8a8');for(const x of [-3,3])F([x,0,-6],[x,8,-6.5],.5,.5,wd2)}
+  else if(k==='door'){B(0,11.5,-.5,6,11.5,.5,'#5a3418');B(0,23.6,-.7,7.4,1,.7,dk);for(const x of [-6.6,6.6])B(x,11.5,-.7,.8,11.5,.7,dk);E(3.6,11,-1.1,.7,.7,.7,'#d8b050')}
+  return M};
+ S.worldModels=(add,inR)=>{try{
+  const w=S.wind,F=[-Math.cos(w.a),-Math.sin(w.a)],FL=[Math.sin(w.a),-Math.cos(w.a)];
+  const ey=V3.eye,eD=(x,y)=>ey?Math.hypot(x-ey[0],y-ey[2]):999;
+  if(S.map==='village'){
+   const Ld=lead(),occ=(x,y)=>{if(!ey||!Ld)return 99;const ax=ey[0],az=ey[2],bx=Ld.x-ax,bz=Ld.y-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(y-az)*bz)/L2;if(u<0||u>1.05)return 99;return Math.hypot(ax+bx*u-x,az+bz*u-y)};
+   for(const t of S.trees){if(!inR(t.x,t.y,60))continue;const d=Math.min(eD(t.x,t.y),occ(t.x,t.y)*1.4),a=d<26?.15:d<46?.15+.85*(d-26)/20:1;add('tree'+t.v+'w',()=>treeModel(t.v),t.x,t.y,{f:F,sc:t.sc,tilt:w.s*(.02+.025*Math.sin(frame/50+t.sd)),a})}
+   const fc=V3.fol||{x:V3.fx,y:V3.fz},cx=fc.x/T|0,cy=fc.y/T|0;
+   for(let y=cy-9;y<=cy+9;y++)for(let x=cx-11;x<=cx+11;x++){if(!tileFloor(x,y))continue;const hv=h32(x,y,5);if(hv>.2)continue;const X=x*T+4+h32(x,y,6)*8,Y=y*T+4+h32(x,y,7)*8;if(!inR(X,Y,8)||eD(X,Y)<46)continue;const v=hv<.03?2:hv<.05?3:hv<.12?0:1;
+    add('grs'+v+'g',()=>grassModel(v),X,Y,{f:F,tilt:w.s*(.1+.1*Math.sin(frame/22+hv*40)),sc:.9})}
+   for(const f of S.fences){if(!inR(f.x,f.y,14))continue;add('fence'+'p',()=>fenceModel(),f.x+(f.d==='h'?4:0),f.y+(f.d==='v'?4:0),{f:f.d==='h'?[0,1]:[1,0]})}
+   const ph=(frame/(7-w.s*3)|0)%6,ab=w.s<.38?0:w.s<.68?1:2;
+   for(const f of S.flags2){if(!inR(f.x,f.y,30))continue;add('flg'+ph+'_'+ab+'_'+f.pole+'f',()=>flagModel(ph,ab,f.pole),f.x,f.y,{f:FL,lift:f.lift})}
+   for(const p of S.smoke){if(!inR(p.x,p.y,12))continue;const r=Math.min(7,2+(p.r|0)),a=(p.dark?.7:.55)*Math.min(1,p.t/12)*(1-p.t/p.max);add('smk'+r+'s',()=>smokeModel(r),p.x,p.y,{lift:p.h,a})}}
+  if(S.map==='inside'){
+   for(const f of FURN){const [k,x,y,fc]=f;if(k==='brazier'||!myF(f)||!inR(x*T,y*T,30))continue;add('fn'+k+'f',()=>furnModel(k),x*T,y*T,{f:fc||[0,1]})}
+   for(const L of S.LINKS){if(S.IR[L.room].g!==S.inGrp||!inR(L.mp[0]*T,L.mp[1]*T,40))continue;add('fn'+L.m+'f',()=>furnModel(L.m),L.mp[0]*T,L.mp[1]*T,{f:L.f})}
+   for(const k of S.IRK){const r=S.IR[k];if(!r.out||r.g!==S.inGrp)continue;const e=S.exitOf(k);if(inR(e[0],e[1],20))add('fndoorf',()=>furnModel('door'),e[0],e[1],{f:[0,1]})}
+   const fl=S.flags.relit?1:0;if(S.inGrp==='tower'&&inR(40.5*T,30.5*T,30))add('fnbrazier'+fl+'b',()=>furnModel('brazier'),40.5*T,30.5*T,{f:[0,1]});
+   const ph=(frame/(7-w.s*3)|0)%6,ab=w.s<.38?0:w.s<.68?1:2;if(S.inGrp==='tower'&&inR(43*T,27.6*T,30))add('flg'+ph+'_'+ab+'_40f',()=>flagModel(ph,ab,40),43*T,27.6*T,{f:FL})}
+  for(const c of S.cr){if(!inR(c.x,c.y,10))continue;const D=CR[c.k],fr=D.fly?(c.st==='fly'||c.st==='land'?1+((c.t>>2)&1):0):((c.t>>3)&1);add('cr'+c.k+fr+'c',()=>crModel(c.k,fr),c.x,c.y,{f:[Math.cos(c.a),Math.sin(c.a)],sc:D.sc,lift:c.h+(D.fly?3.2*D.sc:0)})}
+  for(const d of S.drops){if(!inR(d.x,d.y,10))continue;const D=CR[d.k];add('cr'+d.k+'0c',()=>crModel(d.k,0),d.x,d.y,{f:[1,0],sc:D.sc,tilt:1.5,lift:1})}
+ }catch(e){}};
+
+ // ---------- the flat view: grass and flowers painted into the map, furniture from above; creatures, smoke and leaves drawn live ----------
+ S.paintWorld=()=>{const g=mg;g.save();
+  if(S.map==='village'){for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){if(tiles[idx(x,y)]!==0)continue;for(let k=0;k<5;k++){const q=h32(x,y,20+k);if(q>.55)continue;const X=x*T+h32(x,y,40+k)*15,Y=y*T+h32(x,y,60+k)*15;g.fillStyle=q<.04?(k%2?'#e8d860':'#e8e8f0'):q<.3?'rgba(70,120,48,.55)':'rgba(40,80,30,.5)';g.fillRect(X,Y,1,q<.04?1:2)}}
+   for(const f of S.fences){g.fillStyle='#5a3e22';if(f.d==='h')g.fillRect(f.x-8,f.y-1,16,2);else g.fillRect(f.x-1,f.y-8,2,16);g.fillStyle='#3a2414';g.fillRect(f.x-1.5,f.y-1.5,3,3)}}
+  if(S.map==='inside'){const C={table:['#7a5430',18,12],stool:['#6a4626',5,5],bar:['#5a3a1e',60,8],barrel:['#6a4626',10,10],crate:['#8a6a3a',12,12],hearth:['#6a6258',24,8],bed:['#7a2a2a',14,22],shelf:['#5a3a1e',20,6],desk:['#7a5430',12,20],pew:['#7a5430',44,7],altar:['#d8d0c0',24,10],forgeH:['#a04a24',24,18],anvil:['#4a4a50',14,6],rack:['#6a4626',20,2],brazier:['#3a3430',18,18]};
+   for(const f of FURN){const [k,x,y,fc]=f,c=C[k];if(!c||!myF(f))continue;const rot=fc&&fc[0]!==0,w=rot?c[2]:c[1],d=rot?c[1]:c[2];g.fillStyle='#1a0e06';g.fillRect(x*T-w/2-1,y*T-d/2-1,w+2,d+2);g.fillStyle=c[0];g.fillRect(x*T-w/2,y*T-d/2,w,d);
+    if(k==='bed'){g.fillStyle='#e8e0d0';g.fillRect(x*T-w/2+2,y*T-d/2+2,w-4,4)}if(k==='hearth'||k==='forgeH'||k==='brazier'){g.fillStyle='#ff7a28';g.fillRect(x*T-4,y*T-3,8,6)}}
+   for(const L of S.LINKS){if(S.IR[L.room].g!==S.inGrp)continue;const X=L.mp[0]*T,Y=L.mp[1]*T;if(L.m==='stairsUp'||L.m==='stairsDown'){for(let i=0;i<6;i++){g.fillStyle=i%2?'#7a5430':'#5a3a1e';g.fillRect(X-20,Y-12+i*4,40,4)}}else if(L.m==='ladder'){g.fillStyle='#7a5430';g.fillRect(X-5,Y-2,2,10);g.fillRect(X+3,Y-2,2,10);for(let i=0;i<3;i++)g.fillRect(X-5,Y+i*3,10,1)}else{g.fillStyle='#3a2414';g.fillRect(X-8,Y-8,16,16);g.fillStyle='#6a4626';g.fillRect(X-7,Y-7,14,14)}}
+   for(const k of S.IRK){const r=S.IR[k];if(!r.out||r.g!==S.inGrp)continue;const e=S.exitOf(k);g.fillStyle='#5a3418';g.fillRect(e[0]-6,e[1]-3,12,3)}}
+  g.restore()};
+ const leaves=[];for(let i=0;i<34;i++)leaves.push({x:MR()*400,y:MR()*300,r:MR()*TAU,c:['#8a6a2a','#6a7a2a','#a8783a','#5a4a2a','#9a9a8a'][i%5],s:.6+MR()*.8});
+ S.drawWorld=(cx,cy)=>{try{const out=S.outdoorW(),is3=!!V3.proj;
+  if(!is3){ // creatures, catches and smoke in the flat view
+   for(const d of S.drops){const q=SP(d.x,d.y,cx,cy);ctx.fillStyle='#5a3a2a';ctx.fillRect(q[0]-3,q[1]-1,6,3);ctx.fillStyle='#9a1c1c';ctx.fillRect(q[0]-1,q[1],2,1)}
+   for(const c of S.cr){const q=SP(c.x,c.y,cx,cy),D=CR[c.k];if(q[0]<-10||q[1]<-10||q[0]>VW+10||q[1]>VH+10)continue;const y=q[1]-c.h*.8;
+    if(c.h>4){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(q[0]-2,q[1]-1,4,2)}
+    if(D.fly){ctx.fillStyle=D.col;if(c.st==='fly'||c.st==='land'){const f=(c.t>>2)&1;ctx.fillRect(q[0]-1,y-1,3,2);ctx.fillRect(q[0]-4,y-(f?3:0),3,1);ctx.fillRect(q[0]+2,y-(f?3:0),3,1)}else{ctx.fillRect(q[0]-2,y-2,4,3);ctx.fillStyle='#d8a030';ctx.fillRect(q[0]+Math.sign(Math.cos(c.a))*2,y-2,1,1)}}
+    else if(c.k==='rabbit'){ctx.fillStyle='#8a6a4a';ctx.fillRect(q[0]-3,y-2,6,4);ctx.fillRect(q[0]-1,y-5,1,3);ctx.fillRect(q[0]+1,y-5,1,3);ctx.fillStyle='#e8e0d0';ctx.fillRect(q[0]-3-Math.sign(Math.cos(c.a)),y-1,1,1)}
+    else if(c.k==='rat'){ctx.fillStyle='#4a4038';ctx.fillRect(q[0]-2,y-1,5,3);ctx.fillStyle='#a07a70';ctx.fillRect(q[0]-5,y,3,1)}
+    else{ctx.fillStyle='#4a8a3a';ctx.fillRect(q[0]-2,y-2,5,4);ctx.fillStyle='#e8e870';ctx.fillRect(q[0]-1,y-2,1,1);ctx.fillRect(q[0]+1,y-2,1,1)}}
+   for(const p of S.smoke){const q=SP(p.x,p.y-p.h*.8,cx,cy);ctx.fillStyle=p.dark?`rgba(60,60,64,${.45*(1-p.t/p.max)})`:`rgba(150,150,156,${.35*(1-p.t/p.max)})`;ctx.beginPath();ctx.arc(q[0],q[1],p.r*1.2,0,TAU);ctx.fill()}}
+  if(out){ // leaves and dust blowing through the air
+   const w=S.wind;let wx=Math.cos(w.a),wy=Math.sin(w.a);if(is3){const y=V3.yaw,rx=Math.cos(y),ry=Math.sin(y),fx=Math.sin(y),fy=-Math.cos(y);const a=wx*rx+wy*ry,b=-(wx*fx+wy*fy);wx=a;wy=b*.5}
+   const n=Math.round(leaves.length*Math.min(1,.2+w.s));for(let i=0;i<n;i++){const l=leaves[i],sp=(1.2+w.s*3.2)*l.s;l.x+=wx*sp+Math.sin(frame/13+i)*.4;l.y+=wy*sp+Math.cos(frame/17+i)*.5+.15;l.r+=.08*l.s;
+    if(l.x<-6)l.x=VW+5;if(l.x>VW+6)l.x=-5;if(l.y<-6)l.y=VH+5;if(l.y>VH+6)l.y=-5;ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.r);ctx.fillStyle=l.c;ctx.fillRect(-1.5,-.7,3,1.4);ctx.restore()}}
+ }catch(e){}};
+
+ window.__story={S,usable,talk,next,get G(){return{items,players,mons,pads,padTo,shots}},get lead(){return lead()}};
 }

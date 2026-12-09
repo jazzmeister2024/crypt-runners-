@@ -657,7 +657,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.06}S.smoke=S.smoke.filter(p=>p.t<p.max)};
 
  // ---------- the per-frame world step ----------
- S.world=()=>{stepWind();if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+ S.world=()=>{stepWind();if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
   if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad()};
@@ -978,9 +978,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
-  if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
+  if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
   if(f)f.onclick=()=>{S.showFps=!S.showFps;store.set('crypt-story-fps',S.showFps?'1':'0');f.textContent='Frame rate: '+(S.showFps?'shown':'hidden')}};
  // the effective detail level: the player's setting, lowered further if the engine has had to drop its own 3D quality
@@ -1488,5 +1488,59 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(S.waystone&&near(S.waystone.x,S.waystone.y,28))return{label:'Look at the old waystone',go:()=>S.say([{who:'Aldous',text:'An Order milestone. The sigil of the Ember, and a line underneath: "Four days to the Father\'s house." Someone has scratched out "Father" and written "Pit".'}])};
   return null};
 
+ // ================= test mode =================
+ // For trying things out quickly: open the page with ?test (or turn it on in the pause menu), then press ` (backquote)
+ // or the TEST button for the panel. Objectives stay on screen as normal; nothing here changes the story's own rules.
+ S.test=/[?&]test\b/.test(location.search)||store.get('crypt-story-test','0')==='1';S.god=false;S.noclip=false;S.fast=false;
+ const TPL=[['Village square','village',22,22],['Lantern Inn (door)','village',13,27],['East Gate','village',38,20],['Beacon Hill','village',17,13],['Dawnfire Tower (door)','village',14,12],
+  ['Inside the inn','inside',20,30,'inn'],['Inside the tower','inside',26,7,'tower'],['Undercroft','under',5,5],['North Gate','village',21,3],['Road north of the gate','region',21,36,[38,58]]];
+ {const P=document.createElement('div');P.id='stTest';P.style.cssText='position:absolute;right:8px;top:54px;z-index:70;width:270px;max-height:80%;overflow:auto;background:#0d0a07ee;border:2px solid #c04a2a;color:#f0dcb0;font:8px/1.7 "Press Start 2P",monospace;padding:8px;display:none;pointer-events:auto';
+  P.innerHTML='<div style="color:#ff7a50;margin-bottom:6px">TEST MODE <span style="float:right;cursor:pointer" id="tsX">✕</span></div>'+
+   '<label><input type="checkbox" id="tsGod"> God mode (no damage)</label><br><label><input type="checkbox" id="tsClip"> Walk through anything</label><br><label><input type="checkbox" id="tsFast"> Fast walking</label><br>'+
+   '<button type="button" id="tsNext" style="margin:6px 0;width:100%">▶ Do the next objective</button><button type="button" id="tsKill" style="width:100%">Clear enemies nearby</button>'+
+   '<div style="margin-top:8px;color:#ffd23b">GO TO</div><select id="tsGo" style="width:100%;font:inherit"><option value="">choose a place…</option>'+TPL.map((t,i)=>'<option value="'+i+'">'+t[0]+'</option>').join('')+'</select>'+
+   '<div style="margin-top:8px;color:#ffd23b">JUMP IN THE STORY</div><select id="tsJump" style="width:100%;font:inherit"><option value="">choose a point…</option><option value="relit">After the relighting (village, dawn)</option><option value="act2">Act II: out of the North Gate</option><option value="camp">Act II: the Goldfield camp</option><option value="kingdom">Act II: past the crossroads</option></select>'+
+   '<div style="margin-top:8px;color:#ffd23b">WORLD MAP: click to go there</div><canvas id="tsMap" width="254" height="184" style="width:100%;cursor:crosshair;background:#ecdcb2"></canvas>';
+  (document.getElementById('screen')||document.body).append(P);
+  const B=document.createElement('button');B.id='stTestB';B.type='button';B.textContent='TEST';B.style.cssText='position:absolute;right:8px;top:30px;z-index:70;font:8px "Press Start 2P",monospace;background:#c04a2a;color:#fff;border:0;padding:4px 6px;display:none;cursor:pointer';(document.getElementById('screen')||document.body).append(B);
+  for(const el of [P,B])for(const ev of ['pointerdown','keydown','wheel'])el.addEventListener(ev,e=>e.stopPropagation());
+  B.onclick=()=>S.testPanel();$s('tsX').onclick=()=>S.testPanel(false);
+  $s('tsGod').onchange=e=>{S.god=e.target.checked};$s('tsClip').onchange=e=>{S.noclip=e.target.checked};$s('tsFast').onchange=e=>{S.fast=e.target.checked};
+  $s('tsNext').onclick=()=>S.autoStep();$s('tsKill').onclick=()=>S.clearFoes(9999);
+  $s('tsGo').onchange=e=>{const t=TPL[+e.target.value];e.target.value='';if(!t)return;if(S.dlg)S.endDlg&&S.endDlg();S.go(t[1],t[2],t[3],t[4])};
+  $s('tsJump').onchange=e=>{const k=e.target.value;e.target.value='';if(k)S.jump(k)};
+  $s('tsMap').addEventListener('pointerdown',e=>{const c=e.target,r=c.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*1800,my=(e.clientY-r.top)/r.height*1300;S.goWorld(mx,my)})}
+ S.testPanel=(on)=>{const P=$s('stTest');if(!P)return;const show=on===undefined?P.style.display==='none':on;P.style.display=show?'block':'none';if(show)S.drawTestMap()};
+ S.drawTestMap=()=>{const c=$s('tsMap');if(!c||!S.wimg)return;const g=c.getContext('2d');g.drawImage(S.wimg,0,0,c.width,c.height);const [mx,my]=S.where();g.fillStyle='#c0201a';g.beginPath();g.arc(mx/1800*c.width,my/1300*c.height,4,0,7);g.fill()};
+ addEventListener('keydown',e=>{if(!S.on||!S.test||e.code!=='Backquote')return;e.preventDefault();e.stopImmediatePropagation();S.testPanel()},true);
+ // anywhere on the world map: the region there, at the nearest place you can stand
+ S.goWorld=(mx,my)=>{const rx=Math.floor(mx/RX),ry=Math.floor(my/RY),tx=clamp(Math.round((mx-rx*RX)*2),2,MW-3),ty=clamp(Math.round((my-ry*RY)*2),2,MH-3);
+  if(rx===HV[0]&&ry===HV[1])S.go('village',22,22);else S.go('region',tx,ty,[rx,ry]);const L=lead();if(L&&boxHit(L.x,L.y,5)){S.noclip=true;$s('tsClip').checked=true;S.tip('Test: you landed somewhere solid, so walking through anything is on.',300)}S.drawTestMap()};
+ S.clearFoes=(r)=>{const L=lead();for(const m of mons)if(!m.dead&&!(m.t&&String(m.t).startsWith('npc'))&&MON[m.t]&&Math.hypot(m.x-L.x,m.y-L.y)<r){if(m.t==='boss')hitMon(m,99999,L);else{m.hp=0;hitMon(m,99999,L)}}
+  for(let i=gens.length-1;i>=0;i--){const g=gens[i];if(Math.hypot(g.x*T+8-L.x,g.y*T+8-L.y)<r)gens.splice(i,1)}};
+ // play the next step for you: finish the conversation, clear the way, walk to the objective and do what is there
+ S.autoStep=async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  for(let k=0;k<40&&S.dlg;k++){const ln=S.dlg.lines[S.dlg.i];next(ln&&ln.choices?0:undefined);await wait(60)}
+  if(S.cine){S.cine.t=S.cine.len;await wait(300)}
+  let t=S.target();if(!t)return S.tip('Test: no objective to go to here.',200);
+  const L=lead();let [x,y]=t.p;
+  if(S.map==='region'&&(x<0||y<0||x>=MW*T||y>=MH*T)){const rx=S.rgn[0]+Math.floor(x/(MW*T)),ry=S.rgn[1]+Math.floor(y/(MH*T));x=((x%(MW*T))+MW*T)%(MW*T);y=((y%(MH*T))+MH*T)%(MH*T);S.go('region',Math.floor(x/T),Math.floor(y/T),[rx,ry]);await wait(200);t=S.target();if(t)[x,y]=t.p}
+  const ok=(a,b)=>!boxHit(a,b,5),onItem=items&&items.has(tAt(x,y));let px=x,py=y+14;for(const [dx,dy] of (onItem?[[0,0]]:[]).concat([[0,14],[0,-14],[14,0],[-14,0],[0,24],[0,0]]))if(ok(x+dx,y+dy)){px=x+dx;py=y+dy;break}
+  for(const p of players)if(p.alive){p.x=px+(p===L?0:(p.i-1.5)*9);p.y=py+(p===L?0:8)}updateCam();await wait(250);
+  S.clearFoes(260);await wait(250);
+  // some things need a particular hero (Brynja forces gates, Elowen picks locks...): try each until one can
+  let u=usable();const hn=/\((Korrin|Brynja|Aldous|Elowen)\)/;
+  if(!u||!hn.test(u.label)){const ox=lead().x,oy=lead().y;for(const q of players){if(!q.alive||q===lead())continue;swapTo(q.i);const nl=lead();nl.x=ox;nl.y=oy;await wait(60);const u2=usable();if(u2&&hn.test(u2.label)){u=u2;break}if(!u)u=u2}}
+  if(u){u.go();await wait(200)}else{const n=S.npcs.find(n=>(S.npcVis?S.npcVis(n):!n.hidden)&&Math.hypot(n.x-L.x,n.y-L.y)<40);if(n)talk(n)}
+  for(let k=0;k<40&&S.dlg;k++){const ln=S.dlg.lines[S.dlg.i];next(ln&&ln.choices?0:undefined);await wait(60)}};
+ // jump to a point in the story: set what would have happened by then
+ S.jump=k=>{if(S.dlg)for(let i=0;i<60&&S.dlg;i++){const ln=S.dlg.lines[S.dlg.i];next(ln&&ln.choices?0:undefined)}if(S.cine){S.cine.t=S.cine.len}
+  for(const q of Object.values(S.Q))if(q.type==='main'){q.done=true;q.step=q.steps.length}
+  Object.assign(S.flags,{relit:1,northOpen:1,door:1,u2:1,bone:1,seal1:1,seal2:1,keeper:1});
+  if(k==='relit'){S.state='free';quest('ready','Ready the Fellowship','main',['Help the villagers if you wish, then talk to Maren on Beacon Hill']);S.go('village',15,13);return}
+  S.vote=S.vote||'Whisperwood';
+  if(k==='act2'){S.go('village',21,3);S.startAct2();return}
+  if(k==='camp'||k==='kingdom'){S.go('village',21,3);S.startAct2();const q=S.Q.road;q.step=3;S.flags.refMet=1;S.flags.amb=2;const c=EV.camp,r=rOf(c),tt=tileIn(c,r);
+   S.go('region',tt[0],tt[1]+3,r);if(k==='kingdom'){q.step=4;const s=S.waystone||S.camp;if(s)for(const p of players){p.x=s.x;p.y=s.y+20}}}};
  window.__story={ev:src=>eval(src),S,usable,talk,next,get G(){return{items,players,mons,pads,padTo,shots,ac,V3}},get lead(){return lead()}};
 }

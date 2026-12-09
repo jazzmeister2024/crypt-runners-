@@ -67,7 +67,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   else for(const [t,k] of S.keepItems.under||[])items.set(t,k);
   startRoom={x:3,y:3,w:5,h:4,cx:5,cy:5};exitIdx=-MW*400;renderMap();drawTraps()};
  S.keepItems={};
- S.gen=()=>{S.map==='under'?S.genUnder():S.map==='inside'?S.genInside():S.map==='region'?S.genRegion():S.genVillage();if(S.afterGen){S.afterGen();renderMap()}};
+ S.gen=()=>{S.map==='under'?S.genUnder():S.map==='inside'?S.genInside():S.map==='region'?S.genRegion():S.genVillage();if(S.afterGen){S.afterGen();renderMap()}if(S.afterMap)S.afterMap()};
  S.go=(map,tx,ty,grp)=>{if(items)S.keepItems[S.map==='inside'?'inside:'+S.inGrp:S.map==='region'?'r:'+S.rgn[0]+','+S.rgn[1]:S.map]=[...items];S.tip('',1);S.map=map;if(grp){if(map==='region')S.rgn=grp;else S.inGrp=grp}genLevel(level);
   for(const p of players)if(p.alive){const s=freeSpot(tx,ty);p.x=s[0];p.y=s[1];p.swing=null;p.dodge=null}updateCam();hud()};
  const openT=list=>{for(const t of list)tiles[t]=0;tilesVer++;renderMap()};
@@ -238,7 +238,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.use=()=>{if(S.dlg){next();return}const u=usable();if(u)u.go()};
 
  // ---------- the per-frame story tick ----------
- S.hold=()=>{if(S.pad)S.pad();return !!S.dlg||!$s('stLog').hidden||S.ended};
+ S.hold=()=>{if(S.pad)S.pad();return (!!S.dlg&&(!S.dlgFreeze||S.dlgFreeze()))||!$s('stLog').hidden||S.ended};
  S.tick=()=>{const L=lead();if(S.world)S.world();if(S.cineTick&&S.cineTick())return;if(S.act2Tick)S.act2Tick();
   if(tipT>0&&--tipT===0)$s('stTip').textContent='';
   S.objUI();
@@ -391,9 +391,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   Korrin:['m',.62,.95],Brynja:['f',.92,.98],Aldous:['m',1.12,1.02],Elowen:['f',1.22,.95],'The Hollow Keeper':['m',.3,.78],'The Lich-Father':['m',.25,.72]};
  const FEM=/female|zira|samantha|victoria|karen|moira|tessa|fiona|susan|hazel|libby|sonia|serena|kate|allison|ava|joanna|salli|kimberly|emma|amy|aria|jenny|michelle|natasha|clara|catherine|martha|nicky|veena|maisie|abbi|bella|hollie|olivia/i,
   MAL=/\bmale\b|david|daniel|alex|george|ryan|thomas|arthur|oliver|fred|mark|guy|james|brian|matthew|joey|justin|christopher|eric|roger|william|liam|aaron|rishi|gordon|lee|alfie|elliot|ethan|noah|oscar|ralph|reed|rocko|grandpa/i;
- S.voice=(who,text,cut=true)=>{try{if(muted||!text)return;const base=String(who).replace(/\s*\(.*\)\s*$/,'');const v=VO[base]||VO.Narrator,say=String(text).replace(/^\((.*)\)$/,'$1').replace(/\n+/g,'. ');
+ S.voice=(who,text,cut=true)=>{try{if(muted||!text)return;const base=String(who).replace(/\s*\(.*\)\s*$/,'');const v=VO[base]||VO.Narrator,say=String(text).replace(/^\((.*)\)$/,'$1').replace(/\n+/g,'. ');S.talkUntil=frame+Math.min(900,say.length*4+30);
+  {const f=S.vman&&S.vman[S.vkey(base,say)];if(f){S.playRec(f,cut);return}}
   if('speechSynthesis' in window&&voiceMode!=='__arcade'){const all=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));
-   if(all.length){const g=v[0]==='f'?FEM:MAL,bad=v[0]==='f'?/\bmale\b/i:/female/i,pool=all.filter(x=>g.test(x.name)&&!bad.test(x.name)).sort((a,b)=>/GB/i.test(b.lang)-/GB/i.test(a.lang));
+   if(all.length){const g=v[0]==='f'?FEM:MAL,bad=v[0]==='f'?/\bmale\b/i:/female/i,q=x=>(/premium|enhanced|natural|neural|online/i.test(x.name)?4:0)+(/google uk|daniel|serena|kate|arthur|martha|oliver|libby|sonia|ryan|thomas/i.test(x.name)?2:0)+(/GB|IE|AU/i.test(x.lang)?1:0)-(x.localService===false&&!/natural|online|google/i.test(x.name)?1:0),pool=all.filter(x=>g.test(x.name)&&!bad.test(x.name)).sort((a,b)=>q(b)-q(a));
     const P=pool.length?pool:all,k=Math.max(0,Object.keys(VO).indexOf(base)),pick=P[k%P.length];
     if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(say);u.voice=pick;u.lang=pick.lang;u.pitch=v[1];u.rate=v[2];u.volume=1;speechSynthesis.speak(u);return}}
   if(typeof ttsSentence==='function')ttsSentence(say,cut?3:1)}catch(e){}};
@@ -412,11 +413,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    else if(e('a')||e('y'))next();
    if(r.a)S.supA=1;if(r.y)S.supY=1;if(r.b)S.supB=1}
   else if(!$s('stLog').hidden){if(e('a')||e('b')||e('j'))S.toggleLog();else if(e('y')&&S.eat)S.eat();S.supA=r.a?1:0;if(r.y)S.supY=1;if(r.b)S.supB=1}
-  else if(state==='play'){if(e('j')){S.toggleLog();S.supA=r.a?1:0}else if(e('y')){const u=usable();if(u){S.supY=1;u.go()}}}
+  else if(state==='play'){const po=S.padOrders?S.padOrders(r,pv):false;if(po===true){S.supY=1}else if(e('j')){S.toggleLog();S.supA=r.a?1:0}else if(e('y')){const u=usable();if(u){S.supY=1;S.yUsed=1;u.go()}}else if(po==='tap'&&!S.yUsed){}if(!r.y)S.yUsed=0}
   if(!r.a)S.supA=0;if(!r.y)S.supY=0;if(!r.b)S.supB=0;
   for(let q=0;q<4;q++){const d=pads[q];if(!d)continue;if(S.supA)d.fire=false;if(S.supY){d.wsw=false;d.talk=false}if(S.supB)d.dg=false}};
  // the intro cards also move on with A
- {let cp=false;const cardPad=()=>{requestAnimationFrame(cardPad);if(S.on&&!S.ended)return;const a=pads.some(d=>d&&d.fire);if(a&&!cp&&!$s('stCard').hidden)cardGo();cp=a};requestAnimationFrame(cardPad)}
+ {let cp=false;const cardPad=()=>{requestAnimationFrame(cardPad);if(S.on&&!S.ended)return;const a=pads.some(d=>d&&d.fire),y=pads.some(d=>d&&(d.talk||d.wsw));if(a&&!cp&&!$s('stCard').hidden)cardGo();if(y&&!cp&&!$s('stCard').hidden&&$s('stCont'))$s('stCont').click();cp=a||y};requestAnimationFrame(cardPad)}
 
  // ---------- the village in 3D: proper houses over the wall blocks, the Dawnfire Tower, and a sky ----------
  S.outdoor=()=>S.outdoorW?S.outdoorW():S.map==='village';
@@ -656,7 +657,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.06}S.smoke=S.smoke.filter(p=>p.t<p.max)};
 
  // ---------- the per-frame world step ----------
- S.world=()=>{stepWind();if(S.edgeGo)S.edgeGo();try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+ S.world=()=>{stepWind();if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
   if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad()};
@@ -871,19 +872,24 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.rgn=[HV[0],HV[1]-1];
  const regionB=(rx,ry)=>{const x0=rx*RX,y0=ry*RY,C=ctxFor(x0,y0,x0+RX,y0+RY),B=new Array(MW*MH);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)B[x+y*MW]=biome(x0+(x+.5)*.5,y0+(y+.5)*.5,C);return B};
- S.genRegion=()=>{begin();STY={k:'village',theme:{...STHEME.village,amb:S.flags.relit?.14:.3}};theme=STY.theme;const [rx,ry]=S.rgn,B=regionB(rx,ry);S.rB=B;S.houses=[];
+ // the tiles, houses and landmarks of a region, worked out from the map alone (used for the region you are in and for its neighbours)
+ const regionTiles=(rx,ry,B)=>{const tl=new Uint8Array(MW*MH),ro=new Int16Array(MW*MH).fill(-1),gm=new Uint8Array(MW*MH),houses=[],marks=[];
   for(let t=0;t<MW*MH;t++){const b=B[t],x=t%MW,y=t/MW|0;let v=0;
    if(WET.has(b))v=7;else if(b==='bridge')v=9;else if(b==='mount')v=1;else if(b==='marsh'&&vn(x*.45+rx*21,y*.45+ry*17)>.6)v=7;
-   tiles[t]=v;roomOf[t]=v===0||v===9?0:-1;if(BLOCK.has(b)&&b!=='mount')gmap[t]=1}
+   tl[t]=v;ro[t]=v===0||v===9?0:-1;if(BLOCK.has(b)&&b!=='mount')gm[t]=1}
   // houses in hamlets and in the city: wall blocks with house models over them, kept off roads and water
   const rnd2=(k)=>h32(rx*977+k,ry*331+k,91);let k=0;
   for(let y=2;y<MH-4;y++)for(let x=2;x<MW-5;x++){const b=B[x+y*MW];if(b!=='hamlet'&&b!=='town')continue;const dens=b==='town'?.34:.16;if(rnd2(++k)>dens)continue;
-   const w=2+(rnd2(k+3)*2|0),h=2,ok=()=>{for(let yy=y-1;yy<=y+h;yy++)for(let xx=x-1;xx<=x+w;xx++){const t=xx+yy*MW;if(tiles[t]!==0||gmap[t]||B[t]==='road')return false}return true};
-   if(!ok())continue;for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){tiles[xx+yy*MW]=1;roomOf[xx+yy*MW]=-1}S.houses.push([x,y,x+w-1,y+h-1,rnd2(k+5)<.15?'forge':''])}
+   const w=2+(rnd2(k+3)*2|0),h=2,ok=()=>{for(let yy=y-1;yy<=y+h;yy++)for(let xx=x-1;xx<=x+w;xx++){const t=xx+yy*MW;if(tl[t]!==0||gm[t]||B[t]==='road')return false}return true};
+   if(!ok())continue;for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){tl[xx+yy*MW]=1;ro[xx+yy*MW]=-1}houses.push([x,y,x+w-1,y+h-1,rnd2(k+5)<.15?'forge':''])}
   // a ruined watchtower or old ruins where the map marks one
-  S.marks=[];for(const [list,kd] of [[K.towers,'tower'],[K.ruins,'ruin'],[K.beacons,'beacon']])for(const p of list){const tx=Math.round((p[0]-rx*RX)*2),ty=Math.round((p[1]-ry*RY)*2);if(tx>3&&ty>3&&tx<MW-4&&ty<MH-4){S.marks.push({k:kd,x:tx,y:ty,name:p[2]||''});if(kd!=='ruin')for(let yy=ty-1;yy<=ty;yy++)for(let xx=tx-1;xx<=tx;xx++){tiles[xx+yy*MW]=1;gmap[xx+yy*MW]=0}else for(let i=0;i<6;i++){const xx=tx-3+(rnd2(40+i)*7|0),yy=ty-2+(rnd2(50+i)*5|0);if(tiles[xx+yy*MW]===0)tiles[xx+yy*MW]=1}}}
+  for(const [list,kd] of [[K.towers,'tower'],[K.ruins,'ruin'],[K.beacons,'beacon']])for(const p of list){const tx=Math.round((p[0]-rx*RX)*2),ty=Math.round((p[1]-ry*RY)*2);if(tx>3&&ty>3&&tx<MW-4&&ty<MH-4){marks.push({k:kd,x:tx,y:ty,name:p[2]||''});if(kd!=='ruin')for(let yy=ty-1;yy<=ty;yy++)for(let xx=tx-1;xx<=tx;xx++){tl[xx+yy*MW]=1;gm[xx+yy*MW]=0}else for(let i=0;i<6;i++){const xx=tx-3+(rnd2(40+i)*7|0),yy=ty-2+(rnd2(50+i)*5|0);if(tl[xx+yy*MW]===0)tl[xx+yy*MW]=1}}}
   // the road out of Hearthvale's North Gate always joins up
-  if(rx===HV[0]&&ry===HV[1]-1)for(let y=MH-1;y>=MH-14;y--)for(let x=20;x<=22;x++){const t=x+y*MW;tiles[t]=tiles[t]===7?9:0;gmap[t]=0;B[t]=B[t]==='river'?'bridge':'road'}
+  if(rx===HV[0]&&ry===HV[1]-1)for(let y=MH-1;y>=MH-14;y--)for(let x=20;x<=22;x++){const t=x+y*MW;tl[t]=tl[t]===7?9:0;gm[t]=0;B[t]=B[t]==='river'?'bridge':'road'}
+  return{tl,ro,gm,houses,marks,B}};
+ S.regionTiles=regionTiles;
+ S.genRegion=()=>{begin();STY={k:'village',theme:{...STHEME.village,amb:S.flags.relit?.14:.3}};theme=STY.theme;const [rx,ry]=S.rgn,RT=regionTiles(rx,ry,(S.nbTake&&S.nbTake(rx,ry))||regionB(rx,ry)),B=RT.B;
+  tiles.set(RT.tl);roomOf.set(RT.ro);gmap.set(RT.gm);S.rB=B;S.houses=RT.houses;S.marks=RT.marks;const rnd2=(k)=>h32(rx*977+k,ry*331+k,91);
   // a little to find on the first visit
   const ik='r:'+rx+','+ry;if(!S.flags['items_'+ik]){S.flags['items_'+ik]=1;for(let i=0;i<3;i++){const r=rnd2(200+i);if(r>.45)continue;const t=idx(4+(rnd2(210+i)*40|0),4+(rnd2(220+i)*32|0));if(tiles[t]===0&&!gmap[t])items.set(t,r<.12?'treasure':r<.3?'food':'cider')}}
   else for(const [t,kk] of S.keepItems[ik]||[])items.set(t,kk);
@@ -891,13 +897,6 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- walking off the edge of a region ----------
  const villageOpen=(tx,ty)=>ty<=1&&tx>=20&&tx<=22&&S.flags.northOpen;
- S.edgeGo=()=>{if(S.dlg||!(S.map==='region'||S.map==='village'))return;const L=lead();if(!L||!L.alive)return;
-  let d=null;if(L.y<T*.9)d=[0,-1];else if(L.y>(MH-.9)*T)d=[0,1];else if(L.x<T*.9)d=[-1,0];else if(L.x>(MW-.9)*T)d=[1,0];if(!d)return;
-  const [rx,ry]=S.map==='village'?HV:S.rgn,nx=rx+d[0],ny=ry+d[1];let tx=clamp(L.x/T|0,1,MW-2),ty=clamp(L.y/T|0,1,MH-2);if(d[0])tx=d[0]>0?1:MW-2;if(d[1])ty=d[1]>0?1:MH-2;
-  if(nx===HV[0]&&ny===HV[1]){if(ty>=MH-2&&tx>=19&&tx<=23){S.go('village',21,2);S.place('Hearthvale')}return}
-  const b=biome(nx*RX+(tx+.5)*.5,ny*RY+(ty+.5)*.5);if(WET.has(b)||BLOCK.has(b)){S.tip('The way is blocked there. Find a road, a ford or a gap in the trees.',200);return}
-  {const f=$s('stFade');if(f){f.style.transition='none';f.style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0}))}}
-  S.go('region',tx,ty,[nx,ny]);S.place()};
  S.place=(nm)=>{let t=nm;if(!t){const [rx,ry]=S.rgn,mx=rx*RX+RX/2,my=ry*RY+RY/2;const pn=placeName(mx,my);const B=S.rB,c={};for(const b of B)c[b]=(c[b]||0)+1;let top='meadow',n=0;for(const k in c)if(!WET.has(k)&&k!=='mount'&&c[k]>n){n=c[k];top=k}t=(pn?pn+' · ':'')+(BNAME[top]||'')}banner={t:t.toUpperCase(),n:150}};
 
  // ---------- what is on the land: trees in blocks, rocks, reeds, fences round fields ----------
@@ -949,8 +948,15 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const PROTO={};const proto=(k,mk)=>PROTO[k]||(PROTO[k]=mk());
  const blockModel=(list,X,Z)=>()=>{const M=[];for(const it of list){for(const q of proto(it.k,it.mk))M.push(xfPart(q,it.x-X,it.y-Z,it.sc||1,it.sw))}return M};
  S.blocks=[];
- const buildBlocks=items=>{const C=new Map();for(const it of items){const k=((it.x/T)>>2)+','+((it.y/T)>>2);if(!C.has(k))C.set(k,[]);C.get(k).push(it)}
-  S.blocks=[];for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*4*T+32,Z=cy*4*T+32;S.blocks.push({k:'blk'+S.mapKey()+'_'+k.replace(',','x')+'b',X,Z,make:blockModel(list,X,Z),n:list.length,pts:list.filter(it=>/^(fr|tr)/.test(it.k)).map(it=>[it.x,it.y,22*(it.sc||1)])})}
+ const makeBlocks=(items,mk)=>{const C=new Map(),out=[];for(const it of items){const k=((it.x/T)>>2)+','+((it.y/T)>>2);if(!C.has(k))C.set(k,[]);C.get(k).push(it)}
+  for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*4*T+32,Z=cy*4*T+32;out.push({k:'blk'+mk+'_'+k.replace(',','x')+'b',cx,cy,X,Z,make:blockModel(list,X,Z),n:list.length,pts:list.filter(it=>/^(fr|tr)/.test(it.k)).map(it=>[it.x,it.y,22*(it.sc||1)])})}
+  return out};
+ // pieces: 12 x 8 tiles (3 x 2 blocks); far away a whole piece is one low-detail model
+ const makePieces=(blocks,mk)=>{const C=new Map();for(const b of blocks){const k=((b.cx/3)|0)+'x'+((b.cy/2)|0);if(!C.has(k))C.set(k,[]);C.get(k).push(b)}
+  const out=[];for(const [k,bl] of C){const [px,py]=k.split('x').map(Number),X0=px*12*T,Z0=py*8*T,X=X0+6*T,Z=Z0+4*T;
+   out.push({k:'pc'+mk+'_'+k+'p',X,Z,X0,Z0,X1:X0+12*T,Z1:Z0+8*T,blocks:bl,make:()=>{const M=[];for(const b of bl)for(const q of b.make())M.push(xfPart(q,b.X-X,b.Z-Z,1,false));return M}})}return out};
+ S.makeBlocks=makeBlocks;S.makePieces=makePieces;
+ const buildBlocks=items=>{S.blocks=makeBlocks(items,S.mapKey());S.pieces=makePieces(S.blocks,S.mapKey());
   {const L=lead();if(L)S.blocks.sort((a,b)=>Math.hypot(a.X-L.x,a.Z-L.y)-Math.hypot(b.X-L.x,b.Z-L.y))}for(const b of S.blocks)meshReady(b.k,b.make)};
  S.blockItems=()=>{const out=[],fk=(v)=>'ft'+v;
   for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(h32(x,y,12)>.62)continue;if(S.map==='village'&&((x>=18&&x<=24&&y<=6)||(x>=31&&y>=16&&y<=23)||!treeOK(x,y,-1)))continue;const v=(h32(x,y,16)*3|0);out.push({k:'fr'+v,mk:()=>forestChunk('',[[0,0,1,v]])(),x:x*T+8+(h32(x,y,13)-.5)*10,y:y*T+8+(h32(x,y,14)-.5)*10,sc:.9+h32(x,y,15)*.55})}
@@ -972,9 +978,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
-  if(j)j.onclick=()=>{togglePause();S.toggleLog()};
+  if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
   if(f)f.onclick=()=>{S.showFps=!S.showFps;store.set('crypt-story-fps',S.showFps?'1':'0');f.textContent='Frame rate: '+(S.showFps?'shown':'hidden')}};
  // the effective detail level: the player's setting, lowered further if the engine has had to drop its own 3D quality
@@ -984,7 +990,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(now-t0>=500){fd.style.display=S.on&&S.showFps&&state==='play'?'block':'none';if(S.showFps)fd.textContent=Math.round(n*1000/(now-t0))+' FPS · worst '+Math.round(worst)+' ms · '+(V3.on?'3D q'+(V3.q|0):'2D')+' · '+GFXN[S.gfx];n=0;t0=now;worst=0}};requestAnimationFrame(lp)}
  S.mapKey=()=>S.map==='region'?'r'+S.rgn[0]+'x'+S.rgn[1]:S.map;
  S.landModels=(add,inR)=>{if(!(S.map==='region'||S.map==='village'))return;
-  const ey=V3.eye;for(const c of S.blocks){if(!meshReady(c.k,c.make)||!inR(c.X,c.Z,70))continue;let hide=false;if(V3.proj&&c.pts)for(const q of c.pts)if(occluding(q[0],q[1],q[2])||(ey&&Math.hypot(q[0]-ey[0],q[1]-ey[2])<q[2]+26)){hide=true;break}if(!hide)add(c.k,c.make,c.X,c.Z,{f:[0,1]})}
+  S.drawLand(add,inR,S.pieces||[],0,0);if(S.skirts)S.skirts(add,inR);
   const w=S.wind;for(const r of S.reeds)if(inR(r.x,r.y,8))add('reedr',reedModel,r.x,r.y,{f:[-Math.cos(w.a),-Math.sin(w.a)],tilt:w.s*.12*(1+Math.sin(frame/20+r.x))});
   for(const m of S.marks||[]){const X=(m.x)*T,Z=(m.y)*T;if(!inR(X,Z,80))continue;if(m.k==='tower')add('ruintw',ruinTowerModel,X,Z,{f:[0,1]});else if(m.k==='beacon')add('bcnt',beaconModel,X,Z,{f:[0,1]})}};
  // the flat view of the land: roads, sand, mud, crops, rocks
@@ -1023,9 +1029,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   // Vael Khor, always there on the northern horizon with its burning eye
   put(900,150,(X,Z,k)=>{const s=k*PXU*.75,o=[['F',[X,Z,0],[X,Z,s*70],s*14,s*9,'#0c0a10'],['F',[X-s*20,Z,0],[X-s*20,Z,s*46],s*8,s*5,'#0c0a10'],['F',[X+s*20,Z,0],[X+s*20,Z,s*46],s*8,s*5,'#0c0a10'],['F',[X,Z,s*70],[X,Z,s*92],s*6,s*.5,'#0c0a10'],['E',X,Z-s*4,s*78,s*4,s*4,s*4,'#ff3a1a',1],['E',X,Z-s*3,s*78,s*9,s*2,s*9,'#801808',1]];return o});
   // rivers and roads near enough to see, laid on the ground
-  const strip=(p,w,c)=>{for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],D=Math.hypot((a[0]+b[0])/2-cxM,(a[1]+b[1])/2-cyM);if(D>NEAR_PX||D<9)continue;
+  const strip=(p,w,c)=>{for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],D=Math.hypot((a[0]+b[0])/2-cxM,(a[1]+b[1])/2-cyM),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(D>NEAR_PX||(Math.abs(mx-cxM)<RX*2.5&&Math.abs(my-cyM)<RY*2.5))continue;
     put((a[0]+b[0])/2,(a[1]+b[1])/2,()=>{const ax=(a[0]-cxM)*PXU,az=(a[1]-cyM)*PXU,bx=(b[0]-cxM)*PXU,bz=(b[1]-cyM)*PXU,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;
-     return[['S',[[ax+nx,az+nz,-1],[bx+nx,bz+nz,-1],[bx-nx,bz-nz,-1],[ax-nx,az-nz,-1]],.4,c]]})}};
+     return[['S',[[ax+nx,az+nz,.2],[bx+nx,bz+nz,.2],[bx-nx,bz-nz,.2],[ax-nx,az-nz,.2]],.4,c]]})}};
   for(const r of K.rivers)strip(r.p,r.w*PXU*.9,dawn?'#3a4a60':'#16243a');for(const r of K.roads.concat(K.red))strip(r,PXU*.5,dawn?'#5a4a36':'#2a2218');
   // the ground itself, coloured by what lies there, out to the edge of the view
   const bands=[[0,1600],[1600,3200],[3200,FAR*.98]];
@@ -1033,8 +1039,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const col=fade(GROUNDC[b]||'#141c10',haze,rm/FAR*.5);const pts=[[Math.cos(a0)*r0,Math.sin(a0)*r0,-2.5],[Math.cos(a1)*r0,Math.sin(a1)*r0,-2.5],[Math.cos(a1)*r1,Math.sin(a1)*r1,-2.5],[Math.cos(a0)*r1,Math.sin(a0)*r1,-2.5]];
    const si=((Math.floor((am+Math.PI)/TAU*16)%16)+16)%16;sec[si].push([['S',pts,1,dawn?fade(col,'#806a50',.35):col]])}}
   // trees just beyond the edge of the region, where the map has woods, so the land carries on past the edge
-  const CB=ctxFor(mx0-25,my0-25,mx0+RX+25,my0+RY+25);CB.segR=[];CB.segW=[];
-  for(let z=-760;z<RY*PXU+760;z+=58)for(let x=-760;x<RX*PXU+760;x+=58){if(x>-20&&x<RX*PXU+20&&z>-20&&z<RY*PXU+20)continue;const mx=mx0+x/PXU,my=my0+z/PXU,b=biome(mx,my,CB),q=h32(x|0,z|0,31);
+  const CB=ctxFor(mx0-RX-50,my0-RY-50,mx0+2*RX+50,my0+2*RY+50);CB.segR=[];CB.segW=[];
+  for(let z=-RY*PXU-1400;z<2*RY*PXU+1400;z+=66)for(let x=-RX*PXU-1400;x<2*RX*PXU+1400;x+=66){if(x>-RX*PXU-10&&x<2*RX*PXU+10&&z>-RY*PXU-10&&z<2*RY*PXU+10)continue;const mx=mx0+x/PXU,my=my0+z/PXU,b=biome(mx,my,CB),q=h32(x|0,z|0,31);
    if(!(b==='forest'||b==='wild'||(b==='woods'&&q<.35)||(b==='meadow'&&q<.05)))continue;const X=x-cx+(q-.5)*30,Z=z-cz+(h32(z|0,x|0,32)-.5)*30,s=1+q*.5,v=q<.5,D=Math.hypot(X,Z);
    const c=fade(v?'#142a18':'#1a3018',haze,D/FAR*.6),si=((Math.floor((Math.atan2(Z,X)+Math.PI)/TAU*16)%16)+16)%16;
    secN[si].push(v?[['F',[X,Z,0],[X,Z,60*s],14*s,.6,c,1]]:[['F',[X,Z,0],[X,Z,22*s],2.4,2,'#2a2016',1],['E',X,Z,40*s,15*s,15*s,14*s,c,1]])}
@@ -1044,12 +1050,305 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.vista=null;
  const vistaFor=(mx0,my0)=>{const dawn=!!S.flags.relit,key=(mx0|0)+'_'+(my0|0)+'_'+(dawn?1:0);if(S.vista&&S.vista.key===key)return S.vista;
   const V=buildVista(mx0,my0,dawn),list=[];for(const [kind,secs] of [['f',V.far],['n',V.near]])secs.forEach((parts,i)=>{for(let j=0;j*140<parts.length;j++){const pc=parts.slice(j*140,(j+1)*140);list.push({k:'vis'+key+kind+i+'p'+j+'v',make:vistaModel(pc),a:(i+.5)/16*TAU-Math.PI,n:pc.length,near:kind==='n'})}});
-  S.vista={key,sec:list};for(const s of list)meshReadyLo(s.k,s.make);return S.vista};
+  S.vista={key,sec:list,mx0,my0};for(const s of list)meshReadyLo(s.k,s.make);return S.vista};
  S.vistaModels=(add)=>{if(!V3.proj||!S.outdoor())return;let mx0,my0;
   if(S.map==='region'){mx0=S.rgn[0]*RX;my0=S.rgn[1]*RY}else{mx0=HV[0]*RX;my0=HV[1]*RY}
-  const v=vistaFor(mx0,my0),cx=MW*T/2,cz=MH*T/2,fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);
-  for(const s of v.sec){if(!s.n)continue;const ok=meshReadyLo(s.k,s.make);if(!ok||(s.near&&(S.detail()<2||S.deep)))continue;const d=Math.cos(s.a)*fx+Math.sin(s.a)*fz;if(d<-.45)continue;add(s.k,s.make,cx+VOFF,cz,{f:[0,1]})}};
+  const want=(mx0|0)+'_'+(my0|0)+'_'+(S.flags.relit?1:0),cx=MW*T/2,cz=MH*T/2,fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);
+  const draw=(v,ox,oz,cnt)=>{let miss=0;for(const s of v.sec){if(!s.n)continue;const ok=meshReadyLo(s.k,s.make);if(!ok){miss++;continue}if(!cnt&&(s.near&&(S.detail()<2||S.deep)))continue;if(cnt)continue;const d=Math.cos(s.a)*fx+Math.sin(s.a)*fz;if(d<-.45)continue;add(s.k,s.make,cx+VOFF+ox,cz+oz,{f:[0,1]})}return miss};
+  if(S.vista&&S.vista.key!==want){if(frame-(S.crossF||-99)<4){const o=S.vista;draw(o,(o.mx0-mx0)*PXU,(o.my0-my0)*PXU);return}S.vOld=S.vista;vistaFor(mx0,my0)}else if(!S.vista)vistaFor(mx0,my0);
+  const v=S.vista;if(S.vOld){if(draw(v,0,0,true)>0){const o=S.vOld;draw(o,(o.mx0-mx0)*PXU,(o.my0-my0)*PXU);return}S.vOld=null}
+  draw(v,0,0)};
 
+ // ================= one land without edges =================
+ // The regions around the one you are in are worked out a few rows at a time in spare moments and drawn around it:
+ // their ground, their woods (the very same models used once you get there), houses and landmarks. Step over the
+ // edge and the next region simply becomes the one you are in; everyone keeps their place. No fade, no jump.
+ const NB=new Map(),NBQ=[],VL=new Map(),VQ=[],rk=(rx,ry)=>rx+','+ry,isHV=(rx,ry)=>rx===HV[0]&&ry===HV[1];
+ const nbJob=(rx,ry)=>{const k=rk(rx,ry);if(NB.has(k))return NB.get(k);const j={rx,ry,y:0,B:new Array(MW*MH),C:null,done:false};NB.set(k,j);NBQ.push(j);return j};
+ const nbStep=budget=>{const t0=performance.now();while(NBQ.length&&performance.now()-t0<budget){const j=NBQ[0];if(NB.get(rk(j.rx,j.ry))!==j){NBQ.shift();continue}const x0=j.rx*RX,y0=j.ry*RY;if(!j.C)j.C=ctxFor(x0,y0,x0+RX,y0+RY);
+   for(let x=0;x<MW;x++)j.B[x+j.y*MW]=biome(x0+(x+.5)*.5,y0+(j.y+.5)*.5,j.C);if(++j.y>=MH){j.done=true;j.C=null;NBQ.shift()}}};
+ S.nbTake=(rx,ry)=>{const j=NB.get(rk(rx,ry));return j&&j.done?j.B.slice():null};
+ // a neighbour as it will be: tiles, houses, landmarks, and its woods as blocks and pieces (built in a sandbox so nothing in play is touched)
+ const virt=(rx,ry)=>{const k=rk(rx,ry);const v=VL.get(k);if(v)return v.ready?v:null;VL.set(k,{rx,ry,ready:false});VQ.push(k);nbJob(rx,ry);return null};
+ S.virt=virt;
+ const SBK=['trees','cols','fences','flags2','chim','smoke','ftiles','rocks','reeds','bushes','deep','_chk','rB','houses','rgn','map','marks'];
+ const virtBuild=v=>{const j=NB.get(rk(v.rx,v.ry));if(!j||!j.done)return false;const RT=regionTiles(v.rx,v.ry,j.B.slice()),mk='r'+v.rx+'x'+v.ry;
+  const sv={tiles,gmap,roomOf},so={};for(const k of SBK)so[k]=S[k];
+  try{tiles=RT.tl;gmap=RT.gm;roomOf=RT.ro;S.rB=RT.B;S.houses=RT.houses;S.rgn=[v.rx,v.ry];S.map='region';S.marks=RT.marks;landWorld();const bl=makeBlocks(S.blockItems(),mk);v.pieces=makePieces(bl,mk)}
+  finally{tiles=sv.tiles;gmap=sv.gmap;roomOf=sv.roomOf;for(const k of SBK)S[k]=so[k]}
+  Object.assign(v,{tl:RT.tl,gm:RT.gm,ro:RT.ro,B:RT.B,houses:RT.houses,marks:RT.marks,mk,gk:'gr'+mk+'g',ready:true});return true};
+ const buildNow=(k,mk)=>{try{if(V3.gl&&!MESH[k]){g3mbuild(k,mk,false);g3mbuild(k,mk,true)}}catch(e){}};
+ // the ground of a neighbour: runs of flat colour along each row, coloured like the floor of the regions you have walked
+ const PALD={meadow:[52,70,38],woods:[44,62,34],forest:[30,44,26],wild:[30,44,26],hill:[58,68,40],foot:[78,76,64],road:[96,80,56],bridge:[96,80,56],beach:[140,124,90],marsh:[44,54,36],fieldA:[94,94,44],fieldB:[78,94,46],hamlet:[64,68,48],town:[74,70,60],water:[26,52,86],mount:[100,96,92],ff:[26,38,22]};
+ S.pal={};S.gDim=.74;const palC=k=>tohex((S.pal[k]||PALD[k]||PALD.meadow).map(v=>v*S.gDim));
+ const gkey=(V,t)=>{const v=V.tl[t];if(v===7)return'water';if(v===1)return V.B[t]==='mount'?'mount':'meadow';if(V.gm[t])return'ff';const b=V.B[t];return b==='river'||b==='sea'?'water':b};
+ const groundModel=V=>()=>{const {M,B}=mkModel(),X=MW*T/2,Z=MH*T/2,col=V.col;
+  for(let y=0;y<MH;y++){let x=0;while(x<MW){const t=x+y*MW,key=col?col[t]:gkey(V,t);let x2=x+1;while(x2<MW&&(col?col[x2+y*MW]:gkey(V,x2+y*MW))===key)x2++;
+    const x0=x*T-X,x1=x2*T-X,z0=y*T-Z,z1=(y+1)*T-Z,wall=col?V.tl[t]===1:key==='mount',c=col?tohex([key>>16&255,key>>8&255,key&255].map(v=>v*S.gDim)):palC(key);
+    if(wall)B((x0+x1)/2,(z0+z1)/2,12,(x1-x0)/2,T/2,12,c);else M.push(partS([[x0,z0,-.25],[x1,z0,-.25],[x1,z1,-.25],[x0,z1,-.25]],.3,c,0));x=x2}}return M};
+ // the colours actually painted on the floor of the region you are in, kept as the colours for that kind of land
+ const mapPix=()=>{try{const k=mc.width/(MW*T),W=mc.width,d=mg.getImageData(0,0,W,mc.height).data;return(x,y)=>{const i=(((y*k)|0)*W+((x*k)|0))*4;return[d[i],d[i+1],d[i+2]]}}catch(e){return null}};
+ const tileCol=(px,x,y)=>{let r=0,g=0,b=0;for(const [a,c] of [[4,4],[12,4],[4,12],[12,12],[8,8]]){const q=px(x*T+a,y*T+c);r+=q[0];g+=q[1];b+=q[2]}return[r/5,g/5,b/5]};
+ S.afterMap=()=>{if(S.map==='region'){const px=mapPix();if(!px)return;const acc={};const V={tl:tiles,gm:gmap,B:S.rB};
+   for(let t=0;t<MW*MH;t+=3){const x=t%MW,y=t/MW|0,k=gkey(V,t);if(k==='mount'&&tiles[t]!==1)continue;const c=tileCol(px,x,y),a=acc[k]||(acc[k]=[0,0,0,0]);a[0]+=c[0];a[1]+=c[1];a[2]+=c[2];a[3]++}
+   for(const k in acc){const a=acc[k];if(a[3]>=6)S.pal[k]=[a[0]/a[3],a[1]/a[3],a[2]/a[3]]}}
+  else if(S.map==='village'&&!S.vSnap){const px=mapPix();if(!px)return;const col=new Int32Array(MW*MH);
+   for(let t=0;t<MW*MH;t++){const c=tileCol(px,t%MW,t/MW|0).map(v=>Math.round(v/5)*5);col[t]=(Math.min(255,c[0])<<16)|(Math.min(255,c[1])<<8)|Math.min(255,c[2])}
+   const V={village:true,tl:tiles.slice(),gm:gmap.slice(),col,houses:HOUSES,marks:[],pieces:S.pieces||[],mk:'village',gk:'grvillageg',ready:true};V.ro=roomOf.slice();S.vSnap=V}};
+ // the pieces of land: whole pieces far off, single blocks (which fade when they hide the party) close by
+ const hasM=k=>MESH[k]&&MESH[k+'~lo'];
+ S.drawLand=(add,inR,pieces,ox,oz)=>{const L=lead(),lx=L?L.x:0,lz=L?L.y:0,ey=V3.eye,cur=!ox&&!oz;
+  for(const P of pieces){const cx=P.X+ox,cz=P.Z+oz;if(!inR(cx,cz,125))continue;
+   const rd=Math.hypot(Math.max(P.X0+ox-lx,0,lx-(P.X1+ox)),Math.max(P.Z0+oz-lz,0,lz-(P.Z1+oz))),eD=ey?Math.hypot(cx-ey[0],cz-ey[2]):999;
+   if(rd>250&&eD>140){if(meshReadyLo(P.k,P.make)){add(P.k,P.make,cx,cz,{f:[0,1]});continue}if(!cur)continue;for(const c of P.blocks)if(hasM(c.k)&&inR(c.X,c.Z,70))add(c.k,c.make,c.X,c.Z,{f:[0,1]});continue}
+   let n=0;for(const c of P.blocks)if(meshReady(c.k,c.make))n++;
+   if(n<P.blocks.length&&eD>140&&meshReadyLo(P.k,P.make)){add(P.k,P.make,cx,cz,{f:[0,1]});continue}
+   for(const c of P.blocks){if(!hasM(c.k)||!inR(c.X+ox,c.Z+oz,70))continue;let hide=false;
+    if(V3.proj&&c.pts)for(const q of c.pts){const qx=q[0]+ox,qz=q[1]+oz;if(occluding(qx,qz,q[2])||(ey&&Math.hypot(qx-ey[0],qz-ey[2])<q[2]+26)){hide=true;break}}
+    if(!hide)add(c.k,c.make,c.X+ox,c.Z+oz,{f:[0,1]})}}};
+ // the eight regions round about
+ S.skirts=(add,inR)=>{if(!V3.proj||!S.outdoor())return;const cur=S.map==='village'?HV:S.rgn,L=lead();if(!L)return;const det=S.detail();
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cur[0]+dx,ny=cur[1]+dy,V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(!V)continue;
+   const ox=dx*MW*T,oz=dy*MH*T;
+   const far=Math.hypot(Math.max(ox-L.x,0,L.x-(ox+MW*T)),Math.max(oz-L.y,0,L.y-(oz+MH*T)));if(det<1&&far>220)continue;if(det<2&&far>900)continue;
+   S.drawLand(add,inR,V.pieces,ox,oz);if(far>800)continue;
+   V.houses.forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2+ox,Z=(y0+y1+1)*T/2+oz;if(!inR(X,Z,Math.max(w,d)/2+50)||Math.hypot(X-L.x,Z-L.y)>900)return;
+    const rot=d>w,rc=roofOf(h,i),fl=k==='inn'?2:k?1:(i%2?2:1),key='hs:'+V.mk+i+'h',mk=()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl);if(meshReady(key,mk))add(key,mk,X,Z,{f:rot?[1,0]:[0,1]})});
+   for(const m of V.marks){const X=m.x*T+ox,Z=m.y*T+oz;if(!inR(X,Z,80))continue;if(m.k==='tower')add('ruintw',ruinTowerModel,X,Z,{f:[0,1]});else if(m.k==='beacon')add('bcnt',beaconModel,X,Z,{f:[0,1]})}
+   if(V.village){const X=14*T+ox,Z=10*T+oz,lv=S.flags.relit?1:0,fr=(frame>>3)&1,key='tw:'+lv+fr+'t',mk=()=>towerModel(lv,fr);if(inR(X,Z,90)&&meshReady(key,mk))add(key,mk,X,Z,{f:[0,1]})}}};
+ // past the edge of the map: the edge row carries on into the neighbour where you could walk there, so you can step over
+ S.edgeT=(x,y)=>{if(!S.on||!(S.map==='region'||S.map==='village')||S.cine)return -1;const ox=x<0?-1:x>=MW?1:0,oy=y<0?-1:y>=MH?1:0;if(ox&&oy)return -1;
+  const cx=clamp(x,0,MW-1),cy=clamp(y,0,MH-1),cur=S.map==='village'?HV:S.rgn,nx=cur[0]+ox,ny=cur[1]+oy;
+  if(S.map==='village'){if(!(oy===-1&&cx>=20&&cx<=22&&S.flags.northOpen))return -1}
+  else if(isHV(nx,ny)){if(!(oy===1&&cx>=20&&cx<=22&&S.flags.northOpen))return -1}
+  else{const V=virt(nx,ny);if(!V)return -1;const t=(ox?(ox<0?MW-1:0):cx)+(oy?(oy<0?MH-1:0):cy)*MW;if(!(V.tl[t]===0||V.tl[t]===9)||V.gm[t])return -1}
+  return cx+cy*MW};
+ // walking over: the next region becomes the one you are in, at the same spot in the world
+ {const pl=document.createElement('div');pl.id='stPlace';pl.style.cssText='position:absolute;left:50%;top:13%;transform:translateX(-50%);z-index:44;font:11px "Press Start 2P",monospace;color:#f4e2b0;text-shadow:0 2px 0 #000,0 0 8px #000;letter-spacing:2px;pointer-events:none;opacity:0;transition:opacity .8s;white-space:nowrap';(document.getElementById('screen')||document.body).append(pl)}
+ let placeT=0;S.placeNote=t=>{const e=$s('stPlace');if(!e)return;e.textContent=t;e.style.opacity=1;clearTimeout(placeT);placeT=setTimeout(()=>{e.style.opacity=0},2600)};
+ S.crossTo=d=>{const cur=S.map==='village'?HV:S.rgn,nx=cur[0]+d[0],ny=cur[1]+d[1],dx=-d[0]*MW*T,dz=-d[1]*MH*T,L=lead();
+  const keepM=mons.filter(m=>!m.dead&&m.t!=='boss'&&!m.npc&&Math.hypot(m.x-L.x,m.y-L.y)<220);
+  const moves=players.filter(p=>p.joined).sort((a,b)=>(b===L)-(a===L)).map(p=>({p,x:p.x+dx,y:p.y+dz}));
+  if(items)S.keepItems[S.map==='region'?'r:'+cur[0]+','+cur[1]:S.map]=[...items];
+  const before=S.map;if(isHV(nx,ny))S.map='village';else{S.map='region';S.rgn=[nx,ny]}
+  genLevel(level);
+  const okp=(x,y)=>x>-10&&y>-10&&x<MW*T+10&&y<MH*T+10&&!boxHit(x,y,5);
+  for(const o of moves){const p=o.p;if(okp(o.x,o.y)){p.x=o.x;p.y=o.y}else{const s=freeSpot(clamp(Math.floor(L.x/T)-d[0]*2,1,MW-2),clamp(Math.floor(L.y/T)-d[1]*2,1,MH-2));p.x=s[0];p.y=s[1]}
+   p.lx=p.x;p.ly=p.y;p.rest=null;p.off=0;p.stX=p.x;p.stY=p.y}
+  L.postA=undefined;
+  for(const m of keepM){m.x+=dx;m.y+=dz;if(okp(m.x,m.y))mons.push(m)}
+  if(V3.fx!=null){V3.fx+=dx;V3.fz+=dz}if(V3.px!=null){V3.px+=dx;V3.py+=dz}S.crossF=frame;S.vShift=[dx,dz];
+  if(S.order&&S.order.k==='hold')S.setOrder('follow',true);
+  updateCam();hud();
+  if(S.map==='village')S.placeNote('HEARTHVALE');else{const mx=nx*RX+RX/2,my=ny*RY+RY/2,pn=placeName(mx,my),c={};for(const b of S.rB)c[b]=(c[b]||0)+1;let top='meadow',n=0;for(const k in c)if(!WET.has(k)&&k!=='mount'&&c[k]>n){n=c[k];top=k}
+   const t=((pn?pn+' · ':'')+(BNAME[top]||'')).toUpperCase();if(t!==S.lastPlace||before==='village')S.placeNote(t);S.lastPlace=t}};
+ let edgeTipF=-999;
+ // the eight round about first, then the ring beyond them so crossing over never shows an empty horizon
+ const RING=[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];for(let r=2,dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dy))===2)RING.push([dx,dy]);
+ S.edgeGo=()=>{if(!(S.map==='region'||S.map==='village'))return;
+  // get the land round about ready, nearest first
+  nbStep(3);if(VQ.length){const v=VL.get(VQ[0]);if(!v)VQ.shift();else if(v.ready||virtBuild(v))VQ.shift();else if(!NB.has(VQ[0]))nbJob(v.rx,v.ry)}
+  const cur=S.map==='village'?HV:S.rgn;for(const [dx,dy] of RING)if(!isHV(cur[0]+dx,cur[1]+dy))virt(cur[0]+dx,cur[1]+dy);
+  // forget land more than three regions away
+  if(frame%240===0)for(const [k,v] of VL){if(Math.max(Math.abs(v.rx-cur[0]),Math.abs(v.ry-cur[1]))>3){VL.delete(k);NB.delete(k);const i=VQ.indexOf(k);if(i>=0)VQ.splice(i,1)}}
+  if(S.dlg||S.cine)return;const L=lead();if(!L||!L.alive)return;
+  let d=null;if(L.y<0)d=[0,-1];else if(L.y>=MH*T)d=[0,1];else if(L.x<0)d=[-1,0];else if(L.x>=MW*T)d=[1,0];
+  if(d){S.crossTo(d);return}
+  if(L.mv&&frame-edgeTipF>300){const tx=L.x/T|0,ty=L.y/T|0;let out=null;if(L.y<T*.6)out=[tx,-1];else if(L.y>(MH-.6)*T)out=[tx,MH];else if(L.x<T*.6)out=[-1,ty];else if(L.x>(MW-.6)*T)out=[MW,ty];
+   if(out&&S.edgeT(out[0],out[1])<0&&S.map==='region'){edgeTipF=frame;S.tip('The way is blocked there. Find a road, a ford or a gap in the trees.',200)}}};
+ // ================= the ground beyond the edge, exactly as the engine draws it =================
+ // Each neighbouring region's floor, water, bridges and walls are built by the engine's own builder (in a sandbox)
+ // and drawn with the engine's own world shader, moved into place. Same texture, same tiling, same light: no seam.
+ // Regions two away get a light version (floor, water and wall tops only, with a smaller map texture).
+ const G3N=new Map();
+ const W3=MW*T,H3=MH*T;
+ const splitV=v=>{const mat=[],tx=[];for(let i=0;i<v.length;i+=30){let sh=v[i+7];let base=sh>99.5?sh-100-Math.floor((sh-100)/40)*40:sh;
+   if(sh>99.5&&base>11.5)continue;if(base<0)continue;if(base>5.5&&base<11.5){for(let k=0;k<3;k++)v[i+k*10+7]-=6}
+   (sh>99.5?mat:tx).push(...v.slice(i,i+30))}return[new Float32Array(mat),new Float32Array(tx)]};
+ const mkTex=(gl,cv)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.bindTexture(gl.TEXTURE_2D,V3.tMap);return t};
+ const g3store=(key,v,cv,lo)=>{const gl=V3.gl;if(!gl)return;const old=G3N.get(key);if(old)g3free(old);const [a,b]=splitV(v),N={lo,ver:tilesVer};
+  N.bM=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,N.bM);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);N.nM=a.length/10;
+  N.bT=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,N.bT);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);N.nT=b.length/10;N.tex=mkTex(gl,cv);
+  gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);G3N.set(key,N);return N};
+ const g3free=N=>{const gl=V3.gl;try{gl.deleteBuffer(N.bM);gl.deleteBuffer(N.bT);gl.deleteTexture(N.tex)}catch(e){}};
+ const copyMC=sc=>{const c=document.createElement('canvas');c.width=Math.round(mc.width*sc);c.height=Math.round(mc.height*sc);c.getContext('2d').drawImage(mc,0,0,c.width,c.height);return c};
+ // the light version: one quad per run of floor, water or wall top along each row
+ const loGeom=V=>{const v=[],push=(P,uv,sh)=>{for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],uv[i][0],uv[i][1],p[0],p[2],sh,p[0],p[2])}};
+  const kind=t=>{const k=V.tl[t];return k===7||k===9?2:k===1?1:0};
+  for(let y=0;y<MH;y++){let x=0;while(x<MW){const kd=kind(x+y*MW);let x2=x+1;while(x2<MW&&kind(x2+y*MW)===kd)x2++;const X0=x*T,X1=x2*T,Z0=y*T,Z1=(y+1)*T;
+    if(kd===0){const P=[[X0,0,Z0],[X1,0,Z0],[X1,0,Z1],[X0,0,Z1]];push(P,P.map(p=>[p[0],p[2]]),143)}
+    else{const h=kd===1?G3.WALL:0,P=[[X0,h,Z0],[X1,h,Z0],[X1,h,Z1],[X0,h,Z1]];push(P,[[X0/W3,Z0/H3],[X1/W3,Z0/H3],[X1/W3,Z1/H3],[X0/W3,Z1/H3]],kd===1?1:3)}x=x2}}return v};
+ // build one neighbour in the sandbox: its map art, and (near ones) the engine's full 3D build
+ const SB2=SBK.concat(['trees','fences','bushes','rocks','reeds','ftiles','npcsVis']);
+ const g3sandbox=(V,lo)=>{const sv={tiles,gmap,roomOf,items,sconces},so={};for(const k of SB2)so[k]=S[k];const v3={...V3},bk=copyMC(1);let cap=null,cv=null;
+  try{tiles=V.tl;gmap=V.gm;roomOf=V.ro||new Int16Array(MW*MH);items=new Map();sconces=[];
+   if(V.village){S.map='village'}else{S.map='region';S.rgn=[V.rx,V.ry];S.rB=V.B;S.houses=V.houses;S.marks=V.marks}
+   S.trees=[];S.fences=[];S.bushes=[];S.rocks=[];S.reeds=[];S.ftiles=[];
+   renderMap();cv=copyMC(lo?.25:1);
+   if(lo)cap=loGeom(V);else{V3.capture=v=>{cap=v};g3build()}}
+  catch(e){cap=null;console.warn('ground build',e)}
+  finally{delete V3.capture;tiles=sv.tiles;gmap=sv.gmap;roomOf=sv.roomOf;items=sv.items;sconces=sv.sconces;for(const k of SB2)S[k]=so[k];
+   for(const k of Object.keys(V3))if(!(k in v3))delete V3[k];Object.assign(V3,v3);mg.save();mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,mc.width,mc.height);mg.drawImage(bk,0,0);mg.restore()}
+  return cap&&cv?[cap,cv]:null};
+ const nKey=(rx,ry)=>isHV(rx,ry)?'g3village':'g3r'+rx+'x'+ry;
+ // the region you are standing in is kept too, straight from the engine's last build, so it is ready the moment you leave it
+ const keepCur=()=>{if(!V3.lastV||V3.tv!==tiles)return;const key=S.map==='village'?'g3village':S.map==='region'?'g3r'+S.rgn[0]+'x'+S.rgn[1]:null;if(!key)return;
+  const N=G3N.get(key);if(N&&!N.lo&&N.ver===tilesVer)return;g3store(key,V3.lastV.slice(),copyMC(1),false)};
+ let g3busy=0;
+ S.ground3=(gl,W,attrs)=>{if(!S.on||!S.outdoor()||!(S.map==='region'||S.map==='village'))return;try{keepCur();
+  const cur=S.map==='village'?HV:S.rgn,U=W.U,M=gl.getUniform(W.p,U.uM),uR=gl.getUniform(W.p,U.uR),uRL=gl.getUniform(W.p,U.uRL),uSR=gl.getUniform(W.p,U.uSR);
+  const uHl=[];for(let i=0;i<6;i++){const l=gl.getUniformLocation(W.p,'uH['+i+']');uHl.push([l,gl.getUniform(W.p,l)])}
+  for(const [l] of uHl)gl.uniform4f(l,0,0,0,0);
+  const e=V3.eye||[0,0,0],fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);let built=false;
+  for(const [dx,dy] of RING){const r2=Math.max(Math.abs(dx),Math.abs(dy))===2,nx=cur[0]+dx,ny=cur[1]+dy,key=nKey(nx,ny);let N=G3N.get(key);
+   // build what is missing (one a frame): near ones in full, far ones light; a far one that comes near is rebuilt in full
+   if(!built&&(!N||(!r2&&N.lo))){const V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(V&&(isHV(nx,ny)||V.ro||(V.ro=new Int16Array(MW*MH)))){const r=g3sandbox(V,r2);if(r){N=g3store(key,r[0],r[1],r2)}built=true}}
+   if(!N)continue;const ox=dx*W3,oz=dy*H3,cx=ox+W3/2,cz=oz+H3/2;
+   // skip regions wholly behind the camera
+   const ddx=cx-e[0],ddz=cz-e[2],dd=Math.hypot(ddx,ddz);if(dd>560&&(ddx*fx+ddz*fz)/dd<-.35)continue;
+   const M2=new Float32Array(M);for(let i=0;i<4;i++)M2[12+i]=M[i]*ox+M[8+i]*oz+M[12+i];
+   gl.uniformMatrix4fv(U.uM,false,M2);gl.uniform4f(U.uR,uR[0]-ox,uR[1]-oz,uR[2],uR[3]);gl.uniform4f(U.uRL,uRL[0]-ox,uRL[1]-oz,uRL[2],uRL[3]);gl.uniform4f(U.uSR,uSR[0]-ox,uSR[1]-oz,uSR[2],uSR[3]);
+   if(N.nM){gl.bindBuffer(gl.ARRAY_BUFFER,N.bM);attrs();gl.drawArrays(gl.TRIANGLES,0,N.nM)}
+   if(N.nT){gl.bindTexture(gl.TEXTURE_2D,N.tex);gl.bindBuffer(gl.ARRAY_BUFFER,N.bT);attrs();gl.drawArrays(gl.TRIANGLES,0,N.nT)}}
+  gl.uniformMatrix4fv(U.uM,false,M);gl.uniform4fv(U.uR,uR);gl.uniform4fv(U.uRL,uRL);gl.uniform4fv(U.uSR,uSR);for(const [l,v] of uHl)gl.uniform4fv(l,v);
+  gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);
+  // forget ground more than three regions away
+  if(frame%240===0)for(const [k,N] of G3N){const m=/^g3r(-?\d+)x(-?\d+)$/.exec(k);if(m&&Math.max(Math.abs(+m[1]-cur[0]),Math.abs(+m[2]-cur[1]))>3){g3free(N);G3N.delete(k)}}}
+  catch(err){console.warn('ground3',err)}};
+ // ================= saving the story =================
+ // A snapshot is taken whenever things are settled (no conversation or cutscene running); it is written to this
+ // browser's storage every five minutes of play, when you quit, pause and save, or leave the page.
+ const SAVEK='crypt-story-save';S.playF=0;S.snap=null;
+ const npcKeys=['x','y','fx','fy','hidden','map','ev'];
+ S.snapshot=()=>{if(!S.on||S.ended||state!=='play')return null;const keep={...S.keepItems};const ck=S.map==='inside'?'inside:'+S.inGrp:S.map==='region'?'r:'+S.rgn[0]+','+S.rgn[1]:S.map;if(items)keep[ck]=[...items];
+  return{v:1,t:Date.now(),flags:S.flags,Q:S.Q,state:S.state,vote:S.vote,gold:S.gold,larder:S.larder,cp:S.cp,map:S.map,rgn:S.rgn,inGrp:S.inGrp,keep,order:S.order&&S.order.k,
+   heroes:players.map(p=>({ai:!!p.ai,joined:!!p.joined,alive:!!p.alive,down:!!p.down,hp:Math.round(p.hp||0),x:p.x,y:p.y,potions:p.potions|0,keys:p.keys|0,score:p.score|0})),
+   npcs:S.npcs.map(n=>Object.fromEntries(npcKeys.map(k=>[k,n[k]]))),where:S.where?S.where():null,obj:objective()}};
+ S.saveNow=(why)=>{try{const s=(!S.dlg&&!S.cine&&S.snapshot())||S.snap;if(!s)return false;store.set(SAVEK,JSON.stringify(s));S.snap=s;if(why)S.savedNote(why);return true}catch(e){console.warn('save',e);return false}};
+ S.hasSave=()=>{try{const s=JSON.parse(store.get(SAVEK,'null'));return s&&s.v===1?s:null}catch(e){return null}};
+ {const n=document.createElement('div');n.id='stSaved';n.style.cssText='position:absolute;right:12px;bottom:12px;z-index:46;font:9px "Press Start 2P",monospace;color:#9ef0a0;text-shadow:0 2px 0 #000;opacity:0;transition:opacity .6s;pointer-events:none';(document.getElementById('screen')||document.body).append(n)}
+ let svT=0;S.savedNote=t=>{const e=$s('stSaved');if(!e)return;e.textContent=t;e.style.opacity=1;clearTimeout(svT);svT=setTimeout(()=>{e.style.opacity=0},2200)};
+ // called every frame of play: keep a settled snapshot, and write it every five minutes of play
+ S.saveTick=()=>{if(!S.on||S.ended||state!=='play'||paused)return;S.playF++;if(!S.dlg&&!S.cine&&S.playF%600===0)S.snap=S.snapshot();
+  if(S.playF>=18000&&!S.dlg&&!S.cine){S.playF=0;S.saveNow('Game saved')}};
+ addEventListener('pagehide',()=>{if(S.on&&!S.ended)S.saveNow()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.on&&!S.ended)S.saveNow()});
+ document.addEventListener('click',e=>{if(S.on&&!S.ended&&e.target&&e.target.closest&&e.target.closest('#quit,#qy,#bQuit'))S.saveNow('Game saved')},true);
+ // carrying on from a save
+ S.load=(s)=>{S.start();
+  S.flags=s.flags||{};for(const k in s.Q||{})S.Q[k]=s.Q[k];S.state=s.state;S.vote=s.vote;S.gold=s.gold|0;S.larder=s.larder|0;S.cp=s.cp||S.cp;S.inGrp=s.inGrp||S.inGrp;
+  (s.npcs||[]).forEach((o,i)=>{const n=S.npcs[i];if(n)for(const k of npcKeys)if(o[k]!==undefined)n[k]=o[k]});
+  (s.heroes||[]).forEach((h,i)=>{const p=players[i];if(!p)return;p.ai=h.ai;p.src=i;p.potions=h.potions;p.keys=h.keys;p.score=h.score});
+  // re-enter the place you were in, with its items as you left them
+  S.keepItems=s.keep||{};items=new Map(S.keepItems.village||[]);
+  const L=(s.heroes||[]).find(h=>!h.ai)||s.heroes[0]||{x:13*T,y:27*T};S.map='village';
+  S.go(s.map||'village',Math.floor(L.x/T),Math.floor(L.y/T),s.map==='region'?s.rgn:s.map==='inside'?s.inGrp:undefined);
+  (s.heroes||[]).forEach((h,i)=>{const p=players[i];if(!p)return;if(h.x>-12&&h.y>-12&&h.x<MW*T+12&&h.y<MH*T+12&&!boxHit(h.x,h.y,5)){p.x=h.x;p.y=h.y}p.hp=Math.max(200,h.hp||800);p.alive=true;p.down=false});
+  if(s.order&&S.setOrder)S.setOrder(s.order,true);updateCam();hud();if(S.objUI)S.objUI();
+  S.tip('Welcome back. '+(s.obj?'Objective: '+s.obj:''),400);S.snap=s};
+ // the first card offers to carry on
+ {const go=$s('stGo'),c=document.createElement('button');c.type='button';c.id='stCont';c.className='big alt';c.style.marginLeft='12px';
+  const s=S.hasSave();if(s){const d=new Date(s.t);c.textContent='Continue story';c.title='Saved '+d.toLocaleString();go.after(c);
+   const info=document.createElement('div');info.id='stContInfo';info.style.cssText='margin-top:12px;font-size:9px;color:#9a8a6a;white-space:pre-line';info.textContent='Saved game: '+d.toLocaleString()+(s.obj?'\n'+s.obj:'');c.after(info);
+   c.onclick=e=>{e.stopPropagation();try{unlockAudio()}catch(_){}$s('stCard').hidden=true;c.remove();info.remove();S.load(s)}}}
+ // ================= conversations that don't stop the world =================
+ // While people talk the wind still blows, smoke drifts and creatures go about their business; the heroes just stop
+ // and listen. (If enemies are close the game still pauses, so nobody is attacked mid-sentence.)
+ S.dlgFreeze=()=>{const L=lead();if(!L)return true;return mons.some(m=>!m.dead&&!m.inv&&!(m.t&&String(m.t).startsWith('npc'))&&MON[m.t]&&Math.hypot(m.x-L.x,m.y-L.y)<260)};
+ // who is talking now: a hero or a villager
+ const speaker=()=>{if(!S.dlg)return null;const ln=S.dlg.lines[S.dlg.i];if(!ln||!ln.who)return null;const who=String(ln.who).replace(/\s*\(.*\)\s*$/,'');
+  const hi=S.NAMES.indexOf(who);if(hi>=0)return players[hi];return S.npcs.find(n=>n.name===who||(n.name&&n.name.split(' ')[0]===who.split(' ')[0]&&who.split(' ').length<3&&(S.npcVis?S.npcVis(n):!n.hidden)))||null};
+ S.speaking=()=>{try{if(S.vAud&&!S.vAud.paused&&!S.vAud.ended)return true;if('speechSynthesis' in window&&speechSynthesis.speaking)return true}catch(e){}return frame<(S.talkUntil||0)};
+ // the one talking bobs and shifts their weight in time with the words and turns a little as they speak; everyone
+ // nearby turns to look at them; the speaker looks at whoever they are talking to
+ const rot=(f,a)=>{const c=Math.cos(a),s=Math.sin(a);return[f[0]*c-f[1]*s,f[0]*s+f[1]*c]};
+ S.animTalk=L=>{if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
+  let to=null;if(sp!==ld&&!players.includes(sp))to=ld;else{let bd=140;for(const n of S.npcs){if(!(S.npcVis?S.npcVis(n):!n.hidden))continue;const d=Math.hypot(n.x-sp.x,n.y-sp.y);if(d<bd){bd=d;to=n}}if(!to&&sp!==ld)to=ld}
+  for(const o of L){const e=o.ent||o.hero;if(!e)continue;
+   if(e===sp){let f=o.f;if(to){const dx=to.x-sp.x,dy=to.y-sp.y,m=Math.hypot(dx,dy)||1;f=[dx/m,dy/m]}
+    const sway=talking?Math.sin(t*.075)*.26+Math.sin(t*.19)*.07:Math.sin(t*.03)*.05;o.f=rot(f,sway);
+    if(talking){o.lift=(o.lift||0)+Math.abs(Math.sin(t*.31))*1.3;o.sq=(o.sq||1)*(1+.04*Math.sin(t*.62))}}
+   else if(Math.hypot(e.x-sp.x,e.y-sp.y)<120&&(players.includes(e)||e===to)){const dx=sp.x-e.x,dy=sp.y-e.y,m=Math.hypot(dx,dy)||1;o.f=[dx/m,dy/m]}}};
+ // ---------- recorded voices: made with Cartesia by tools/make_voices.py and listed in voice/index.json ----------
+ // A line with a recording plays it; any other line falls back to the best voice the browser has.
+ S.vkey=(who,say)=>{let h=0x811c9dc5;const s=who+'|'+say;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+ S.vman=null;if(location.protocol!=='file:')try{fetch('voice/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{S.vman=j}).catch(()=>{})}catch(e){}
+ S.vAud=null;let vQ=[];
+ S.playRec=(f,cut)=>{const a=new Audio('voice/'+f);a.volume=.95;
+  const go=()=>{S.vAud=a;a.onended=()=>{const n=vQ.shift();if(n)n()};a.play().catch(()=>{})};
+  if(cut){vQ=[];try{if(S.vAud)S.vAud.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}go()}else if(S.vAud&&!S.vAud.paused&&!S.vAud.ended)vQ.push(go);else go()};
+ // ================= the fellowship: companions you lead, not players who play for you =================
+ // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
+ // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at
+ // them or at you. Orders: G (or 1-4) on the keyboard, hold Talk on a controller and push a direction, or the Orders button.
+ S.order={k:'follow'};S.aiDmg=.55;
+ const ORDK=['follow','ring','hold','attack'],ORDN={follow:'Follow me',ring:'Defend me',hold:'Hold here',attack:'Attack my target'},ORDI={follow:'⬆',ring:'⬅',hold:'⬇',attack:'➡'};
+ const BARK={follow:['On your heels.','Right behind you.','Lead on.'],ring:['Around you, now!','We have your back!','Close in and guard!'],hold:['Holding here.','Nothing gets past us.','We stand here.'],attack:['On it!','With you!','Bring it down!'],done:['It is down.','Done. Back with you.','That one is finished.']};
+ const comps=()=>players.filter(p=>p.joined&&p.ai&&(p.alive||p.down));
+ const pick=a=>a[(Math.random()*a.length)|0];
+ const bark=k=>{const c=comps().filter(p=>p.alive);if(!c.length)return;const p=pick(c),t=pick(BARK[k]),nm=S.NAMES[p.i];S.voice(nm,t,false);S.orderMsg(nm+': '+t,HEROES[p.i].col)};
+ // what you are facing: the foe in front of you, or the nearest
+ const aimFoe=L=>{let best=null,bs=1e9;for(const m of mons){if(m.dead||m.inv||m.npc||(m.t&&String(m.t).startsWith('npc')))continue;const dx=m.x-L.x,dy=m.y-L.y,d=Math.hypot(dx,dy);if(d>300)continue;
+   const dot=(dx*(L.fx||0)+dy*(L.fy||0))/(d||1),sc=d*(1.7-dot);if(sc<bs){bs=sc;best=m}}return best};
+ S.setOrder=(k,quiet)=>{const L=lead();if(!L)return;const o={k};
+  if(k==='hold'){let g=null,gd=80;for(const n of S.npcs||[]){if(!(S.npcVis?S.npcVis(n):!n.hidden))continue;const d=Math.hypot(n.x-L.x,n.y-L.y);if(d<gd){gd=d;g={x:n.x,y:n.y,nm:n.name}}}
+   if(!g&&items)for(const [t,it] of items){const x=(t%MW)*T+8,y=((t/MW)|0)*T+8,d=Math.hypot(x-L.x,y-L.y);if(d<gd){gd=d;g={x,y,nm:'the '+(it==='treasure'?'treasure':it==='food'?'food':it)}}}
+   o.x=g?g.x:L.x;o.y=g?g.y:L.y;o.nm=g?g.nm:null}
+  if(k==='attack'){const m=aimFoe(L);if(!m){S.orderMsg('Nothing in front of you to attack.','#ffd23b');return}o.m=m;o.prev=S.order.k==='attack'?S.order.prev:S.order.k}
+  S.order=o;S.orderUI();if(!quiet)bark(k)};
+ // places round a point, spread all the way round it, kept off walls
+ const ringPosts=(c,R,face)=>{const cs=comps().filter(p=>p.alive).sort((a,b)=>a.i-b.i),posts={},a0=Math.atan2(face[1],face[0]);
+  cs.forEach((q,k)=>{for(let j=0;j<10;j++){const a=a0+Math.PI+(k-(cs.length-1)/2)*2.1+(j%2?1:-1)*Math.ceil(j/2)*.35,x=c.x+Math.cos(a)*R,y=c.y+Math.sin(a)*R;if(!boxHit(x,y,6)){posts[q.i]=[x,y];return}}posts[q.i]=[c.x,c.y]});return posts};
+ S.lAtkF=-999;
+ S.aiWrap=(p,f)=>{const L=lead();if(!L||!L.alive||S.dlg||S.cine||p===L)return f(p);
+  let o=S.order||{k:'follow'};
+  if(o.k==='attack'&&(!o.m||o.m.dead||!mons.includes(o.m))){S.order={k:o.prev||'follow'};S.orderUI();bark('done');o=S.order}
+  if(L.swing||L.cd>0)S.lAtkF=frame;
+  const busy=frame-S.lAtkF<90?aimFoe(L):null,melee=p.h.atk==='axe'||p.h.atk==='sword',D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const G=o.k==='hold'?{x:o.x,y:o.y}:L;
+  const may=m=>{if(o.k==='attack')return m===o.m||D(m,p)<26;if(m===busy&&D(m,p)>22)return false;
+   if(o.k==='hold')return D(m,G)<96||D(m,p)<34;if(o.k==='ring')return D(m,L)<58||D(m,p)<32;
+   return D(m,p)<(melee?44:52)||D(m,L)<(melee?50:76)};
+  const hid=[];for(const m of mons)if(!m.dead&&!m.inv&&!may(m)){m.inv=true;hid.push(m)}
+  const g0=gens;gens=[];const sx=L.x,sy=L.y,smv=L.mv,sfx=L.fx,sfy=L.fy;
+  try{
+   if(o.k==='ring'){L.postF=frame;L.posts=ringPosts(L,22,[L.fx||0,L.fy||1])}
+   else if(o.k==='hold'){L.x=G.x;L.y=G.y;L.mv=false;L.postF=frame;L.posts=ringPosts(G,o.nm?24:18,[sfx||0,sfy||1]);p.off=0}
+   return f(p)}
+  finally{for(const m of hid)m.inv=false;gens=g0;L.x=sx;L.y=sy;L.mv=smv;L.fx=sfx;L.fy=sfy;if(o.k==='hold')L.postF=-1}};
+ // companions who fall get up again once the fight round them is over
+ S.compTick=()=>{for(const p of players){if(!(p.joined&&p.ai&&p.down&&!p.alive))continue;const near=mons.some(m=>!m.dead&&!m.inv&&Math.hypot(m.x-p.x,m.y-p.y)<170);
+  p.upT=near?0:(p.upT||0)+1;if(p.upT>240){p.upT=0;revive(p,lead());p.hp=400;S.orderMsg(S.NAMES[p.i]+' is back on their feet.',HEROES[p.i].col)}}};
+ // ---- the orders panel: the current order at the bottom left; G or holding Talk opens the four choices ----
+ {const box=document.createElement('div');box.id='stOrd';box.style.cssText='position:absolute;left:10px;bottom:42px;z-index:46;font:9px "Press Start 2P",monospace;color:#e8dcc0;background:#0009;border:1px solid #6a5a3a;padding:6px 8px;pointer-events:auto;cursor:pointer;display:none;line-height:1.6';
+  const msg=document.createElement('div');msg.id='stOrdMsg';msg.style.cssText='position:absolute;left:10px;bottom:84px;z-index:46;font:9px "Press Start 2P",monospace;text-shadow:0 2px 0 #000;pointer-events:none;opacity:0;transition:opacity .5s;max-width:60%';
+  const wh=document.createElement('div');wh.id='stWheel';wh.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:300px;height:220px;display:none;pointer-events:auto;font:9px "Press Start 2P",monospace';
+  wh.innerHTML='<div style="position:absolute;inset:60px 90px;border-radius:50%;background:#000a;border:2px solid #ffd23b;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffd23b;font-size:8px">ORDERS</div>'+
+   ORDK.map((k,i)=>{const pos=[['left:50%;top:0;transform:translateX(-50%)'],['left:0;top:50%;transform:translateY(-50%)'],['left:50%;bottom:0;transform:translateX(-50%)'],['right:0;top:50%;transform:translateY(-50%)']][i];
+    return '<button type="button" data-o="'+k+'" style="position:absolute;'+pos+';background:#1a140c;color:#f4e2b0;border:2px solid #6a5a3a;padding:8px 10px;font:inherit;cursor:pointer">'+(i+1)+' '+ORDI[k]+' '+ORDN[k]+'</button>'}).join('');
+  const sc=document.getElementById('screen')||document.body;sc.append(box,msg,wh);
+  box.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();S.wheel(true)});
+  wh.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const b=e.target.closest('button');if(b){S.wheel(false);S.setOrder(b.dataset.o)}else S.wheel(false)})}
+ let omT=0;S.orderMsg=(t,c)=>{const e=$s('stOrdMsg');if(!e)return;e.textContent=t;e.style.color=c||'#f4e2b0';e.style.opacity=1;clearTimeout(omT);omT=setTimeout(()=>{e.style.opacity=0},2400)};
+ S.orderUI=()=>{const e=$s('stOrd');if(!e)return;const o=S.order,n=comps().length;e.style.display=S.on&&state==='play'&&n?'block':'none';
+  e.innerHTML='<span style="color:#ffd23b">FELLOWSHIP</span> · '+ORDN[o.k]+(o.k==='hold'&&o.nm?' ('+o.nm+')':'')+'<br><span style="color:#9a8a6a">'+(pads.some(d=>d)?'Hold Y':'G / 1-4')+' for orders</span>'};
+ S.wheelOn=false;S.wheelSel=-1;
+ S.wheel=on=>{S.wheelOn=on;S.wheelSel=-1;if(!on)S.wheelPad=0;const w=$s('stWheel');if(w){w.style.display=on?'block':'none';[...w.querySelectorAll('button')].forEach(b=>{b.style.borderColor='#6a5a3a';b.style.background='#1a140c'})}};
+ S.wheelHi=i=>{S.wheelSel=i;const w=$s('stWheel');if(!w)return;[...w.querySelectorAll('button')].forEach((b,k)=>{b.style.borderColor=k===i?'#ffd23b':'#6a5a3a';b.style.background=k===i?'#5a3e14':'#1a140c'})};
+ addEventListener('keydown',e=>{if(!S.on||state!=='play'||S.dlg||S.cine||!$s('stLog').hidden)return;if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.code==='KeyG'&&!e.repeat&&!(players[2]&&players[2].joined&&!players[2].ai)){e.preventDefault();e.stopImmediatePropagation();S.wheel(!S.wheelOn);return}
+  const k=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(k>=0&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();S.wheel(false);S.setOrder(ORDK[k])}
+  else if(S.wheelOn&&(e.code==='Escape')){e.preventDefault();e.stopImmediatePropagation();S.wheel(false)}},true);
+ // controller: hold Talk for a moment (with nobody to talk to) to open the orders, push a direction, let go to give it
+ S.padOrders=(r,pv)=>{if(S.dlg||S.cine||state!=='play')return false;
+  if(r.y){S.yHeld=(S.yHeld||0)+1;if(S.yHeld===14&&!usable()){S.wheel(true);S.wheelPad=1}}
+  if(S.wheelOn&&S.wheelPad){let dx=0,dy=0;for(const d of pads){if(!d)continue;dx+=d.dx||0;dy+=d.dy||0;if(d.dp){if(d.dp[0])dx-=1;if(d.dp[1])dx+=1;if(d.dp[2])dy-=1;if(d.dp[3])dy+=1}}
+   if(Math.hypot(dx,dy)>.5)S.wheelHi(Math.abs(dx)>Math.abs(dy)?(dx<0?1:3):(dy<0?0:2));
+   for(const d of pads){if(!d)continue;d.dx=0;d.dy=0;d.fire=false;d.dg=false;d.zin=false;d.zout=false;d.camL=false;d.camR=false;if(d.dp)d.dp=[0,0,0,0]}
+   if(!r.y){const i=S.wheelSel;S.wheel(false);S.yHeld=0;if(i>=0)S.setOrder(ORDK[i]);return true}if(r.b){S.wheel(false)}return true}
+  if(!r.y){const short=S.yHeld>0&&S.yHeld<14;S.yHeld=0;return short?'tap':false}return false};
  // ---------- the world map: the parchment map itself, shown beside the region map ----------
  S.wimg=null;try{const im=new Image();im.onload=()=>{S.wimg=im};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(K.svg)}catch(e){}
  S.where=()=>{const L=lead();let mx,my;if(S.map==='region'){mx=S.rgn[0]*RX+(L?L.x/T*.5:12);my=S.rgn[1]*RY+(L?L.y/T*.5:10)}else{mx=HV[0]*RX+(L&&S.map==='village'?L.x/T*.5:10.5);my=HV[1]*RY+(L&&S.map==='village'?L.y/T*.5:10)}return[mx,my]};
@@ -1189,5 +1488,5 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(S.waystone&&near(S.waystone.x,S.waystone.y,28))return{label:'Look at the old waystone',go:()=>S.say([{who:'Aldous',text:'An Order milestone. The sigil of the Ember, and a line underneath: "Four days to the Father\'s house." Someone has scratched out "Father" and written "Pit".'}])};
   return null};
 
- window.__story={S,usable,talk,next,get G(){return{items,players,mons,pads,padTo,shots,ac,V3}},get lead(){return lead()}};
+ window.__story={ev:src=>eval(src),S,usable,talk,next,get G(){return{items,players,mons,pads,padTo,shots,ac,V3}},get lead(){return lead()}};
 }

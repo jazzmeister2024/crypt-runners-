@@ -1,0 +1,20 @@
+{
+  "_how": "Pick a voice for each character at https://play.cartesia.ai (Voices), copy its ID into \"id\". Characters with no id keep the browser voice. speed: 0.6-1.5. emotion: optional, e.g. calm, sad, angry, scared, content.",
+  "Narrator":          {"id": "", "speed": 0.95, "brief": "Warm, grave storyteller; older British male; unhurried"},
+  "Mother Greaves":    {"id": "", "speed": 1.0,  "brief": "Innkeeper; motherly, brisk, Northern English woman in her sixties"},
+  "Captain Hale":      {"id": "", "speed": 1.0,  "brief": "Watch captain; gruff, tired, steady middle-aged man"},
+  "Wenna":             {"id": "", "speed": 1.08, "brief": "Lamplighter girl; bright, quick, brave young woman"},
+  "Old Maren":         {"id": "", "speed": 0.9,  "brief": "Beacon-keeper; very old woman, wise, a little cracked, Scottish lilt"},
+  "Brann Coldhand":    {"id": "", "speed": 0.92, "brief": "Blacksmith; deep, slow, few words"},
+  "Brother Osric":     {"id": "", "speed": 0.97, "brief": "Chapel monk; gentle, careful, soft-spoken man"},
+  "Korrin":            {"id": "", "speed": 0.97, "brief": "Barbarian hero; big, rough, dry humour, low voice"},
+  "Brynja":            {"id": "", "speed": 1.0,  "brief": "Shieldmaiden hero; strong, clear, coastal Scandinavian-tinged woman"},
+  "Aldous":            {"id": "", "speed": 1.04, "brief": "Wizard hero; precise, scholarly, slightly anxious older man"},
+  "Elowen":            {"id": "", "speed": 0.98, "brief": "Ranger hero; quiet, wary, light young woman"},
+  "Joss Tanner":       {"id": "", "speed": 1.05, "brief": "Refugee farmer; frightened, breathless man"},
+  "Hilde Tanner":      {"id": "", "speed": 1.0,  "brief": "Refugee farmer's wife; tired but firm woman"},
+  "Sister Ada":        {"id": "", "speed": 0.95, "brief": "Travelling nun; calm, knowing woman"},
+  "Tamsin the peddler":{"id": "", "speed": 1.08, "brief": "Peddler; cheerful, sly, fast-talking woman"},
+  "The Hollow Keeper": {"id": "", "speed": 0.8,  "emotion": "calm", "brief": "Undead guardian; hollow, slow, cold male"},
+  "The Lich-Father":   {"id": "", "speed": 0.78, "emotion": "calm", "brief": "Villain; deep, ancient, menacing whisper"}
+}

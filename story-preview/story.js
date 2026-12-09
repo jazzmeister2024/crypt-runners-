@@ -112,7 +112,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // quests
  const quest=(id,title,type,steps)=>{S.Q[id]={id,title,type,steps,step:0,done:false};say('New quest: '+title,2,false)};
  const qstep=(id,n)=>{const q=S.Q[id];if(!q)return;q.step=n;if(n>=q.steps.length&&!q.done){q.done=true;say('Quest complete: '+q.title,2,false);jingle(['C5','E5','G5','C6'],.07)}};
- const objective=()=>{const m=Object.values(S.Q).find(q=>q.type==='main'&&!q.done);if(!m)return'';return S.objFix?S.objFix(m):m.steps[m.step]};
+ const objective=()=>{const pri=['kingdom','road'].map(k=>S.Q[k]).find(q=>q&&!q.done);const m=pri||Object.values(S.Q).find(q=>q.type==='main'&&!q.done);if(!m)return'';return S.objFix?S.objFix(m):m.steps[m.step]};
  const drawLog=()=>{let h='<h2>JOURNAL</h2>';for(const q of Object.values(S.Q)){h+=`<div class="q${q.done?' d':''}">${q.type==='main'?'MAIN':'SIDE'} · ${q.title}${q.done?' (DONE)':''}<br>`;q.steps.forEach((s,i)=>{if(i<=q.step&&!(q.done&&i>=q.steps.length))h+=`${i<q.step||q.done?'✓':'›'} ${s}<br>`});h+='</div>'}
   h+='<h2>THE FELLOWSHIP</h2>'+S.NAMES.map((n,i)=>`<span style="color:${HEROES[i].col}">${S.FULL[i]}</span> · ${S.CLS[i]} · ${S.SKILL[i]}`).join('<br>');
   h+=`<h2>LARDER</h2>${S.larder||0} caught game. ${S.larder?'<button id="stEat" type="button">Eat one (E / Y)</button> Heals the whole party.':'Hunt rabbits, birds, frogs and rats: they are quick and wary. Creep up slowly, or use arrows and spells.'}`;
@@ -142,7 +142,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   S.tip(document.body.classList.contains('touch')?'Walk to Mother Greaves outside the inn and tap TALK.':'Walk to Mother Greaves outside the inn and press R (or Y on a controller) to talk. Tab switches hero, J opens the journal.',600)};
 
  // ---------- talking ----------
- const talk=n=>{const L=lead(),me=S.NAMES[hid(L)];n.fx=(L.x-n.x);n.fy=(L.y-n.y);const m=Math.hypot(n.fx,n.fy)||1;n.fx/=m;n.fy/=m;
+ const talk=n=>{const L=lead(),me=S.NAMES[hid(L)];n.fx=(L.x-n.x);n.fy=(L.y-n.y);const m=Math.hypot(n.fx,n.fy)||1;n.fx/=m;n.fy/=m;if(S.talkRoad&&S.talkRoad(n))return;
   const ready=S.state==='free';
   if(n.k==='greaves'){
    if(S.state==='arrive'){S.say([{who:'Mother Greaves',text:'Four strangers, four of those old letters. Come in out of the dark. She said you would come.'},
@@ -187,7 +187,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   S.say([{who:'Captain Hale',text:'They are breaking! Hearthvale stands... for tonight.'},{who:'Wenna',text:'Look at the tower. The Dawnfire is shrinking.'}],()=>S.tip('Beacon Hill is the tower in the north-west of the village.'))};
  S.bossDown=m=>{flashT=12;SFX.boom();if(m.nm==='GRAVE KNIGHT'){S.gold+=60;nightDone()}else{S.flags.keeper=1;qstep('under',5);S.gold+=100;
    S.say([{who:'Narrator',text:'The Hollow Keeper crumbles. Among the bones lies a scorched medallion with the Order\'s sigil.'},{who:'Korrin',text:'One less dead thing. How many more of these are there?'},{who:'Aldous',text:'If the stories are true? One under every beacon in the kingdom.'}],()=>S.tip('Stand at the centre of the vault, where light leaks down from above, and press R.'))}};
- S.wipe=()=>{S.say([{who:'Narrator',text:'The fellowship falls... but not for good. They wake where they last found shelter.'}],()=>{const c=S.cp;if(c.map!==S.map)S.go(c.map,c.x,c.y);
+ S.wipe=()=>{S.say([{who:'Narrator',text:'The fellowship falls... but not for good. They wake where they last found shelter.'}],()=>{const c=S.cp;if(c.map!==S.map||c.rgn)S.go(c.map,c.x,c.y,c.rgn);
   players.forEach(p=>{if(!p.joined)return;const s=freeSpot(c.x,c.y);Object.assign(p,{alive:true,down:false,rv:0,hp:800,x:s[0],y:s[1],swing:null,dodge:null,fall:null,flash:60})});gameOverPending=false;hud()})};
 
  // ---------- the send-off ----------
@@ -211,12 +211,15 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const usable=()=>{const L=lead();if(!L||!L.alive)return null;const h=hid(L);
   if(S.map==='inside')return S.useWorld(h);
   if(S.map==='village'){
-   for(const n of S.npcs)if(!n.hidden&&near(n.x,n.y,30))return{label:'Talk to '+n.name,go:()=>talk(n)};
+   for(const n of S.npcs)if(S.npcVis(n)&&near(n.x,n.y,30))return{label:'Talk to '+n.name,go:()=>talk(n)};
    if(S.Q.round&&S.Q.round.step===0)for(const s of sconces)if(s.round&&!s.lit&&nearT(s.t,30))return{label:'Light the lantern',go:()=>{s.lit=true;S.flags.round=S.flags.round||{};S.flags.round[s.t]=1;tone(660,.1,'triangle',.05,990);const n=sconces.filter(q=>q.round&&q.lit).length;S.Q.round.steps[0]='Relight six village lanterns ('+n+'/6)';if(n>=6)qstep('round',1)}};
    if(S.Q.iron&&!S.flags.boulder&&nearT(S.boulderT,30))return{label:h===0?'Smash the boulder (Korrin)':'Cracked boulder',go:()=>{if(h!==0)return needs(0,'The boulder is cracked but huge.');S.flags.boulder=1;openT([S.boulderT]);SFX.boom();flashT=6;qstep('iron',1);items.set(idx(43,35),'hoard');S.oreT=idx(43,35);for(let i=0;i<3;i++)spawnAt('grunt',39,28,46,31,1)}};
    if(S.Q.aurel&&!S.medallion&&nearT(S.thicketT,30))return{label:h===3?'Search the roots (Elowen)':'Tangled roots',go:()=>{if(h!==3)return needs(3,'Something may be hidden here, but you cannot see it.');S.medallion=true;qstep('aurel',1);S.say([{who:'Elowen',text:'Fresh marks in the roots. Someone hid this in a hurry. There: a medallion.'},{who:'Aldous',text:'Scorched black. The same sigil as on our letters.'}])}};
    {const u=S.useWorld(h);if(u)return u}
    if(S.state==='free'&&near(13.5*T+8,11*T+8,34))return{label:'Talk to Maren about leaving',go:()=>talk(S.npc('maren'))};
+  }else if(S.map==='region'){
+   for(const n of S.npcs)if(S.npcVis(n)&&near(n.x,n.y,30))return{label:'Talk to '+n.name,go:()=>talk(n)};
+   {const u=S.useRoad&&S.useRoad();if(u)return u}
   }else if(S.map==='under'){
    if(nearT(idx(3,3),30))return{label:'Climb back up into the tower',go:()=>{S.go('inside',26,7,'tower')}};
    if(!S.flags.door&&S.doorT.some(t=>nearT(t,28))){const kp=players.find(p=>p.alive&&(p.keys|0)>0);if(kp)return{label:'Unlock the door with the cellar key',go:()=>{kp.keys--;S.flags.door=1;openDoor(S.doorT[0]);say('The key turns. The door opens.',1,false);hud()}};
@@ -227,16 +230,16 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    for(const [f,L2] of [['seal1',S.seal1],['seal2',S.seal2]])if(!S.flags[f]&&L2.some(t=>nearT(t,28)))return{label:h===2?'Melt the seal with light (Aldous)':'Melt the seal with the lantern',go:()=>{S.flags[f]=1;openT(L2);tone(300,.4,'sine',.05,900);const n=(S.flags.seal1?1:0)+(S.flags.seal2?1:0);S.Q.under.steps[3]='Melt the frozen seals with fire ('+n+'/2)';if(n>=2)qstep('under',4);say(h===2?'Aldous calls up the light':'The lantern flame melts the ice',1,false)}};
    if(S.flags.keeper&&!S.flags.relit&&near(S.rootsP[0],S.rootsP[1],40))return{label:'Relight the Dawnfire',go:relight};
   }return null};
- const relight=()=>{S.flags.relit=1;S.say([{who:'Old Maren (from above)',text:'Now! Put the Ember in the roots!'},{who:'Narrator',text:'Light pours up through the stone like water rising in a well. Above you, the Dawnfire roars back to life.'}],()=>{
-  qstep('under',6);S.flags.northOpen=1;S.go('village',15,12);S.state='free';S.cp={map:'village',x:15,y:12};flashT=16;jingle(['D4','A4','D5','F5','A5','D6'],.08,1,2.2);
+ const relight=()=>{S.flags.relit=1;S.say([{who:'Old Maren (from above)',text:'Now! Put the Ember in the roots!'}],()=>{
+  qstep('under',6);S.flags.northOpen=1;S.go('village',15,13);S.state='free';S.cp={map:'village',x:15,y:12};S.relightScene(()=>{
   S.say([{who:'Old Maren',text:'You did it. Hearthvale has light again. Rest, help the villagers if you wish, and come back to me when you are ready to leave.'}]);
   quest('ready','Ready the Fellowship','main',['Help the villagers if you wish, then talk to Maren on Beacon Hill']);
-  const w=S.npc('wenna'),p=TC(22,20);w.x=p[0];w.y=p[1];S.tip('Wenna, Brann and Brother Osric have work for you. The North Gate is open if you want to see the land beyond. Talk to Maren when you are ready to leave.')})};
+  const w=S.npc('wenna'),p=TC(22,20);w.x=p[0];w.y=p[1];S.tip('Wenna, Brann and Brother Osric have work for you. The North Gate is open if you want to see the land beyond. Talk to Maren when you are ready to leave.')})})};
  S.use=()=>{if(S.dlg){next();return}const u=usable();if(u)u.go()};
 
  // ---------- the per-frame story tick ----------
  S.hold=()=>{if(S.pad)S.pad();return !!S.dlg||!$s('stLog').hidden||S.ended};
- S.tick=()=>{const L=lead();if(S.world)S.world();
+ S.tick=()=>{const L=lead();if(S.world)S.world();if(S.cineTick&&S.cineTick())return;if(S.act2Tick)S.act2Tick();
   if(tipT>0&&--tipT===0)$s('stTip').textContent='';
   S.objUI();
   const u=usable();$s('stPrompt').textContent=u?(document.body.classList.contains('touch')?'TALK: ':pads.some(Boolean)?'Y / R · ':'R · ')+u.label:'';$s('stUse').textContent=u&&/^Talk/.test(u.label)?'TALK':'USE';
@@ -253,7 +256,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
      if(scared&&frame%90===0)S.tip('Wenna cannot work with the dead on her! Keep them off her.',120)}
     else if(!alive()){S.flags.gateLit=1;startNests()}}
    if(S.state==='nests'&&!gens.length&&!alive())startKnight();
-   if(S.state==='out'&&L.y<3*T){S.state='end';ending()}
+   if(S.state==='out'&&L.y<3*T){S.startAct2()}
    if(S.Q.iron&&S.Q.iron.step===1&&S.oreT!=null&&!items.has(S.oreT)){S.ore=true;qstep('iron',2);say('Iron ore found',1,false)}
   }else if(S.map==='under'){
    const tx=L.x/T,ty=L.y/T;
@@ -269,7 +272,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const n of S.npcs)if(!n.mv&&Math.hypot(L.x-n.x,L.y-n.y)<60){const dx=L.x-n.x,dy=L.y-n.y,m=Math.hypot(dx,dy)||1;n.fx=dx/m;n.fy=dy/m}};
 
  // ---------- drawing: villagers join the monster list only while the frame is drawn ----------
- S.render=()=>{const vis=S.map==='village'?S.npcs.filter(n=>!n.hidden):[];const n0=mons.length;for(const n of vis)mons.push(n);try{render()}finally{mons.length=n0}};
+ S.render=()=>{const vis=S.npcs.filter(n=>S.npcVis?S.npcVis(n):(!n.hidden&&S.map==='village'));const n0=mons.length;for(const n of vis)mons.push(n);try{render()}finally{mons.length=n0}};
 
  // ---------- input ----------
  addEventListener('keydown',e=>{if(!S.on&&!$s('stCard').hidden){if(e.code==='Space'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)cardGo()}return}
@@ -311,8 +314,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(st==='under')return{p:[14*T,11*T+6],l:'DAWNFIRE TOWER'};
    if(st==='free')return{p:NP('maren'),l:'MAREN · WHEN READY'};
    if(st==='out')return{p:P(21,2),l:'NORTH GATE'};
+   if(st==='act2'||st==='kingdom')return S.act2Target();
    return null}
-  if(S.map==='region'){const h=S.homeDir();return{p:[h[0],h[1]],l:'HEARTHVALE'}}
+  if(S.map==='region'){const a=S.act2Target&&S.act2Target();if(a)return a;const h=S.homeDir();return{p:[h[0],h[1]],l:'HEARTHVALE'}}
   if(S.map==='inside'){const L=lead(),rk=L&&S.roomAt(L.x,L.y);if(!rk)return null;
    if(S.state==='under'){if(rk==='tw1')return{p:[26.6*T,8.2*T],l:'TRAPDOOR DOWN'};if(rk==='tw2')return{p:[5.8*T,32.8*T],l:'LADDER DOWN'};if(rk==='tw3')return{p:[37.6*T,32.4*T],l:'WAY DOWN'}}
    const back={inn2:[42.5*T,30.4*T],tw2:[5.8*T,32.8*T],tw3:[37.6*T,32.4*T]}[rk];if(back)return{p:back,l:'WAY DOWN'};const e=S.exitOf(rk);return e?{p:[e[0],e[1]-8],l:'WAY OUT'}:null}
@@ -332,6 +336,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   return out.filter(t=>t.p)};
  // ! has something for you, ? is waiting for something you carry
  S.mark=n=>{const st=S.state,Q=S.Q,f=st==='free';
+  if(n.k==='joss'||n.k==='hilde')return S.flags.refMet?'':'!';if(n.k==='ada')return S.Q.road&&S.Q.road.step>=4&&!S.flags.adaTalk?'!':'';if(n.k==='tamsin')return'';
   if(n.k==='greaves')return st==='arrive'?'!':'';
   if(n.k==='hale')return st==='toGate'?'!':'';
   if(n.k==='maren')return st==='toHill'||f?'!':'';
@@ -353,7 +358,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.guide=(cx,cy)=>{if(!S.on)return;ctx.save();try{ctx.globalAlpha=1;if(S.drawWorld)S.drawWorld(cx,cy);if(S.dlg||S.ended){ctx.restore();return}
   if(S.map==='village'&&!V3.proj){const q=SP(14*T,10*T,cx,cy),f=S.flags.relit?1:.5,r=(5+Math.sin(frame/4))*f;ctx.fillStyle='rgba(255,140,40,.35)';ctx.beginPath();ctx.arc(q[0],q[1],r*2.2,0,7);ctx.fill();ctx.fillStyle='#ffb040';ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();ctx.fillStyle='#fff0a0';ctx.beginPath();ctx.arc(q[0],q[1],r*.45,0,7);ctx.fill()}
   const L=lead();
-  if(S.map==='village')for(const n of S.npcs){if(n.hidden)continue;const mk=S.mark(n),close=L&&Math.hypot(L.x-n.x,L.y-n.y)<90;if(!mk&&!close)continue;const q=scr(n.x,n.y,V3.proj?23:14,cx,cy);if(!q||q[0]<0||q[0]>VW||q[1]<0||q[1]>VH)continue;
+  for(const n of S.npcs){if(!S.npcVis(n))continue;const mk=S.mark(n),close=L&&Math.hypot(L.x-n.x,L.y-n.y)<90;if(!mk&&!close)continue;const q=scr(n.x,n.y,V3.proj?23:14,cx,cy);if(!q||q[0]<0||q[0]>VW||q[1]<0||q[1]>VH)continue;
    if(close)lbl(n.name,q[0],q[1],'#ffe9b0',6);
    if(mk){const b=Math.sin(frame/8)*2,y=q[1]-(close?13:2)+b;ctx.font='12px "Press Start 2P",monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(mk,q[0]+1,y+1);ctx.fillStyle=mk==='!'?'#ffd23b':'#7ef0ff';ctx.fillText(mk,q[0],y)}}
   const show=(t,col,big)=>{if(!t||!t.p)return;const [x,y]=t.p,person=!!t.p[2];if(L&&Math.hypot(L.x-x,L.y-y)<(person?34:22))return;const q=scr(x,y,person?23:8,cx,cy);
@@ -365,7 +370,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const ring=(x,y,col,l,big)=>{const X=ox+x*sc,Y=oy+y*sc;c.strokeStyle=col;c.lineWidth=big?2:1.5;c.globalAlpha=.55+.45*pu;c.beginPath();c.arc(X,Y,r*(big?1.2:.9)+pu*r*.5,0,7);c.stroke();c.globalAlpha=1;
    if(big){c.fillStyle=col;c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.36:r*.85;c.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr)}c.closePath();c.fill();c.strokeStyle='#000';c.lineWidth=.8;c.stroke()}
    if(l){const fs=Math.max(6,Math.round(cs*.85));font(fs);c.textAlign='center';const w=c.measureText(l).width;c.fillStyle='#000c';c.fillRect(X-w/2-2,Y-r*2.1-fs-1,w+4,fs+4);c.fillStyle=col;c.fillText(l,X,Y-r*2.1+1)}};
-  if(S.map==='village')for(const n of S.npcs){if(n.hidden)continue;const mk=S.mark(n),X=ox+n.x*sc,Y=oy+n.y*sc;c.fillStyle='#ffe9b0';c.fillRect(X-1.5,Y-1.5,3,3);
+  for(const n of S.npcs){if(!S.npcVis(n))continue;const mk=S.mark(n),X=ox+n.x*sc,Y=oy+n.y*sc;c.fillStyle='#ffe9b0';c.fillRect(X-1.5,Y-1.5,3,3);
    if(mk){const fs=Math.max(8,Math.round(cs*1.3));font(fs);c.textAlign='center';c.fillStyle='#000';c.fillText(mk,X+1,Y-3);c.fillStyle=mk==='!'?'#ffd23b':'#7ef0ff';c.fillText(mk,X,Y-4)}}
   for(const t of S.sideTargets())ring(t.p[0],t.p[1],'#7ef0ff',t.l,false);
   const m=S.target();if(m&&m.p)ring(m.p[0],m.p[1],'#ffd23b',m.l,true);
@@ -416,7 +421,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- the village in 3D: proper houses over the wall blocks, the Dawnfire Tower, and a sky ----------
  S.outdoor=()=>S.outdoorW?S.outdoorW():S.map==='village';
  // outdoors the camera tilts a little lower than in the crypts, so a strip of sky shows above the rooftops
- {const cam0=g3cam;g3cam=function(){const c=cam0();if(STORY.on&&STORY.outdoor()){const lo=clamp(c.fov/2-7*Math.PI/180,12*Math.PI/180,c.pitch),t=clamp((V3.z-.2)/.55,0,1);c.pitch=lo+(c.pitch-lo)*t*t*(3-2*t);c.far*=1.5}return c}}
+ {const cam0=g3cam;g3cam=function(){const c=cam0();if(STORY.on&&STORY.outdoor()){const lo=clamp(c.fov/2-7*Math.PI/180,12*Math.PI/180,c.pitch),t=clamp((V3.z-.2)/.55,0,1);c.pitch=lo+(c.pitch-lo)*t*t*(3-2*t);c.far*=1.5}if(STORY.on&&STORY.camOv){c.pitch=STORY.camOv.pitch;c.zoom=STORY.camOv.zoom;c.aheadF=0}return c}}
  const HOUSES=[[10,22,15,24,'inn'],[26,9,28,10,'forge'],[26,14,30,16,'chapel'],[15,30,16,31],[8,15,9,16],[31,24,32,25],[23,27,24,28],[7,27,8,28],[28,30,29,31],[17,15,18,16]];
  const ROOFC=['#8a3a2a','#9a7a3a','#7a4a2a','#a0763c','#6a3426','#8a6a3a','#7a3a30'];
  const roofOf=(h,i)=>h[4]==='chapel'?'#4a5464':h[4]==='inn'?'#7a3a26':h[4]==='forge'?'#3e3a40':ROOFC[i%ROOFC.length];
@@ -451,7 +456,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const f=(lv?1:.42)*(fr?1.08:.94);E(0,TOP+12+4*f,0,6*f,9.5*f,6*f,'#ff8a2a',1);E(0,TOP+13+5*f,0,3.4*f,6.8*f,3.4*f,'#ffe070',1);if(lv)E(0,TOP+10,0,9,2.8,9,'#ff6a20',1);
   return M};
  const solidOf=(x0,y0,x1,y1)=>{let a=1;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)a=Math.min(a,wallSolid(idx(x,y)));return a};
- S.models=(add,inR)=>{if(S.gfx===0&&V3.q>0)V3.q=0;try{if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village'&&S.map!=='region')return;
+ S.models=(add,inR)=>{if(S.gfx===0&&V3.q>0)V3.q=0;try{if(S.fxModels)S.fxModels(add);if(S.roadModels)S.roadModels(add,inR);if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village'&&S.map!=='region')return;
   (S.houses||HOUSES).forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2;if(!inR(X,Z,Math.max(w,d)/2+50))return;const a=solidOf(x0,y0,x1,y1);if(a<.06)return;
    const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1),key='hs:'+S.mapKey()+i+'h',mk=()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl);if(!meshReady(key,mk))return;add(key,mk,X,Z,{f:rot?[1,0]:[0,1],a:occluding(X,Z,Math.max(w,d)/2+10)?Math.min(a,.12):a})});
   const X=14*T,Z=10*T;if(S.map==='village'&&inR(X,Z,90)){const a=solidOf(13,9,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1,key='tw:'+lv+fr+'t',mk=()=>towerModel(lv,fr);if(meshReady(key,mk))add(key,mk,X,Z,{f:[0,1],a:occluding(X,Z,26)?Math.min(a,.2):a})}}
@@ -467,8 +472,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // the sky: drawn as bands behind everything else in the 3D frame
  const STARS=[];for(let i=0;i<120;i++){const u=Math.abs(Math.sin(i*12.9898)*43758.5453)%1,v=Math.abs(Math.sin(i*78.233)*12543.13)%1;STARS.push([u*Math.PI*2,.05+v*v*1.25,i%9===0?2:1])}
  const hex=c=>[parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255],mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
- S.sky=gl=>{try{if(!S.outdoor()||VS.on||!V3.proj||!V3.eye)return;const W=glc.width,H=glc.height,ky=H/VH,kx=W/VW,e=V3.eye,yw=V3.yaw,fx=Math.sin(yw),fz=-Math.cos(yw),dawn=!!S.flags.relit;
-  const top=hex(dawn?'#1e2c5c':'#02030a'),mid=hex(dawn?'#7a5a86':'#0b1030'),hor=hex(dawn?'#f4a868':'#28324f'),gnd=mix(hex(dawn?'#f4a868':'#28324f'),[0,0,0],.62);
+ S.sky=gl=>{try{if(!S.outdoor()||VS.on||!V3.proj||!V3.eye)return;const W=glc.width,H=glc.height,ky=H/VH,kx=W/VW,e=V3.eye,yw=V3.yaw,fx=Math.sin(yw),fz=-Math.cos(yw),dk=S.dawnF?S.dawnF():(S.flags.relit?1:0),dawn=dk>.5;
+  const top=mix(hex('#02030a'),hex('#1e2c5c'),dk),mid=mix(hex('#0b1030'),hex('#7a5a86'),dk),hor=mix(hex('#28324f'),hex('#f4a868'),dk),gnd=mix(hex(dawn?'#f4a868':'#28324f'),[0,0,0],.62);
   const hp=V3.proj(e[0]+fx*1e5,e[2]+fz*1e5,e[1]);let hy=hp&&isFinite(hp[1])?hp[1]:-1;
   gl.enable(gl.SCISSOR_TEST);const rect=(x0,y0,x1,y1,c)=>{const a=Math.max(0,Math.round(y0*ky)),b=Math.min(H,Math.round(y1*ky)),l=Math.max(0,Math.round(x0*kx)),r=Math.min(W,Math.round(x1*kx));if(b<=a||r<=l)return;gl.scissor(l,H-b,r-l,b-a);gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT)};
   rect(0,Math.max(0,hy),VW,VH,gnd);
@@ -654,7 +659,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.world=()=>{stepWind();if(S.edgeGo)S.edgeGo();try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
-  if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll()};
+  if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad()};
 
  // ---------- 3D models: trees, grass, fences, flags, smoke, creatures, furniture ----------
  const treeModel=v=>{const {M,E,F}=yUp();
@@ -1054,6 +1059,135 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   c.font='8px "Press Start 2P",monospace';c.textAlign='left';c.fillStyle='#4a3220';c.fillText('ALDERMERE',X+4,Y+H-6);c.restore()};
  // which way Hearthvale's North Gate lies from inside a region (for the guide arrow)
  S.homeDir=()=>{const [rx,ry]=S.rgn,gx=(HV[0]*RX+10.5-rx*RX)*PXU,gy=(HV[1]*RY-ry*RY)*PXU;return[gx,gy]};
+
+
+ // ================= cutscenes: the camera, letterbox bars and spoken subtitles, played in the world itself =================
+ {const css=document.createElement('style');css.textContent=`#stBars:before,#stBars:after{content:'';position:absolute;left:0;right:0;height:0;background:#000;transition:height .8s ease;z-index:46}#stBars:before{top:0}#stBars:after{bottom:0}#stBars.on:before,#stBars.on:after{height:11%}
+  #stBars{position:absolute;inset:0;pointer-events:none;z-index:46}#stSub{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);max-width:80%;text-align:center;z-index:47;font:12px/1.8 "Press Start 2P",monospace;color:#f3e6c4;text-shadow:0 2px 0 #000,0 0 8px #000;pointer-events:none;transition:opacity .5s}#stSub b{color:#ffd23b;display:block;font-size:10px;margin-bottom:4px}
+  #stTitle{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:47;text-align:center;font-family:"Press Start 2P",monospace;color:#ffd23b;text-shadow:0 3px 0 #000,0 0 14px #000;pointer-events:none;opacity:0;transition:opacity 1.2s}#stTitle.on{opacity:1}#stTitle small{display:block;color:#e8dcc0;font-size:11px;margin-top:14px}#stTitle span{font-size:22px}`;document.head.append(css);
+  const host=document.getElementById('screen')||document.body;for(const id of ['stBars','stSub','stTitle']){const d=document.createElement('div');d.id=id;host.append(d)}}
+ S.cine=null;S.camFol=null;S.dawnT=null;
+ const sub=(who,text)=>{const e=$s('stSub');e.innerHTML=who?`<b>${esc(who)}</b>${esc(text)}`:esc(text);e.style.opacity=text?1:0;if(text)S.voice(who||'Narrator',text)};
+ S.title=(big,small,ms=5200)=>{const e=$s('stTitle');e.innerHTML=`<span>${esc(big)}</span><small>${esc(small||'')}</small>`;e.classList.add('on');clearTimeout(S._tt);S._tt=setTimeout(()=>e.classList.remove('on'),ms)};
+ // a cutscene is a list of beats [start frame, function]; the heroes stand still, the camera is the cutscene's
+ S.playCine=(beats,len,done,opts={})=>{const pin=players.map(p=>[p.x,p.y]);S.cine={t:0,beats:beats.slice().sort((a,b)=>a[0]-b[0]),len,done,pin,opts,z0:V3.z,yaw0:V3.yaw,i:0};$s('stBars').classList.add('on');$s('stPrompt').style.visibility='hidden';$s('stObj').style.visibility='hidden'};
+ const endCine=()=>{const c=S.cine;if(!c)return;S.cine=null;S.camFol=null;S.camOv=null;V3.z=c.z0;$s('stBars').classList.remove('on');sub('','');$s('stPrompt').style.visibility='';$s('stObj').style.visibility='';if(c.done)c.done()};
+ S.cineTick=()=>{const c=S.cine;if(!c)return false;c.t++;players.forEach((p,i)=>{if(c.pin[i]){p.x=c.pin[i][0];p.y=c.pin[i][1]}p.swing=null});
+  while(c.i<c.beats.length&&c.beats[c.i][0]<=c.t){try{c.beats[c.i][1](c)}catch(e){console.error(e)}c.i++}
+  if(c.cam)c.cam(c);if(c.t>=c.len)endCine();return true};
+ // skip with Space / Enter / A after the first second
+ addEventListener('keydown',e=>{if(!S.cine||S.cine.t<60)return;if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();S.cine.t=S.cine.len;for(const b of S.cine.beats.slice(S.cine.i))if(b[2])try{b[1](S.cine)}catch(_){}}},true);
+ // the camera: look at a point from a direction (yaw) and zoom, eased
+ // the camera looks at (x,y) facing yaw (0 = north), tilted down by pitch degrees, at a distance set by zoom; eased
+ const camAt=(x,y,yaw,pitch,zoom,k=.04)=>{const f=S.camFol||{};S.camFol={x:f.x==null?x:f.x+(x-f.x)*k*1.5,y:f.y==null?y:f.y+(y-f.y)*k*1.5,fx:Math.sin(yaw),fy:-Math.cos(yaw),alive:true,mv:false,i:0,h:players[0].h,joined:true};
+  V3.yaw+=wrapA(yaw-V3.yaw)*k;if('yawT' in V3)V3.yawT=V3.yaw;const o=S.camOv||{pitch:30*Math.PI/180,zoom:.8};S.camOv={pitch:o.pitch+(pitch*Math.PI/180-o.pitch)*k,zoom:o.zoom+(zoom-o.zoom)*k}};
+
+ // ---------- the relighting of the Dawnfire ----------
+ S.fx={beam:0,ring:-1,flare:0,fire:0};
+ const beamModel=h=>()=>{const {M,E}=mkModel();M.push(partF([0,0,0],[0,0,h],7,2,'#ffe8a0',1));M.push(partF([0,0,0],[0,0,h*.8],13,6,'#ffb040',1));return M};
+ const ringModel=()=>{const {M,E}=mkModel();for(let i=0;i<64;i++){const a=i/64*TAU;E(Math.cos(a)*100,Math.sin(a)*100,0,5,5,2,'#ffd070',1)}return M};
+ const fireModel=q=>()=>{const {M,E}=mkModel(),f=.4+q*.18;E(0,0,6*f,8*f,8*f,11*f,'#ff7a28',1);E(0,0,9*f,5*f,5*f,9*f,'#ffd060',1);E(0,0,13*f,2.5*f,2.5*f,6*f,'#fff2c0',1);return M};
+ const flareModel=()=>{const {M,E}=mkModel();E(0,0,0,30,30,30,'#ff3a1a',1);E(0,0,0,70,70,70,'#7a1206',1);return M};
+ S.fxModels=(add)=>{const fx=S.fx;if(S.map!=='village'||!V3.proj)return;const X=14*T,Z=10*T;
+  if(fx.fire>0){const q=Math.min(7,Math.round(fx.fire*7));add('bfire'+q+'f',fireModel(q),X,Z,{f:[0,1],lift:126})}
+  if(fx.beam>0){const h=Math.round(fx.beam*12)*80;if(h>0)add('beam'+h+'b',beamModel(h),X,Z,{f:[0,1],lift:126,a:Math.min(1,fx.beam*1.5)})}
+  if(fx.ring>=0)add('lring',ringModel,X,Z,{f:[0,1],lift:4,sc:fx.ring,a:Math.max(0,1-fx.ring/40)});
+  if(fx.flare>0){const [mx,my]=[900,150],cx=(mx-HV[0]*RX)*PXU,cz=(my-HV[1]*RY)*PXU,d=Math.hypot(cx,cz),k=5600/d;add('vkflare',flareModel,cx*k,cz*k,{f:[0,1],lift:420*fx.flare,sc:.4+fx.flare*1.2,a:fx.flare})}};
+ S.dawnF=()=>S.dawnT==null?(S.flags.relit?1:0):S.dawnT;
+ S.relightScene=done=>{const X=14*T,Z=10*T,TX=X,TZ=Z+40;S.dawnT=0;S.fx.fire=.05;
+  const B=[
+   [1,c=>{c.cam=c2=>camAt(X,Z,-.35+c2.t*.0009,20,1.25,c2.t<3?1:.05);sub('Narrator','The Ember catches in the roots. Far above, the Dawnfire stirs.')}],
+   [150,c=>{tone(80,1.2,'sine',.08,160);sub('','')}],
+   [170,c=>{const g=()=>{if(!S.cine)return;S.fx.fire=Math.min(1,S.fx.fire+.012);if(S.fx.fire<1)requestAnimationFrame(g)};g();jingle(['D4','A4','D5','F5','A5','D6'],.12,1,2.6)}],
+   [260,c=>{flashT=18;SFX.boom();const g=()=>{if(!S.cine)return;S.fx.beam=Math.min(1,S.fx.beam+.03);if(S.fx.beam<1)requestAnimationFrame(g)};g();sub('Narrator','Light pours up through the stone and into the sky, a pillar of fire over Hearthvale.')}],
+   [420,c=>{S.fx.ring=0;const g=()=>{if(!S.cine&&S.fx.ring<0)return;S.fx.ring+=.35;S.dawnT=Math.min(1,(S.dawnT||0)+.006);if(S.fx.ring<40)requestAnimationFrame(g);else S.fx.ring=-1};g();tone(200,2,'triangle',.05,600);c.cam=c2=>camAt(X,Z+40,.15,34,3.2,.03);sub('Narrator','A wave of light rolls out over the rooftops, the walls, the dark woods. For the first time in nine nights, dawn touches the hills.')}],
+   [700,c=>{c.cam=c2=>camAt(X,Z-80,-.03,4,1.1,.035);sub('','')}],
+   [790,c=>{const g=()=>{if(!S.cine)return;S.fx.flare=Math.min(1,S.fx.flare+.02);if(S.fx.flare<1)requestAnimationFrame(g)};g();tone(55,2.4,'sawtooth',.07,38);sub('The Lich-Father','One fire. You have lit one fire, little keeper, and every eye in my house has turned to see it.')}],
+   [1000,c=>{tone(45,1.6,'sawtooth',.06,30);sub('The Lich-Father','Light the others if you can. I will be waiting at the bottom of the world.')}],
+   [1190,c=>{const g=()=>{S.fx.flare=Math.max(0,S.fx.flare-.02);if(S.fx.flare>0)requestAnimationFrame(g)};g();const L=lead();c.cam=c2=>camAt(L.x,L.y,0,30,.9,.05);sub('','')}],
+   [1300,c=>{},1]];
+  S.playCine(B,1320,()=>{S.dawnT=null;S.fx={beam:0,ring:-1,flare:0,fire:0};done&&done()})};
+
+ // ---------- Act II: the Hearth Road ----------
+ // the road from Hearthvale's North Gate to the Goldfield crossroads, on the map
+ const HROAD=K.roads[0];
+ const roadAt=f=>{let tot=0;const seg=[];for(let i=0;i<HROAD.length-1;i++){const l=Math.hypot(HROAD[i+1][0]-HROAD[i][0],HROAD[i+1][1]-HROAD[i][1]);seg.push(l);tot+=l}let d=f*tot;for(let i=0;i<seg.length;i++){if(d<=seg[i]){const u=d/seg[i];return[HROAD[i][0]+(HROAD[i+1][0]-HROAD[i][0])*u,HROAD[i][1]+(HROAD[i+1][1]-HROAD[i][1])*u]}d-=seg[i]}return HROAD[HROAD.length-1]};
+ const rOf=p=>[Math.floor(p[0]/RX),Math.floor(p[1]/RY)],tileIn=(p,r)=>[Math.round((p[0]-r[0]*RX)*2),Math.round((p[1]-r[1]*RY)*2)];
+ const EV={refugees:roadAt(.16),ambush:roadAt(.55),camp:roadAt(.93)};
+ for(const k in EV)if(rOf(EV[k])[0]===HV[0]&&rOf(EV[k])[1]===HV[1])EV[k]=[EV[k][0],HV[1]*RY-4];
+ S.EV=EV;
+ const inRgn=k=>{const r=rOf(EV[k]);return S.map==='region'&&S.rgn[0]===r[0]&&S.rgn[1]===r[1]};
+ // the destinations: each region's beacon on the map
+ S.DEST={};for(const b of K.beacons)S.DEST[b[2]]=[b[0],b[1]];
+ // new people on the road, built from the heroes' figures like the villagers
+ const addLook=(key,base,over)=>{LOOK['npc_'+key]=Object.assign(strip({...LOOK[base]}),over);MON['npc_'+key]={hp:1,spd:0,score:0,col:'#ffd070'};try{IMG['npc_'+key+'2']=buildChar('npc_'+key,1)}catch(e){}};
+ addLook('joss','warrior',{top:'#6a5a3a',legs:'#4a3a28',belt:'#3a2a1a',hair:'#8a6a3a',beard:'#7a5a2a',club:'#6a4a2a'});
+ addLook('hilde','elf',{top:'#8a4a3a',arm:'#7a3a2a',legs:'#5a3a2a',hair:'#d8b060',acc:'none',belt:'#c8a060'});
+ addLook('ada','wizard',{top:'#2a2a30',arm:'#2a2a30',belt:'#c8c8c0',hair:'#d8d4c8',acc:'hood',boots:'#1a1a1a'});
+ addLook('tamsin','wizard',{top:'#6a2a5a',arm:'#5a2a4a',belt:'#d8a030',hair:'#3a2a1a',acc:'none',boots:'#3a2a1a'});
+ const road2=(k,name,col,id)=>({k,name,col,t:'npc_'+k,lvl:2,x:0,y:0,fx:0,fy:1,mv:false,dead:false,flash:0,inv:false,id:3950+id,hp:1,maxhp:1,seen:0,map:'region',ev:k==='joss'||k==='hilde'?'refugees':'camp',hidden:true});
+ S.npcs.push(road2('joss','Joss Tanner','#c8a060',1),road2('hilde','Hilde Tanner','#e0a070',2),road2('ada','Sister Ada','#d8d8e0',3),road2('tamsin','Tamsin the peddler','#d080c0',4));
+ S.npcVis=n=>!n.hidden&&(n.map||'village')===S.map&&(n.map!=='region'||inRgn(n.ev));
+ // where things stand in a region: the nearest open ground to a map point
+ const openNear=(tx,ty,avoidRoad)=>{for(let r=0;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=tx+dx,y=ty+dy;if(x<3||y<3||x>MW-4||y>MH-4)continue;const t=x+y*MW;if(tiles[t]!==0||gmap[t])continue;if(avoidRoad&&S.rB&&S.rB[t]==='road')continue;return[x,y]}return[tx,ty]};
+ S.placeRoad=()=>{if(S.map!=='region')return;
+  if(inRgn('refugees')&&!S.flags.refMet){const r=rOf(EV.refugees),[tx,ty]=tileIn(EV.refugees,r),a=openNear(tx+2,ty,1),b=openNear(tx+3,ty+1,1);const j=S.npc('joss'),h=S.npc('hilde');j.x=a[0]*T+8;j.y=a[1]*T+8;h.x=b[0]*T+8;h.y=b[1]*T+8;j.hidden=h.hidden=false}
+  if(inRgn('camp')){const r=rOf(EV.camp),[tx,ty]=tileIn(EV.camp,r),c=openNear(tx+4,ty,1);S.camp={x:c[0]*T+8,y:c[1]*T+8};
+   for(const t of [...S.cols])if(Math.hypot(t[0]-S.camp.x,t[1]-S.camp.y)<70)S.cols.splice(S.cols.indexOf(t),1);
+   S.blocks=S.blocks.filter(b=>Math.hypot(b.X-S.camp.x,b.Z-S.camp.y)>70);
+   const a=S.npc('ada'),m=S.npc('tamsin');a.x=S.camp.x-28;a.y=S.camp.y+14;m.x=S.camp.x+30;m.y=S.camp.y-10;a.hidden=m.hidden=false;addCol(S.camp.x,S.camp.y,9);addCol(S.camp.x+34,S.camp.y-34,12);addCol(S.camp.x-36,S.camp.y-30,12)}else S.camp=null;
+  if(inRgn('ambush')){const r=rOf(EV.ambush),[tx,ty]=tileIn(EV.ambush,r),w=openNear(tx-2,ty,1);S.waystone={x:w[0]*T+8,y:w[1]*T+8};addCol(S.waystone.x,S.waystone.y,6)}else S.waystone=null};
+ // camp and waystone models
+ const campfireModel=fr=>()=>{const {M,E}=mkModel();for(let i=0;i<7;i++){const a=i/7*TAU;E(Math.cos(a)*7,Math.sin(a)*7,1.2,2.4,2.4,1.8,'#5a5650')}M.push(partF([-6,-2,1],[6,2,2],1.2,1.2,'#4a2c16'));M.push(partF([-2,-6,1.5],[2,6,1.5],1.2,1.2,'#3e2410'));const f=fr?1.1:.9;E(0,0,4*f,4,4,6*f,'#ff7a28',1);E(0,0,6*f,2.4,2.4,5*f,'#ffd060',1);return M};
+ const tentModel=c=>()=>{const {M,PS,F}=yUp();PS([[-14,0,12],[14,0,12],[14,17,0],[-14,17,0]],.6,c);PS([[-14,0,-12],[14,0,-12],[14,17,0],[-14,17,0]],.6,c);PS([[-14,0,12],[-14,0,-12],[-14,17,0]],.6,'#3a2a1a');F([-15,17,0],[15,17,0],.7,.7,'#4a3420');return M};
+ const cartModel=()=>{const {M,B,F,E}=yUp();B(0,7,0,12,2,7,'#6a4626');B(0,11,0,12,3,.6,'#5a3a1e');for(const [x,z] of [[-8,8],[8,8],[-8,-8],[8,-8]])F([x,4.5,z],[x,4.5,z*1.12],4.5,4.5,'#3a2414');B(0,13,0,10,3,6,'#8a7a5a');return M};
+ const waystoneModel=()=>{const {M,B,F,E}=yUp(),c='#7a7466';B(0,10,0,3.6,10,2.2,c);B(0,21,0,4.4,1.4,2.6,'#6a6458');B(1.5,24,0,2.4,2.4,1.6,c);E(0,14,2.3,1.6,1.6,.4,'#3a6a8a',1);return M};
+ const signModel=()=>{const {M,B,F}=yUp();F([0,0,0],[0,26,0],1,1,'#5a3a1e');for(const [y,a] of [[22,.3],[18,-.5],[14,1.2]])B(Math.cos(a)*5,y,Math.sin(a)*5,6,1.4,.5,'#8a6a3a');return M};
+ S.roadModels=(add,inR)=>{if(S.map!=='region')return;
+  if(S.camp&&inR(S.camp.x,S.camp.y,60)){const c=S.camp,fr=(frame>>3)&1;add('cfire'+fr+'c',campfireModel(fr),c.x,c.y,{f:[0,1]});add('tentr',tentModel('#8a6a4a'),c.x+34,c.y-34,{f:[0,1]});add('tentg',tentModel('#5a6a4a'),c.x-36,c.y-30,{f:[1,0]});add('cart',cartModel,c.x+2,c.y-52,{f:[1,0]});add('sgn',signModel,c.x+44,c.y+26,{f:[0,1]})}
+  if(S.waystone&&inR(S.waystone.x,S.waystone.y,40))add('wstone',waystoneModel,S.waystone.x,S.waystone.y,{f:[0,1]})};
+ // the story on the road
+ const ACT2_STEPS=['Follow the Hearth Road north','Speak with the travellers on the road','Get past the old waystone','Reach the camp at the Goldfield crossroads','Read the waystone at the crossroads and choose your road'];
+ S.startAct2=()=>{S.state='act2';S.flags.act2=1;if(S.Q.north&&!S.Q.north.done)qstep('north',1);quest('road','The Hearth Road','main',ACT2_STEPS);S.cp={map:'village',x:21,y:4};
+  S.title('ACT II','THE KINGDOM OF ALDERMERE',6000);setTimeout(()=>S.say([{who:'Narrator',text:'Beyond the gate the road runs north through the hills towards Goldfield. Somewhere out there, '+(S.vote||'the north')+' waits in the dark.'}]),2600)};
+ S.act2Target=()=>{if(S.state!=='act2'&&S.state!=='kingdom')return null;const q=S.Q.road,st=q&&!q.done?q.step:5,tgt=st<=1?EV.refugees:st===2?EV.ambush:st<=4?EV.camp:(S.DEST[S.vote]||EV.camp);
+  const [mx0,my0]=S.map==='region'?[S.rgn[0]*RX,S.rgn[1]*RY]:[HV[0]*RX,HV[1]*RY];const lbl=st<=1?'TRAVELLERS':st===2?'THE WAYSTONE':st<=4?'GOLDFIELD CROSSROADS':(S.vote||'').toUpperCase();
+  if(S.map==='region'&&st<=1&&inRgn('refugees')){const j=S.npc('joss');return{p:[j.x,j.y,1],l:'TRAVELLERS'}}
+  if(S.map==='region'&&st<=4&&st>=3&&S.camp)return{p:[S.camp.x+44,S.camp.y+26],l:st===4?'WAYSTONE SIGN':'CAMP'};
+  return{p:[(tgt[0]-mx0)*PXU,(tgt[1]-my0)*PXU],l:lbl}};
+ S.act2Tick=()=>{if(S.state!=='act2'&&S.state!=='kingdom')return;const q=S.Q.road,L=lead();if(!L)return;
+  if(q&&q.step===0&&S.map==='region')qstep('road',1);
+  // the ambush at the waystone
+  if(S.map==='region'&&inRgn('ambush')&&!S.flags.amb&&S.waystone&&Math.hypot(L.x-S.waystone.x,L.y-S.waystone.y)<170){S.flags.amb=1;if(q.step<2)qstep('road',2);const w=S.waystone,tx=w.x/T|0,ty=w.y/T|0;
+   banner={t:'AMBUSH!',n:120};SFX.boom();flashT=6;for(let i=0;i<5;i++)spawnAt('skeleton',tx-8,ty-7,tx+8,ty+7,1);for(let i=0;i<2;i++)spawnAt('ghost',tx-8,ty-7,tx+8,ty+7,1);
+   S.say([{who:'Korrin',text:'Company. Out of the ditches, both sides of the road.'},{who:'Brynja',text:'Shields up! Back to back!'}])}
+  if(S.flags.amb===1&&!mons.some(m=>!m.dead&&!(m.t&&String(m.t).startsWith('npc_')))){S.flags.amb=2;qstep('road',3);for(const t of [idx(S.waystone.x/T|0,(S.waystone.y/T|0)+1)])if(tiles[t]===0)items.set(t,'treasure');
+   S.say([{who:'Aldous',text:'They were waiting for us, by the old waystone. As if someone told them we were coming.'},{who:'Elowen',text:'Someone did. The dead see what their master sees.'},{who:'Brynja',text:'Then we keep moving. The crossroads camp is not far.'}])}
+  if(S.map==='region'&&S.camp&&q&&q.step<3&&Math.hypot(L.x-S.camp.x,L.y-S.camp.y)<200){if(!S.flags.amb){S.flags.amb=2}qstep('road',3)}
+  if(S.map==='region'&&S.camp&&q&&q.step===3&&Math.hypot(L.x-S.camp.x,L.y-S.camp.y)<120){qstep('road',4);S.cp={map:'region',rgn:S.rgn.slice(),x:S.camp.x/T|0,y:(S.camp.y/T|0)+3};
+   S.say([{who:'Narrator',text:'A ring of carts, two patched tents and a fire. Goldfield\'s beacon tower stands dark on the hill above the crossroads.'},{who:'Sister Ada',text:'Travellers? Come into the light. You came up the Hearth Road... then that fire in the south was Hearthvale\'s Dawnfire? We thought it a trick of the dead.'}])}
+  // the honest end of what is built so far
+  if(S.state==='kingdom'&&S.vote&&S.DEST[S.vote]&&!S.flags.edgeSaid){const [mx,my]=S.where(),d=Math.hypot(mx-S.DEST[S.vote][0],my-S.DEST[S.vote][1]);if(d<60){S.flags.edgeSaid=1;S.say([{who:'Narrator',text:S.vote+' lies ahead. Its beacon dungeon, its people and its choice are the next part to be built in this preview.'}])}}};
+ // talking to the people of the road
+ S.talkRoad=n=>{if(n.k==='joss'||n.k==='hilde'){if(S.flags.refMet){S.say([{who:n.name,text:'Hearthvale\'s gates. We will not forget.'}]);return true}
+   S.say([{who:'Joss Tanner',text:'Stay back! ...You are living. Gods be thanked. We are out of Goldfield, three days on foot.'},{who:'Hilde Tanner',text:'The dead came up out of the barley. The abbey bells stopped ringing, and then the beacon went out.'},
+    {who:'Joss Tanner',text:'Last night we saw a fire in the south, bright as day. Is it true? Is there light in Hearthvale?'},
+    {who:S.NAMES[hid(lead())]+' (leader)',text:'What do you tell them?',choices:['Hearthvale stands. Go south, the gates are open'+(S.larder?' (and share food from the larder)':''),'The road south is not safe either. Hide and wait','Ask what they saw on the road ahead'],on:c=>{S.refC=c}}],
+    ()=>{S.flags.refMet=1;qstep('road',2);const c=S.refC;
+     if(c===0){if(S.larder){S.larder--;S.flags.refFed=1}S.say([{who:'Hilde Tanner',text:'Light in Hearthvale... Joss, did you hear? '+(S.flags.refFed?'And food. Bless you, all of you.':'Come on, before the light fails.')},{who:'Joss Tanner',text:'Take this. My father carved it. A charm against the dark, he said. Maybe it is.'},{who:'Narrator',text:'They hurry south down the road towards the light.'}],()=>{S.gold+=15;S.flags.charm=1;say('Received a carved charm',2,false);for(const k of ['joss','hilde'])S.npc(k).hidden=true})}
+     else if(c===1)S.say([{who:'Joss Tanner',text:'Hide? There is nowhere left to hide. ...We will try the woods.'},{who:'Elowen',text:'That was not kind, leader. True, perhaps. Not kind.'}],()=>{for(const k of ['joss','hilde'])S.npc(k).hidden=true})
+     else S.say([{who:'Joss Tanner',text:'Dead men by the old waystone, half a day north. They stood still as stones until we passed. Waiting.'},{who:'Aldous',text:'Waiting for whom?'},{who:'Hilde Tanner',text:'Not for us, I think. Go carefully. And thank you.'}],()=>{S.flags.warned=1;for(const k of ['joss','hilde'])S.npc(k).hidden=true})});return true}
+  if(n.k==='ada'){S.flags.adaTalk=1;S.say([{who:'Sister Ada',text:'I kept the bells at the Silent Abbey. Before it was silent. The Abbot locked the gates from inside and would not open them, not even for us.'},{who:'Sister Ada',text:'Three nights later the beacon on the hill went dark. We ran. Only a few of us.'},{who:'Aldous',text:'The Order built the abbey around Goldfield\'s barrow-mouth. If the Abbot sealed himself in with it...'},{who:'Sister Ada',text:'Then he is with them now. If you go to Goldfield, go in daylight. If there is any daylight left.'}]);return true}
+  if(n.k==='tamsin'){S.say([{who:'Tamsin the peddler',text:'Buyer or bandit? Buyer, good. Hot stew, ten gold. A healing draught, twenty-five. Prices went up when the sun went out.',choices:['Stew (10 gold)','Healing draught (25 gold)','Just looking'],on:c=>{const cost=[10,25,0][c];if(!cost)return;if(S.gold<cost){S.tip('Not enough gold.');return}S.gold-=cost;const L=lead(),t=idx(L.x/T|0,(L.y/T|0)+1);items.set(tiles[t]===0?t:idx(L.x/T|0,L.y/T|0),c?'potion':'food');SFX.treasure()}}]);return true}
+  return false};
+ S.useRoad=()=>{if(S.map!=='region')return null;
+  if(S.camp&&near(S.camp.x,S.camp.y,30))return{label:'Rest by the fire',go:()=>{for(const p of players)if(p.alive)p.hp=Math.max(p.hp,800);S.cp={map:'region',rgn:S.rgn.slice(),x:S.camp.x/T|0,y:(S.camp.y/T|0)+3};jingle(['C4','G4','C5'],.12,1,1.4);S.say([{who:'Narrator',text:'You rest a while by the fire. Wounds close, and the dark feels a little further away.'}])}};
+  if(S.camp&&near(S.camp.x+44,S.camp.y+26,28))return{label:'Read the waystone sign',go:()=>{const v=S.vote||'Kingsreach',d=S.DEST[v],[mx,my]=S.where(),ang=Math.atan2(d[1]-my,d[0]-mx),dir=['east','south-east','south','south-west','west','north-west','north','north-east'][((Math.round(ang/(Math.PI/4))%8)+8)%8];
+    S.say([{who:'Narrator',text:'Old letters cut into the post, the paint long gone. KINGSREACH, NORTH. SALTMERE, WEST. FENMOOR, EAST. GOLDFIELD ABBEY, UP THE HILL. WHISPERWOOD and IRONSPINE, far north, past the city.'},
+     {who:S.NAMES[hid(lead())]+' (leader)',text:'The fellowship chose '+v+'. The road there runs '+dir+'.'},{who:'Brynja',text:'Then that is our road. Four Embers in Maren\'s pouch, six lands in the dark. Let us not waste the light.'}],
+     ()=>{qstep('road',5);S.state='kingdom';quest('kingdom','The Kingdom of Aldermere','main',['Travel to '+v+' (follow the arrow and the map)']);S.title('THE ROAD TO '+v.toUpperCase(),'Follow the arrow, or open the map',4200)})}};
+  if(S.waystone&&near(S.waystone.x,S.waystone.y,28))return{label:'Look at the old waystone',go:()=>S.say([{who:'Aldous',text:'An Order milestone. The sigil of the Ember, and a line underneath: "Four days to the Father\'s house." Someone has scratched out "Father" and written "Pit".'}])};
+  return null};
 
  window.__story={S,usable,talk,next,get G(){return{items,players,mons,pads,padTo,shots,ac,V3}},get lead(){return lead()}};
 }

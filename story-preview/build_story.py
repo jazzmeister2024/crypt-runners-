@@ -49,6 +49,13 @@ HOOKS = [
     ("else if(V3.z<=.06){", "else if(V3.z<=.06||STORY.on){"),
     ("if(camOf().inv)lv=-lv;", "if(camOf().inv)lv=-lv;if(STORY.on&&STORY.lookV)lv+=STORY.lookV();"),
     ("V3.eye=eye;V3.dsh=", "if(STORY.on&&STORY.camClamp)STORY.camClamp(eye,look);V3.eye=eye;V3.dsh="),
+    ("uniform sampler2D uTex;uniform sampler2D uDk;", "uniform float uFarDa;uniform vec4 uFogC;uniform vec2 uFogR;uniform vec3 uEyeF;uniform sampler2D uTex;uniform sampler2D uDk;"),
+    ("float da=mix(1.0,d.a,e);", "float da=mix(uFarDa,d.a,e);"),
+    ("gl_FragColor=vec4(o,fp?c.a*(1.0-W):c.a);}", "o=mix(o,uFogC.rgb,clamp((length(vec3(vSP.x,vPY,vSP.y)-uEyeF)-uFogR.x)/max(uFogR.y,1.0),0.0,uFogC.a));gl_FragColor=vec4(o,fp?c.a*(1.0-W):c.a);}"),
+    ("uniform vec3 uLD;uniform vec4 uTint;", "uniform vec4 uFogC;uniform vec2 uFogR;uniform vec3 uEyeF;uniform vec3 uLD;uniform vec4 uTint;"),
+    ("gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}", "c=mix(c,uFogC.rgb,clamp((length(vW-uEyeF)-uFogR.x)/max(uFogR.y,1.0),0.0,uFogC.a));gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}"),
+    ("gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);", "gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);if(typeof STORY==='object'&&STORY.fogSet)STORY.fogSet(gl,W.p,true);"),
+    ("gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);", "gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);if(typeof STORY==='object'&&STORY.fogSet)STORY.fogSet(gl,P.p,false);"),
     ("function g3follow(){", "function g3follow(){if(STORY.on&&STORY.camFol)return STORY.camFol;"),
     # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
     ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),

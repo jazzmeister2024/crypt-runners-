@@ -659,7 +659,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.06}S.smoke=S.smoke.filter(p=>p.t<p.max)};
 
  // ---------- the per-frame world step ----------
- S.world=()=>{stepWind();if(S.wxTick)S.wxTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+ S.world=()=>{stepWind();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
   if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad()};
@@ -714,7 +714,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   else if(k==='dhole'){B(0,11.5,.6,6.2,11.6,.4,'#050302')}
   else if(k==='door'){B(0,11.5,-.5,6,11.5,.5,'#5a3418');B(0,23.6,-.7,7.4,1,.7,dk);for(const x of [-6.6,6.6])B(x,11.5,-.7,.8,11.5,.7,dk);E(3.6,11,-1.1,.7,.7,.7,'#d8b050')}
   return M};
- S.worldModels=(add,inR)=>{try{if(S.ropeModels)S.ropeModels(add,inR);if(S.vistaModels)S.vistaModels(add);if(S.landModels)S.landModels(add,inR);
+ S.worldModels=(add,inR)=>{try{if(S.snowModels)S.snowModels(add,inR);if(S.ropeModels)S.ropeModels(add,inR);if(S.vistaModels)S.vistaModels(add);if(S.landModels)S.landModels(add,inR);
   const w=S.wind,F=[-Math.cos(w.a),-Math.sin(w.a)],FL=[Math.sin(w.a),-Math.cos(w.a)];
   const ey=V3.eye,eD=(x,y)=>ey?Math.hypot(x-ey[0],y-ey[2]):999;
   if(S.map==='village'||S.map==='region'){
@@ -1081,7 +1081,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   let h=(n1*2.2+n2*.8-.9)*(.8+2.6*rug);
   for(const hl of C.hills){const ex=(x-hl[0])/(hl[2]*.6),ey=(y-(hl[1]-hl[2]*.18))/(hl[2]*.32),d=Math.sqrt(ex*ex+ey*ey);h+=2.2*Math.max(0,1-d*.8)}
   for(const m of C.mts){const ex=(x-m[0])/(m[3]*.42),ey=(y-(m[1]-m[2]*.35))/(m[2]*.4),e=Math.sqrt(ex*ex+ey*ey);if(e<2.4)h+=2.8*Math.max(0,1-(e-.7)/1.7)}
-  let dR=99;for(const s of C.segW)dR=Math.min(dR,segD(x,y,s)-s[4]);if(dR<6){const bed=Math.max(0,Math.floor((n1*2.2-.7)*(.8+2.6*rug)*.55));h=Math.min(h,bed+Math.max(0,dR)*1.0)}
+  let dR=99;for(const s of C.segW)dR=Math.min(dR,segD(x,y,s)-s[4]);const cy=smooth(.52,.68,vn(x*.018+11,y*.018+3));if(cy>0&&dR<16)h+=cy*2.6*Math.max(0,1-dR/16);
+  if(dR<16){const bed=Math.max(0,Math.floor((n1*2.2-.7)*(.8+2.6*rug)*.55)),gate=vn(x*.22+4,y*.22+8)>.7?.35:1;h=Math.min(h,bed+Math.max(0,dR-(cy>0?.3:0))*(1+2.3*cy*gate))}
   for(const c of C.lakes)h=Math.min(h,Math.max(0,(Math.hypot((x-c[0])/c[2],(y-c[1])/c[3])-1)*c[2]*.9));
   for(const v of C.vil)h*=smooth(6,13,Math.hypot(x-(v[0]+8),y-(v[1]-5)));
   h*=smooth(10,26,Math.hypot(x-(HV[0]*RX+RX/2),y-(HV[1]*RY+RY/2)));
@@ -1108,6 +1109,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const bridges=[];for(const [sx,sy] of [[1,0],[0,1]])for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const t=x+y*MW,pv=t-sx-sy*MW;if(tl[t]!==7||!walk(pv)||lv[pv]<1)continue;
    let n=0;while(n<5){const xx=x+sx*n,yy=y+sy*n;if(xx>=MW||yy>=MH||tl[xx+yy*MW]!==7)break;n++}const ex=x+sx*n,ey=y+sy*n;if(n<1||n>4||ex>=MW||ey>=MH)continue;const e=ex+ey*MW;
    if(!walk(e)||lv[e]!==lv[pv]||h32(wx+x,wy+y,61)>.55)continue;const span=[];for(let k=0;k<n;k++){const q=(x+sx*k)+(y+sy*k)*MW;tl[q]=9;gm[q]=0;B[q]='bridge';lv[q]=lv[pv];span.push(q)}bridges.push({span,d:sx?'h':'v'})}
+  // rope bridges across canyons: between two high banks at the same height, over ground at least two levels lower
+  const nearB=(x,y)=>bridges.some(b=>{const q=b.span[0];return Math.abs(q%MW-x)+Math.abs((q/MW|0)-y)<12});
+  for(const [sx,sy] of [[1,0],[0,1]])for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const pv=(x-sx)+(y-sy)*MW,t=x+y*MW;if(!walk(pv)||lv[pv]<2||lv[t]>lv[pv]-2)continue;
+   let n=0;while(n<10){const xx=x+sx*n,yy=y+sy*n;if(xx>=MW-1||yy>=MH-1)break;const q=xx+yy*MW;if(lv[q]>lv[pv]-2||tl[q]===1)break;n++}const ex=x+sx*n,ey=y+sy*n,e=ex+ey*MW;
+   if(n<2||n>9||ex>=MW||ey>=MH||!walk(e)||lv[e]!==lv[pv]||nearB(x,y)||h32(wx+x,wy+y,67)>.45)continue;const span=[];for(let k=0;k<n;k++){const q=(x+sx*k)+(y+sy*k)*MW;tl[q]=9;gm[q]=0;B[q]='bridge';lv[q]=lv[pv];rp[q]=0;span.push(q)}bridges.push({span,d:sx?'h':'v',hi:1})}
   // ropes up the cliffs, here and there, away from the slopes
   const ropes=[];for(let t=0;t<MW*MH;t++){if(!walk(t)||rp[t])continue;const x=t%MW,y=t/MW|0;if(x<2||y<2||x>MW-3||y>MH-3)continue;
    for(let d=0;d<4;d++){const n=(x+DIRS[d][0])+(y+DIRS[d][1])*MW;if(!walk(n))continue;const dl=lv[n]-lv[t];if(dl<1||dl>2)continue;if(h32(wx+x,wy+y,63+d)>(dl===2?.12:.035))continue;ropes.push({t,n,d,dl});break}}
@@ -1136,12 +1142,15 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
     const ins=(tx,ty,p)=>[clamp(p[0],tx*T+.01,tx*T+T-.01),clamp(p[1],ty*T+.01,ty*T+T-.01)];
     const hA0=surf(ax,ay,...ins(ax,ay,e0)),hA1=surf(ax,ay,...ins(ax,ay,e1)),hB0=surf(bx,by,...ins(bx,by,e0)),hB1=surf(bx,by,...ins(bx,by,e1));
     const inA=ax>=0&&ay>=0,inB=bx<MW&&by<MH,ka=tk(ax,ay),kb=tk(bx,by);
-    if((ka===9&&kb===7)||(kb===9&&ka===7))continue;
+    if((ka===9&&hA0>hB0+.5)||(kb===9&&hB0>hA0+.5)||(ka===9&&kb===7)||(kb===9&&ka===7))continue;
     if(ka===7&&kb===7&&Math.abs(hA0-hB0)>.5){falls.push({x:(e0[0]+e1[0])/2,y:(e0[1]+e1[1])/2,d:dx?'v':'h',top:Math.max(hA0,hB0),bot:Math.min(hA0,hB0),dn:hA0>hB0?[dx,dy]:[-dx,-dy]});continue}
     const bank=(inA&&rp[ax+ay*MW])||(inB&&rp[bx+by*MW]);
     if(inA&&(hA0>hB0+.5||hA1>hB1+.5))face([[e0[0],hA0,e0[1]],[e1[0],hA1,e1[1]],[e1[0],Math.min(hA1,hB1),e1[1]],[e0[0],Math.min(hA0,hB0),e0[1]]],ax*T+8,ay*T+8,dx?e0[1]:e0[0],dx?e1[1]:e1[0],bank);
     if(inB&&(hB0>hA0+.5||hB1>hA1+.5))face([[e0[0],hB0,e0[1]],[e1[0],hB1,e1[1]],[e1[0],Math.min(hA1,hB1),e1[1]],[e0[0],Math.min(hA0,hB0),e0[1]]],bx*T+8,by*T+8,dx?e0[1]:e0[0],dx?e1[1]:e1[0],bank)}}
-  S.falls=falls};
+  S.falls=falls;
+  const ox=S.rgn[0]*MW*T,oz=S.rgn[1]*MH*T,A=S.wobble??5.5;
+  for(let i=0;i<v.length;i+=10){const x=v[i],z=v[i+2],gx=Math.round(x/T),gz=Math.round(z/T);if(Math.abs(x-gx*T)>.05||Math.abs(z-gz*T)>.05)continue;
+   const wx=gx+ox/T,wz=gz+oz/T;v[i]+=(h32(wx,wz,71)-.5)*2*A;v[i+2]+=(h32(wx,wz,73)-.5)*2*A}};
  // the camera rises and falls with your hero, gently
  S.camHv=0;S.camH=()=>{const L=lead();const g=L?S.gh(L.x,L.y):0;S.camHv+=(g-S.camHv)*.12;return S.camHv};
  // figures drop smoothly down a ledge instead of snapping
@@ -1264,10 +1273,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const copyMC=sc=>{const c=document.createElement('canvas');c.width=Math.round(mc.width*sc);c.height=Math.round(mc.height*sc);c.getContext('2d').drawImage(mc,0,0,c.width,c.height);return c};
  // the light version: one quad per run of floor, water or wall top along each row
  const loGeom=V=>{const v=[],push=(P,uv,sh)=>{for(const i of [0,1,2,0,2,3]){const p=P[i];v.push(p[0],p[1],p[2],uv[i][0],uv[i][1],p[0],p[2],sh,p[0],p[2])}};
-  const kind=t=>{const k=V.tl[t];return k===7||k===9?2:k===1?1:0};
+  const LVq=t=>V.lv?V.lv[t]:0,kind=t=>{const k=V.tl[t];return (k===7||k===9?2:k===1?1:0)+LVq(t)*4};
   for(let y=0;y<MH;y++){let x=0;while(x<MW){const kd=kind(x+y*MW);let x2=x+1;while(x2<MW&&kind(x2+y*MW)===kd)x2++;const X0=x*T,X1=x2*T,Z0=y*T,Z1=(y+1)*T;
-    if(kd===0){const P=[[X0,0,Z0],[X1,0,Z0],[X1,0,Z1],[X0,0,Z1]];push(P,P.map(p=>[p[0],p[2]]),143)}
-    else{const h=kd===1?G3.WALL:0,P=[[X0,h,Z0],[X1,h,Z0],[X1,h,Z1],[X0,h,Z1]];push(P,[[X0/W3,Z0/H3],[X1/W3,Z0/H3],[X1/W3,Z1/H3],[X0/W3,Z1/H3]],kd===1?1:3)}x=x2}}return v};
+    const yl=(kd>>2)*16,kk=kd&3;if(kk===0){const P=[[X0,yl,Z0],[X1,yl,Z0],[X1,yl,Z1],[X0,yl,Z1]];push(P,P.map(p=>[p[0],p[2]]),143)}
+    else{const h=(kk===1?G3.WALL:0)+yl,P=[[X0,h,Z0],[X1,h,Z0],[X1,h,Z1],[X0,h,Z1]];push(P,[[X0/W3,Z0/H3],[X1/W3,Z0/H3],[X1/W3,Z1/H3],[X0/W3,Z1/H3]],kk===1?1:3)}x=x2}}return v};
  // build one neighbour in the sandbox: its map art, and (near ones) the engine's full 3D build
  const SB2=SBK.concat(['trees','fences','bushes','rocks','reeds','ftiles','npcsVis']);
  const g3sandbox=(V,lo)=>{const sv={tiles,gmap,roomOf,items,sconces},so={};for(const k of SB2)so[k]=S[k];const v3={...V3},bk=copyMC(1);let cap=null,cv=null;
@@ -1465,13 +1474,37 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(k==='storm'&&out&&Math.random()<.0025*a){W.flash=10;setTimeout(()=>{try{tone(50,.9,'sawtooth',.05,30);tone(70,.6,'square',.03,40)}catch(e){}},300+Math.random()*1500)}if(W.flash>0)W.flash--;
   const c=$s('stWx');if(!c)return;const r=c.getBoundingClientRect();if(c.width!==Math.round(r.width/2)){c.width=Math.round(r.width/2);c.height=Math.round(r.height/2)}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(!out||!a&&k==='clear')return;
   const w=c.width,h=c.height,wind=Math.cos(S.wind.a)*S.wind.s*.6;
-  if(k==='mist'){const gr=g.createRadialGradient(w/2,h*.55,h*.15,w/2,h*.55,h*.85);gr.addColorStop(0,'rgba(170,180,190,0)');gr.addColorStop(1,'rgba(170,180,190,'+(.78*a)+')');const top=Math.round(h*.1);g.fillStyle=gr;g.fillRect(0,top,w,h-top);g.fillStyle='rgba(160,170,180,'+(.1*a)+')';g.fillRect(0,top,w,h-top);const tg=g.createLinearGradient(0,top,0,top+20);tg.addColorStop(0,'rgba(0,0,0,0)');}
+  if(k==='mist'){const dk=S.dawnF?S.dawnF():0,cr=Math.round(26+44*dk),cg=Math.round(32+44*dk),cb=Math.round(42+42*dk),gr=g.createRadialGradient(w/2,h*.55,h*.1,w/2,h*.55,h*.8);gr.addColorStop(0,'rgba('+cr+','+cg+','+cb+',0)');gr.addColorStop(1,'rgba('+cr+','+cg+','+cb+','+(.82*a)+')');const top=Math.round(h*.1);g.fillStyle=gr;g.fillRect(0,top,w,h-top);g.fillStyle='rgba('+cr+','+cg+','+cb+','+(.22*a)+')';g.fillRect(0,top,w,h-top);const tg=g.createLinearGradient(0,top,0,top+20);tg.addColorStop(0,'rgba(0,0,0,0)');}
   if(wet||k==='snow'){const n=Math.round((k==='drizzle'?70:k==='rain'?220:k==='storm'?380:180)*a);while(drops.length<n)drops.push({x:Math.random()*w,y:Math.random()*h,v:.7+Math.random()*.6});drops.length=n;
    g.strokeStyle=k==='snow'?'rgba(255,255,255,.9)':'rgba(190,210,235,.55)';g.fillStyle='rgba(255,255,255,.85)';g.lineWidth=1;g.beginPath();
    for(const d of drops){if(k==='snow'){d.y+=1.1*d.v;d.x+=wind*.6+Math.sin(frame*.03+d.v*9)*.4;g.moveTo(d.x+1.3,d.y);g.arc(d.x,d.y,1.3*d.v,0,7)}else{const sp=(k==='storm'?9:7)*d.v;d.y+=sp;d.x+=wind*2.2;g.moveTo(d.x,d.y);g.lineTo(d.x-wind*2.2,d.y-sp*1.4)}if(d.y>h){d.y-=h;d.x=Math.random()*w}if(d.x>w)d.x-=w;if(d.x<0)d.x+=w}
    if(k==='snow')g.fill();else g.stroke();
    g.fillStyle='rgba(20,28,40,'+((k==='storm'?.28:k==='rain'?.16:k==='snow'?.05:.07)*a)+')';g.fillRect(0,0,w,h)}
   if(W.flash>0){g.fillStyle='rgba(230,236,255,'+(W.flash/10*.7)+')';g.fillRect(0,0,w,h)}};
+ // ---------- glowing through: when not fully zoomed in, a hero hidden behind trees or houses shows as an outline ----------
+ // is a tree, a house or a block of scenery between the camera and this figure?
+ const blocked=e=>{const ey=V3.eye;if(!ey)return false;const ax=ey[0],az=ey[2],bx=e.x-ax,bz=e.y-az,L2=bx*bx+bz*bz||1;
+  const hit=(x,z,r)=>{const u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=.97)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
+  for(const c of S.blocks||[]){if(Math.abs(c.X-e.x)>220||Math.abs(c.Z-e.y)>220)continue;if(c.pts)for(const q of c.pts)if(hit(q[0],q[1],q[2]*.8))return true}
+  for(const h of (S.map==='village'?HOUSES:S.houses)||[]){const [x0,y0,x1,y1]=h,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2,r=Math.max(x1-x0+1,y1-y0+1)*T*.5;if(Math.abs(X-e.x)<260&&Math.abs(Z-e.y)<260&&hit(X,Z,r))return true}
+  if(S.map==='village'&&hit(14*T,10*T,22))return true;return false};
+ S.glowThrough=(gl,L,sil)=>{if(!S.on||(S.fadeOn&&S.fadeOn())||!V3.proj)return;const hs=L.filter(o=>o.hero&&o.hero.alive&&o.a>=.5&&blocked(o.hero));if(!hs.length)return;
+  // drawn on top of whatever is in the way, in each hero's colour
+  const df=gl.depthFunc;gl.depthFunc=()=>df.call(gl,gl.ALWAYS);try{sil(gl,hs)}finally{gl.depthFunc=df;df.call(gl,gl.LEQUAL)}};
+ // ---------- snow that settles: up to knee deep, melting when it stops; deep snow slows you ----------
+ S.snowD=0;const SNOWH=7;
+ S.snowTick=()=>{const W=S.wx,out=S.outdoor&&S.outdoor()&&(S.map==='region'||S.map==='village');
+  if(out&&W.k==='snow')S.snowD=Math.min(1,S.snowD+W.a/(60*90));else S.snowD=Math.max(0,S.snowD-1/(60*(W.k==='rain'||W.k==='drizzle'?25:60)))};
+ S.snowK=()=>1-.45*S.snowD*(S.outdoor&&S.outdoor()?1:0);
+ // the snow cover: runs of flat white along each row of open ground, at each tile's height (slopes tilted)
+ const snowModel=(lv,rp,tl,gm)=>()=>{const {M}=mkModel(),X=MW*T/2,Z=MH*T/2,top=(x,y)=>lv?ghIn(lv,rp,x,y):0;
+  for(let y=0;y<MH;y++){let x=0;while(x<MW){const t=x+y*MW,ok=(tl[t]===0||tl[t]===9&&false)&&!(rp&&rp[t]);if(!ok){if(tl[t]===0&&rp&&rp[t]){const x0=x*T,z0=y*T,P=[[x0,z0],[x0+T,z0],[x0+T,z0+T],[x0,z0+T]].map(p=>[p[0]-X,p[1]-Z,top(Math.min(p[0],x0+T-.01),Math.min(p[1],z0+T-.01))]);M.push(partS(P,.3,'#dfe6ee',0))}x++;continue}
+    const L=lv?lv[t]:0;let x2=x+1;while(x2<MW){const q=x2+y*MW;if(!(tl[q]===0)||(rp&&rp[q])||(lv?lv[q]:0)!==L)break;x2++}
+    const h=L*16,x0=x*T-X,x1=x2*T-X,z0=y*T-Z,z1=(y+1)*T-Z;M.push(partS([[x0,z0,h],[x1,z0,h],[x1,z1,h],[x0,z1,h]],.3,'#dfe6ee',0));x=x2}}return M};
+ S.snowModels=(add,inR)=>{if(S.snowD<.02||!V3.proj||!(S.map==='region'||S.map==='village'))return;const lift=S.snowD*SNOWH,cur=S.map==='village'?HV:S.rgn;
+  const one=(key,mk,ox,oz)=>{if(meshReady(key,mk))add(key,mk,ox+MW*T/2,oz+MH*T/2,{f:[0,1],noGh:1,lift,sh:.4})};
+  one('snow'+S.mapKey()+'s',snowModel(S.map==='region'?S.lv:null,S.map==='region'?S.rp:null,tiles,gmap),0,0);
+  for(const [dx,dy] of RING.slice(0,8)){const nx=cur[0]+dx,ny=cur[1]+dy;const V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(!V||!V.tl)continue;one('snowr'+nx+'x'+ny+'s',snowModel(V.village?null:V.lv,V.village?null:V.rp,V.tl,V.gm),dx*MW*T,dy*MH*T)}};
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
  // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at

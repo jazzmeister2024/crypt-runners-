@@ -26,6 +26,8 @@ HOOKS = [
     ("for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;", "if(STORY.on)STORY.models(add,inR);for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;"),
     # outdoors there is no cave ceiling, and walls stay house-height when the camera comes down low
     ("V3.growT=clamp((110-ey)/65,0,1);V3.ceil=ey<G3.CEIL-5&&V3.growT>.999}", "V3.growT=clamp((110-ey)/65,0,1);V3.ceil=ey<G3.CEIL-5&&V3.growT>.999;if(STORY.on&&STORY.outdoor()){V3.growT=0;V3.ceil=false}}"),
+    # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
+    ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),
     # the sky, drawn first into the 3D frame
     ("g3vp(gl);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);", "g3vp(gl);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(STORY.on)STORY.sky(gl);"),
     # roofs painted into the 2D map art

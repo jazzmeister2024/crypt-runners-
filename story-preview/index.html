@@ -5575,7 +5575,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const solidOf=(x0,y0,x1,y1)=>{let a=1;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)a=Math.min(a,wallSolid(idx(x,y)));return a};
  S.models=(add,inR)=>{if(S.gfx===0&&V3.q>0)V3.q=0;try{if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village'&&S.map!=='region')return;
   (S.houses||HOUSES).forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2;if(!inR(X,Z,Math.max(w,d)/2+50))return;const a=solidOf(x0,y0,x1,y1);if(a<.06)return;
-   const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1),key='hs:'+S.mapKey()+i+'h',mk=()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl);if(!meshReady(key,mk))return;add(key,mk,X,Z,{f:rot?[1,0]:[0,1],a:occluding(X,Z,Math.max(w,d)/2+10)?Math.min(a,.2):a})});
+   const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1),key='hs:'+S.mapKey()+i+'h',mk=()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl);if(!meshReady(key,mk))return;add(key,mk,X,Z,{f:rot?[1,0]:[0,1],a:occluding(X,Z,Math.max(w,d)/2+10)?Math.min(a,.12):a})});
   const X=14*T,Z=10*T;if(S.map==='village'&&inR(X,Z,90)){const a=solidOf(13,9,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1,key='tw:'+lv+fr+'t',mk=()=>towerModel(lv,fr);if(meshReady(key,mk))add(key,mk,X,Z,{f:[0,1],a:occluding(X,Z,26)?Math.min(a,.2):a})}}
  }catch(e){}};
  // roofs in the flat view
@@ -5627,12 +5627,15 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.trees=[];S.grassT=[];S.fences=[];S.flags2=[];S.smoke=[];S.chim=[];
  const COPSE=[[2,14],[3,16],[1,18],[3,22],[2,24],[4,26],[1,15],[4,15],[1,25]];
  const XTREES=[[6,9],[9,5],[30,5],[35,8],[5,31],[33,33],[17,37],[27,37],[36,26],[8,20],[16,26],[25,23],[19,8],[11,35],[31,36],[39,27],[44,30],[40,8],[46,20]];
+ const treeOK=(x,y,r=1)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const xx=x+dx,yy=y+dy;if(xx<1||yy<1||xx>=MW-1||yy>=MH-1)return false;const t=xx+yy*MW,v=tiles[t];if(v!==0&&v!==7)return false;if(S.rB&&S.map==='region'){const b=S.rB[t];if(b==='road'||b==='bridge'||b==='hamlet'||b==='town')return false}}
+  if(S.map==='village'){const spots=[[13,26],[17,12],[22,20],[7.3,25.9],[32.5,20],[31,17.5],[29.6,11.6],[25.2,17.6],[15,12]].concat(S.npcs.map(n=>[(n.x-8)/T,(n.y-8)/T]));for(const q of spots)if(Math.hypot(x-q[0],y-q[1])<3.6)return false;for(const k in S.BLD){const p=S.BLD[k].p;if(Math.hypot(x*T+8-p[0],y*T+8-p[1])<3*T)return false}if(x>=31&&x<=40&&y>=17&&y<=22)return false;if(x>=18&&x<=24&&y<=6)return false}
+  return true};
  const villageWorld=()=>{S.trees=[];S.cols=[];S.fences=[];S.flags2=[];S.chim=[];S.smoke=[];
-  for(const [x,y] of COPSE){S.trees.push({x:x*T+8,y:y*T+8,v:h32(x,y)<.5?1:0,sd:h32(x,y,2)*9,sc:.95+h32(x,y,3)*.2});addCol(x*T+8,y*T+8,5)}
-  for(const [x,y] of XTREES)if(tileFloor(x,y)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>tileFloor(x+a,y+b))){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.75?1:2,sd:h32(x,y,2)*9,sc:.9+h32(x,y,3)*.25});addCol(x*T+8,y*T+8,5)}
+  for(const [x,y] of COPSE){if(!treeOK(x,y,0))continue;S.trees.push({x:x*T+8,y:y*T+8,v:h32(x,y)<.5?1:0,sd:h32(x,y,2)*9,sc:.95+h32(x,y,3)*.2});addCol(x*T+8,y*T+8,5)}
+  for(const [x,y] of XTREES)if(tileFloor(x,y)&&treeOK(x,y)){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.75?1:2,sd:h32(x,y,2)*9,sc:.9+h32(x,y,3)*.25});addCol(x*T+8,y*T+8,5)}
   // the forest beyond the village wall
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(tiles[idx(x,y)]!==1)continue;const v=((x-21)/15.5)**2+((y-20)/17)**2;let edge=false;for(let dy=-2;dy<=2&&!edge;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>0&&yy>0&&xx<MW&&yy<MH&&tiles[idx(xx,yy)]!==1){edge=true;break}}
-   if(v>1&&edge&&h32(x,y,7)<.4)S.trees.push({x:x*T+8+(h32(x,y,8)-.5)*8,y:y*T+8+(h32(x,y,9)-.5)*8,v:h32(x,y,1)<.55?1:0,sd:h32(x,y,2)*9,sc:1.1+h32(x,y,3)*.35,wall:1})}
+   }
   // fences: garden pens, checked tile by tile so they never stand in a wall
   const runs=[['h',12,4,8],['v',4,9,11],['h',33,29,34],['v',34,30,32],['h',7,25,30],['h',36,5,8],['v',9,33,35]];
   for(const [d,a,b0,b1] of runs)for(let b=b0;b<=b1;b++){const x=d==='h'?b:a,y=d==='h'?a:b;if(!tileFloor(x,y))continue;S.fences.push({x:x*T+8,y:y*T+8,d});for(const o of [-6,0,6])addCol(x*T+8+(d==='h'?o:0),y*T+8+(d==='v'?o:0),2.5)}
@@ -5784,9 +5787,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const grassModel=v=>{const {M,E,F}=yUp(),c=['#3e6a2a','#4a7a30','#567e34'];for(let k=0;k<6;k++){const a=k*1.1+v,r=1.2+(k%3)*.7;F([Math.cos(a)*r,0,Math.sin(a)*r],[Math.cos(a)*(r+1.5),4.5+(k%3)*1.6,Math.sin(a)*(r+1.5)],.55,.05,c[k%3])}
   if(v===2){E(1.5,6,0,.9,.9,.9,'#e8d860');E(-1.2,5,1,.8,.8,.8,'#f0f0f0')}if(v===3){E(0,6.5,0,1,1,1,'#c84a6a')}return M};
  const fenceModel=()=>{const {M,B,F}=yUp(),c='#6a4a2a';for(const x of [-8,0])F([x,0,0],[x,12,0],.9,.75,c);B(0,5,0,8,.55,.35,'#7a5a34');B(0,9.5,0,8,.55,.35,'#7a5a34');return M};
- const flagModel=(ph,ab,pole)=>{const {M,E,B}=mkModel(),P=pole;M.push(partF([0,0,0],[0,0,P],.75,.55,'#4a3a28'));E(0,0,P+.9,1.1,1.1,1.1,'#d8b050');
-  const amp=[.7,1.8,3.1][ab],lift=[.35,.65,.95][ab],N=7,L=15;for(let i=0;i<N;i++){const x=(i+.5)*L/N+.5,y=amp*Math.sin(ph*TAU/6-i*.95)*(i+1)/N,z=P-4.5-(1-lift)*(i+.5)*1.5;
-   B(x,y,z+2.2,L/N/2+.2,.3,2.2,'#b8302a');B(x,y,z-2.2,L/N/2+.2,.3,2.2,i%2?'#e8c040':'#d8b030')}return M};
+ const flagModel=(ph,ab,pole)=>{const {M,E}=mkModel(),P=pole;M.push(partF([0,0,0],[0,0,P],.75,.55,'#4a3a28'));E(0,0,P+.9,1.1,1.1,1.1,'#d8b050');
+  const amp=[1.2,2.4,3.4][ab],lift=[.25,.6,.95][ab],N=10,L=16,H=9,ta=ph/16*TAU,pt=[];
+  for(let i=0;i<=N;i++){const u=i/N,wv=Math.sin(ta-u*4.2)*amp*Math.pow(u,1.1),sag=(1-lift)*Math.pow(u,1.4)*9,x=u*L*(.75+.25*lift)+.4-Math.abs(wv)*.12,z=P-1.2-sag+Math.sin(ta*.5-u*3)*.5*u;pt.push([x,wv,z,u])}
+  for(let i=0;i<N;i++){const a=pt[i],b=pt[i+1],h0=H*(1-.15*a[3]),h1=H*(1-.15*b[3]);
+   M.push(partS([[a[0],a[1],a[2]],[b[0],b[1],b[2]],[b[0],b[1],b[2]-h1/2],[a[0],a[1],a[2]-h0/2]],.22,i%2?'#b02c26':'#b8302a'));
+   M.push(partS([[a[0],a[1],a[2]-h0/2],[b[0],b[1],b[2]-h1/2],[b[0],b[1],b[2]-h1],[a[0],a[1],a[2]-h0]],.22,i%2?'#d8b030':'#e8c040'))}
+  return M};
  const smokeModel=r=>{const {M,E}=mkModel();E(0,0,0,r,r,r*.85,'#8a8a90');return M};
  const crModel=(k,fr)=>{const {M,E}=mkModel(),D=CR[k];
   if(k==='rabbit'){const c='#8a6a4a';E(0,0,4,3,4.6,3.2,c);E(0,4.2,6.6,2.3,2.6,2.3,c);E(-.9,3.4,10,.6,.7,2.6,'#7a5a3a');E(.9,3.4,10,.6,.7,2.6,'#7a5a3a');E(-1.2,5.6,7.2,.45,.45,.45,'#111');E(1.2,5.6,7.2,.45,.45,.45,'#111');E(0,-4.7,5,1.4,1.4,1.4,'#e8e0d0');E(-1.7,1.6,.9,1,2.2,.9,c);E(1.7,1.6,.9,1,2.2,.9,c)}
@@ -5823,12 +5830,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const ey=V3.eye,eD=(x,y)=>ey?Math.hypot(x-ey[0],y-ey[2]):999;
   if(S.map==='village'||S.map==='region'){
    const Ld=lead(),occ=(x,y)=>{if(!ey||!Ld)return 99;const ax=ey[0],az=ey[2],bx=Ld.x-ax,bz=Ld.y-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(y-az)*bz)/L2;if(u<0||u>1.05)return 99;return Math.hypot(ax+bx*u-x,az+bz*u-y)};
-   for(const t of S.trees){if(S.map==='region'||t.wall||!inR(t.x,t.y,60))continue;const d=Math.min(eD(t.x,t.y),occ(t.x,t.y)*1.4),a=d<26?.15:d<46?.15+.85*(d-26)/20:1;add('tree'+t.v+'w',()=>treeModel(t.v),t.x,t.y,{f:F,sc:t.sc,tilt:w.s*(.02+.025*Math.sin(frame/50+t.sd)),a})}
+   for(const t of S.trees){if(S.map==='region'||t.wall||!inR(t.x,t.y,60))continue;if(occluding(t.x,t.y,22*t.sc)||eD(t.x,t.y)<48)continue;const d=eD(t.x,t.y),a=d<70?(d-48)/22:1;add('tree'+t.v+'w',()=>treeModel(t.v),t.x,t.y,{f:F,sc:t.sc,tilt:w.s*(.02+.025*Math.sin(frame/50+t.sd)),a})}
    const fc=V3.fol||{x:V3.fx,y:V3.fz},cx=fc.x/T|0,cy=fc.y/T|0;
    if(S.detail()>=1)for(let y=cy-7;y<=cy+7;y++)for(let x=cx-9;x<=cx+9;x++){if(!tileFloor(x,y)||gmap[idx(x,y)])continue;const hv=h32(x,y,5);if(hv>(S.map==='region'?.15:.13)*(S.detail()>=2?1:.5))continue;if(S.rB){const bb=S.rB[idx(x,y)];if(bb==='road'||bb==='beach')continue}const X=x*T+4+h32(x,y,6)*8,Y=y*T+4+h32(x,y,7)*8;if(!inR(X,Y,8)||eD(X,Y)<46)continue;const v=hv<.03?2:hv<.05?3:hv<.12?0:1;
     add('grs'+v+'g',()=>grassModel(v),X,Y,{f:F,tilt:w.s*(.1+.1*Math.sin(frame/22+hv*40)),sc:.9})}
    for(const f of S.fences){if(S.map==='region'||!inR(f.x,f.y,14))continue;if(f.st)add('swall',wallModel,f.x,f.y,{f:f.d==='h'?[0,1]:[1,0]});else add('fence'+'p',()=>fenceModel(),f.x+(f.d==='h'?4:0),f.y+(f.d==='v'?4:0),{f:f.d==='h'?[0,1]:[1,0]})}
-   const ph=(frame/(7-w.s*3)|0)%6,ab=w.s<.38?0:w.s<.68?1:2;
+   S.flagT=(S.flagT||0)+.0;const ph=(Math.floor(frame*(.18+.32*w.s))%16+16)%16,ab=w.s<.38?0:w.s<.68?1:2;
    for(const f of S.flags2){if(!inR(f.x,f.y,30))continue;add('flg'+ph+'_'+ab+'_'+f.pole+'f',()=>flagModel(ph,ab,f.pole),f.x,f.y,{f:FL,lift:f.lift})}
    for(const p of S.smoke){if(!inR(p.x,p.y,12))continue;const r=Math.min(7,2+(p.r|0)),a=(p.dark?.7:.55)*Math.min(1,p.t/12)*(1-p.t/p.max);add('smk'+r+'s',()=>smokeModel(r),p.x,p.y,{lift:p.h,a})}}
   if(S.map==='inside'){
@@ -5836,7 +5843,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    for(const L of S.LINKS){if(S.IR[L.room].g!==S.inGrp||!inR(L.mp[0]*T,L.mp[1]*T,40))continue;add('fn'+L.m+'f',()=>furnModel(L.m),L.mp[0]*T,L.mp[1]*T,{f:L.f})}
    for(const k of S.IRK){const r=S.IR[k];if(!r.out||r.g!==S.inGrp)continue;const e=S.exitOf(k);if(inR(e[0],e[1],20))add('fndoorf',()=>furnModel('door'),e[0],e[1],{f:[0,1]})}
    const fl=S.flags.relit?1:0;if(S.inGrp==='tower'&&inR(40.5*T,30.5*T,30))add('fnbrazier'+fl+'b',()=>furnModel('brazier'),40.5*T,30.5*T,{f:[0,1]});
-   const ph=(frame/(7-w.s*3)|0)%6,ab=w.s<.38?0:w.s<.68?1:2;if(S.inGrp==='tower'&&inR(43*T,27.6*T,30))add('flg'+ph+'_'+ab+'_40f',()=>flagModel(ph,ab,40),43*T,27.6*T,{f:FL})}
+   S.flagT=(S.flagT||0)+.0;const ph=(Math.floor(frame*(.18+.32*w.s))%16+16)%16,ab=w.s<.38?0:w.s<.68?1:2;if(S.inGrp==='tower'&&inR(43*T,27.6*T,30))add('flg'+ph+'_'+ab+'_40f',()=>flagModel(ph,ab,40),43*T,27.6*T,{f:FL})}
   for(const c of S.cr){if(!inR(c.x,c.y,10))continue;const D=CR[c.k],fr=D.fly?(c.st==='fly'||c.st==='land'?1+((c.t>>2)&1):0):((c.t>>3)&1);add('cr'+c.k+fr+'c',()=>crModel(c.k,fr),c.x,c.y,{f:[Math.cos(c.a),Math.sin(c.a)],sc:D.sc,lift:c.h+(D.fly?3.2*D.sc:0)})}
   for(const d of S.drops){if(!inR(d.x,d.y,10))continue;const D=CR[d.k];add('cr'+d.k+'0c',()=>crModel(d.k,0),d.x,d.y,{f:[1,0],sc:D.sc,tilt:1.5,lift:1})}
  }catch(e){}};
@@ -6017,10 +6024,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(gmap[t]&&tiles[t]===0){S.ftiles.push(t);continue}
    if(tiles[t]!==0)continue;
    const cop=vn((x+S.rgn[0]*48)*.09,(y+S.rgn[1]*40)*.09);
-   if((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02)){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.8?1:2,sd:h*90,sc:.85+h32(x,y,4)*.35});addCol(x*T+8,y*T+8,5)}
+   if(((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02))&&treeOK(x,y)){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.8?1:2,sd:h*90,sc:.85+h32(x,y,4)*.35});addCol(x*T+8,y*T+8,5)}
    else if((b==='hill'&&h<.07)||(b==='foot'&&h<.16)||(b==='beach'&&h<.03)){S.rocks.push({x:x*T+8,y:y*T+8,v:(h*30|0)%3,sc:.7+h32(x,y,5)*.8});addCol(x*T+8,y*T+8,6)}
    else if(b==='marsh'&&h<.3)S.reeds.push({x:x*T+4+h32(x,y,6)*8,y:y*T+4+h32(x,y,7)*8});
-   else if((b==='meadow'||b==='woods'||b==='hill'||b==='hamlet')&&h>.94)S.bushes.push({x:x*T+8+(h32(x,y,17)-.5)*8,y:y*T+8+(h32(x,y,18)-.5)*8,v:(h*97|0)%3,sc:.8+h32(x,y,19)*.6});
+   else if((b==='meadow'||b==='woods'||b==='hill'||b==='hamlet')&&h>.94&&treeOK(x,y,0))S.bushes.push({x:x*T+8+(h32(x,y,17)-.5)*8,y:y*T+8+(h32(x,y,18)-.5)*8,v:(h*97|0)%3,sc:.8+h32(x,y,19)*.6});
    else if(b==='meadow'&&h>.925&&h<.93){S.rocks.push({x:x*T+8,y:y*T+8,v:(h*31|0)%3,sc:.45+h32(x,y,5)*.4});addCol(x*T+8,y*T+8,4)}}
   // dry-stone walls along stretches of road
   for(let t=0;t<MW*MH;t++){if(B[t]!=='road'||tiles[t]!==0)continue;const x=t%MW,y=t/MW|0;if(vn((x+S.rgn[0]*48)*.12,(y+S.rgn[1]*40)*.12)<.58)continue;
@@ -6059,11 +6066,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const PROTO={};const proto=(k,mk)=>PROTO[k]||(PROTO[k]=mk());
  const blockModel=(list,X,Z)=>()=>{const M=[];for(const it of list){for(const q of proto(it.k,it.mk))M.push(xfPart(q,it.x-X,it.y-Z,it.sc||1,it.sw))}return M};
  S.blocks=[];
- const buildBlocks=items=>{const C=new Map();for(const it of items){const k=((it.x/T)>>3)+','+((it.y/T)>>3);if(!C.has(k))C.set(k,[]);C.get(k).push(it)}
-  S.blocks=[];for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*8*T+64,Z=cy*8*T+64;S.blocks.push({k:'blk'+S.mapKey()+'_'+k.replace(',','x')+'b',X,Z,make:blockModel(list,X,Z),n:list.length,pts:list.filter(it=>/^(fr|tr)/.test(it.k)).map(it=>[it.x,it.y,15*(it.sc||1)])})}
-  for(const b of S.blocks)meshReady(b.k,b.make)};
+ const buildBlocks=items=>{const C=new Map();for(const it of items){const k=((it.x/T)>>2)+','+((it.y/T)>>2);if(!C.has(k))C.set(k,[]);C.get(k).push(it)}
+  S.blocks=[];for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*4*T+32,Z=cy*4*T+32;S.blocks.push({k:'blk'+S.mapKey()+'_'+k.replace(',','x')+'b',X,Z,make:blockModel(list,X,Z),n:list.length,pts:list.filter(it=>/^(fr|tr)/.test(it.k)).map(it=>[it.x,it.y,22*(it.sc||1)])})}
+  {const L=lead();if(L)S.blocks.sort((a,b)=>Math.hypot(a.X-L.x,a.Z-L.y)-Math.hypot(b.X-L.x,b.Z-L.y))}for(const b of S.blocks)meshReady(b.k,b.make)};
  S.blockItems=()=>{const out=[],fk=(v)=>'ft'+v;
-  for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(h32(x,y,12)>.62)continue;const v=(h32(x,y,16)*3|0);out.push({k:'fr'+v,mk:()=>forestChunk('',[[0,0,1,v]])(),x:x*T+8+(h32(x,y,13)-.5)*10,y:y*T+8+(h32(x,y,14)-.5)*10,sc:.9+h32(x,y,15)*.55})}
+  for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(h32(x,y,12)>.62)continue;if(S.map==='village'&&((x>=18&&x<=24&&y<=6)||(x>=31&&y>=16&&y<=23)||!treeOK(x,y,-1)))continue;const v=(h32(x,y,16)*3|0);out.push({k:'fr'+v,mk:()=>forestChunk('',[[0,0,1,v]])(),x:x*T+8+(h32(x,y,13)-.5)*10,y:y*T+8+(h32(x,y,14)-.5)*10,sc:.9+h32(x,y,15)*.55})}
   for(const t of S.trees)if(S.map==='region'||t.wall)out.push({k:'tr'+t.v,mk:()=>treeModel(t.v),x:t.x,y:t.y,sc:t.sc});
   for(const r of S.rocks)out.push({k:'rk'+r.v,mk:()=>rockModel(r.v),x:r.x,y:r.y,sc:r.sc,sw:1});
   for(const b of S.bushes||[])out.push({k:'bs'+b.v,mk:()=>bushModel(b.v),x:b.x,y:b.y,sc:b.sc,sw:1});
@@ -6073,8 +6080,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const meshReady=(key,make)=>{const a=MESH[key],b=MESH[key+'~lo'],now=performance.now();if(a)a.t=now;if(b)b.t=now;if(a&&b)return true;
   if(!a&&!BQ.has(key))BQ.set(key,{key,make,lo:false});if(!b&&!BQ.has(key+'~lo'))BQ.set(key+'~lo',{key,make,lo:true});return false};
  S.meshReady=meshReady;
+ const meshReadyLo=(key,make)=>{const b=MESH[key+'~lo'];if(b){b.t=performance.now();return true}if(!BQ.has(key+'~lo'))BQ.set(key+'~lo',{key,make,lo:true});return false};
  // is something between the camera and the leading hero? (x,z world, r its size) - then it is faded out of the way
- const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L)return false;const ax=e[0],az=e[2],bx=L.x-ax,bz=L.y-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
+ const occ1=(x,z,r,tx,tz)=>{const e=V3.eye;const ax=e[0],az=e[2],bx=tx-ax,bz=tz-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
+ const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L)return false;if(occ1(x,z,r,L.x,L.y))return true;if(S.map==='village')for(const n of S.npcs)if(!n.hidden&&Math.hypot(n.x-L.x,n.y-L.y)<140&&occ1(x,z,r,n.x,n.y))return true;return false};
  S.occluding=occluding;
  addEventListener('pointerdown',()=>{try{unlockAudio()}catch(e){}},true);addEventListener('keydown',()=>{try{if(!ac||ac.state!=='running')unlockAudio()}catch(e){}},true);addEventListener('touchend',()=>{try{if(!ac||ac.state!=='running')unlockAudio()}catch(e){}},true);
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
@@ -6092,7 +6101,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(now-t0>=500){fd.style.display=S.on&&S.showFps&&state==='play'?'block':'none';if(S.showFps)fd.textContent=Math.round(n*1000/(now-t0))+' FPS · worst '+Math.round(worst)+' ms · '+(V3.on?'3D q'+(V3.q|0):'2D')+' · '+GFXN[S.gfx];n=0;t0=now;worst=0}};requestAnimationFrame(lp)}
  S.mapKey=()=>S.map==='region'?'r'+S.rgn[0]+'x'+S.rgn[1]:S.map;
  S.landModels=(add,inR)=>{if(!(S.map==='region'||S.map==='village'))return;
-  for(const c of S.blocks){if(!meshReady(c.k,c.make)||!inR(c.X,c.Z,110))continue;let a=1;if(V3.proj&&c.pts)for(const q of c.pts)if(occluding(q[0],q[1],q[2])){a=.18;break}add(c.k,c.make,c.X,c.Z,{f:[0,1],a})}
+  const ey=V3.eye;for(const c of S.blocks){if(!meshReady(c.k,c.make)||!inR(c.X,c.Z,70))continue;let hide=false;if(V3.proj&&c.pts)for(const q of c.pts)if(occluding(q[0],q[1],q[2])||(ey&&Math.hypot(q[0]-ey[0],q[1]-ey[2])<q[2]+26)){hide=true;break}if(!hide)add(c.k,c.make,c.X,c.Z,{f:[0,1]})}
   const w=S.wind;for(const r of S.reeds)if(inR(r.x,r.y,8))add('reedr',reedModel,r.x,r.y,{f:[-Math.cos(w.a),-Math.sin(w.a)],tilt:w.s*.12*(1+Math.sin(frame/20+r.x))});
   for(const m of S.marks||[]){const X=(m.x)*T,Z=(m.y)*T;if(!inR(X,Z,80))continue;if(m.k==='tower')add('ruintw',ruinTowerModel,X,Z,{f:[0,1]});else if(m.k==='beacon')add('bcnt',beaconModel,X,Z,{f:[0,1]})}};
  // the flat view of the land: roads, sand, mud, crops, rocks
@@ -6147,15 +6156,16 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const c=fade(v?'#142a18':'#1a3018',haze,D/FAR*.6),si=((Math.floor((Math.atan2(Z,X)+Math.PI)/TAU*16)%16)+16)%16;
    secN[si].push(v?[['F',[X,Z,0],[X,Z,60*s],14*s,.6,c,1]]:[['F',[X,Z,0],[X,Z,22*s],2.4,2,'#2a2016',1],['E',X,Z,40*s,15*s,15*s,14*s,c,1]])}
   return{far:sec.map(list=>list.flat().filter(Boolean)),near:secN.map(list=>list.flat().filter(Boolean))}};
- const vistaModel=parts=>()=>{const {M,E,B}=mkModel();for(const p of parts){if(p[0]==='F')M.push(partF(p[1],p[2],p[3],p[4],p[5],1));else if(p[0]==='E')E(p[1],p[2],p[3],p[4],p[5],p[6],p[7],1);else if(p[0]==='B')B(p[1],p[2],p[3],p[4],p[5],p[6],p[7],1);else if(p[0]==='S')M.push(partS(p[1],p[2],p[3],1))}return M};
+ const VOFF=4000;
+ const vistaModel=parts=>()=>{const {M,E,B}=mkModel(),sh=q=>xfPart(q,-VOFF,0,1,false);const M0=M;for(const p of parts){if(p[0]==='F')M.push(partF(p[1],p[2],p[3],p[4],p[5],1));else if(p[0]==='E')E(p[1],p[2],p[3],p[4],p[5],p[6],p[7],1);else if(p[0]==='B')B(p[1],p[2],p[3],p[4],p[5],p[6],p[7],1);else if(p[0]==='S')M.push(partS(p[1],p[2],p[3],1))}return M0.map(sh)};
  S.vista=null;
  const vistaFor=(mx0,my0)=>{const dawn=!!S.flags.relit,key=(mx0|0)+'_'+(my0|0)+'_'+(dawn?1:0);if(S.vista&&S.vista.key===key)return S.vista;
   const V=buildVista(mx0,my0,dawn),list=[];for(const [kind,secs] of [['f',V.far],['n',V.near]])secs.forEach((parts,i)=>{for(let j=0;j*140<parts.length;j++){const pc=parts.slice(j*140,(j+1)*140);list.push({k:'vis'+key+kind+i+'p'+j+'v',make:vistaModel(pc),a:(i+.5)/16*TAU-Math.PI,n:pc.length,near:kind==='n'})}});
-  S.vista={key,sec:list};for(const s of list)meshReady(s.k,s.make);return S.vista};
+  S.vista={key,sec:list};for(const s of list)meshReadyLo(s.k,s.make);return S.vista};
  S.vistaModels=(add)=>{if(!V3.proj||!S.outdoor())return;let mx0,my0;
   if(S.map==='region'){mx0=S.rgn[0]*RX;my0=S.rgn[1]*RY}else{mx0=HV[0]*RX;my0=HV[1]*RY}
   const v=vistaFor(mx0,my0),cx=MW*T/2,cz=MH*T/2,fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);
-  for(const s of v.sec){if(!s.n)continue;const ok=meshReady(s.k,s.make);if(!ok||(s.near&&(S.detail()<2||S.deep)))continue;const d=Math.cos(s.a)*fx+Math.sin(s.a)*fz;if(d<-.45)continue;add(s.k,s.make,cx,cz,{f:[0,1]})}};
+  for(const s of v.sec){if(!s.n)continue;const ok=meshReadyLo(s.k,s.make);if(!ok||(s.near&&(S.detail()<2||S.deep)))continue;const d=Math.cos(s.a)*fx+Math.sin(s.a)*fz;if(d<-.45)continue;add(s.k,s.make,cx+VOFF,cz,{f:[0,1]})}};
 
  // ---------- the world map: the parchment map itself, shown beside the region map ----------
  S.wimg=null;try{const im=new Image();im.onload=()=>{S.wimg=im};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(K.svg)}catch(e){}

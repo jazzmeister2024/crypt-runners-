@@ -1368,12 +1368,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // nearby turns to look at them; the speaker looks at whoever they are talking to
  const rot=(f,a)=>{const c=Math.cos(a),s=Math.sin(a);return[f[0]*c-f[1]*s,f[0]*s+f[1]*c]};
  const occ1h=(x,z,r,tx,tz)=>{const e=V3.eye;if(!e)return false;const ax=e[0],az=e[2],bx=tx-ax,bz=tz-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
- S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.fadeOn&&S.fadeOn()){const ld=lead();if(ld)for(const o of L){const e=o.hero;if(!e||e===ld)continue;if(occ1h(e.x,e.y,10,ld.x,ld.y))o.a=Math.min(o.a||1,.18)}}if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
+ S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.swimApply)S.swimApply(L);if(S.fadeOn&&S.fadeOn()){const ld=lead();if(ld)for(const o of L){const e=o.hero;if(!e||e===ld)continue;if(occ1h(e.x,e.y,10,ld.x,ld.y))o.a=Math.min(o.a||1,.18)}}if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
   let to=null;if(sp!==ld&&!players.includes(sp))to=ld;else{let bd=140;for(const n of S.npcs){if(!(S.npcVis?S.npcVis(n):!n.hidden))continue;const d=Math.hypot(n.x-sp.x,n.y-sp.y);if(d<bd){bd=d;to=n}}if(!to&&sp!==ld)to=ld}
   for(const o of L){const e=o.ent||o.hero;if(!e)continue;
    if(e===sp){let f=o.f;if(to){const dx=to.x-sp.x,dy=to.y-sp.y,m=Math.hypot(dx,dy)||1;f=[dx/m,dy/m]}
     const sway=talking?Math.sin(t*.075)*.26+Math.sin(t*.19)*.07:Math.sin(t*.03)*.05;o.f=rot(f,sway);
-    if(talking){o.lift=(o.lift||0)+Math.abs(Math.sin(t*.31))*1.3;o.sq=(o.sq||1)*(1+.04*Math.sin(t*.62))}}
+    if(talking){o.lift=(o.lift||0)+Math.abs(Math.sin(t*.31))*.5;o.sq=(o.sq||1)*(1+.025*Math.sin(t*.62))}if(S.gestApply)S.gestApply(o,e,talking)}
    else if(Math.hypot(e.x-sp.x,e.y-sp.y)<120&&(players.includes(e)||e===to)){const dx=sp.x-e.x,dy=sp.y-e.y,m=Math.hypot(dx,dy)||1;o.f=[dx/m,dy/m]}}};
  // ---------- recorded voices: made with Cartesia by tools/make_voices.py and listed in voice/index.json ----------
  // A line with a recording plays it; any other line falls back to the best voice the browser has.
@@ -1564,6 +1564,44 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const col=[.035+.25*dk,.045+.2*dk,.08+.2*dk];
   let st=700,rg=3600,mx=.86;if(wk==='mist'){st+=(120-st)*wa;rg+=(700-rg)*wa;mx=.97}else if(wk==='rain'||wk==='storm'){st+=(350-st)*wa;rg+=(2000-rg)*wa;mx=.92}else if(wk==='snow'){st+=(300-st)*wa;rg+=(1600-rg)*wa;mx=.93;col[0]+=.08*wa;col[1]+=.08*wa;col[2]+=.1*wa}
   gl.uniform4f(uloc(gl,prog,'uFogC'),col[0],col[1],col[2],mx);gl.uniform2f(uloc(gl,prog,'uFogR'),st,rg)};
+ // ================= talking with the hands, and swimming =================
+ // While someone speaks they gesture: an open hand, both palms out, a point, a hand to the chest, a raised fist; the
+ // gesture changes every second or so, with a lean and a nod. Heroes in deep water swim: body flat, arms stroking.
+ // (A pose is the figure's hands placed somewhere else; each pose is its own model, made once and kept.)
+ const GPOSE=[[[4.3,.75,6.5],[4.2,4.6,9.6]],[[5.6,4,9.2],[5.6,4,9.2]],[[4.3,.75,6.5],[2.8,7.4,11.4]],[[4.6,2.2,10.6],[4.6,2.2,10.6]],[[4.3,.75,6.5],[4.6,1.6,14.2]],[[4.2,4.6,9.6],[4.3,.75,6.5]],[[6.4,2.6,8],[6.4,2.6,8]]];
+ const SWIM=[[[4,-3.6,8],[3,9.5,12.5]],[[3,9.5,12.5],[4,-3.6,8]]];
+ const posed=(o,P,tag)=>{const key=o.key+'_'+tag+'p',mk0=o.make,mk=()=>{window.GEST=P;try{return mk0()}finally{window.GEST=null}};if(S.meshReady(key,mk)){o.key=key;o.make=mk;return true}return false};
+ S.gestFor=(e,talking)=>{if(!talking){e.gI=-1;return -1}if(e.gI==null||e.gI<0||frame>=(e.gT||0)){let n;do{n=(Math.random()*GPOSE.length)|0}while(n===e.gI&&GPOSE.length>1);e.gI=n;e.gT=frame+40+(Math.random()*35|0)}return e.gI};
+ S.gestApply=(o,e,talking)=>{const gi=S.gestFor(e,talking);if(gi>=0){posed(o,GPOSE[gi],'g'+gi);o.tilt=(o.tilt||0)+Math.sin(frame*.11)*.05+.04}};
+ S.swimApply=L=>{for(const o of L){const e=o.hero;if(!e||e.wet!==2||!e.alive)continue;const ph=((frame>>4)+e.i)&1;posed(o,SWIM[ph],'s'+ph);o.tilt=-1.3;o.lift=(S.ghEnt?S.ghEnt(e):0)-2.2+Math.sin(frame*.14+e.i)*.6;o.sq=1}};
+ // ================= water: banks, foam, flow and surf =================
+ // Painted on the ground layer the engine lays over floors and water: sandy or muddy banks along every shore (and the
+ // roads, so they show in 3D), a line of foam where land meets water that washes in and out, streaks drifting
+ // downstream on rivers, and waves rolling in to the shore at sea.
+ S.makeDecal=()=>{if(S.map!=='region'||!S.rB)return;const c=document.createElement('canvas');c.width=MW*T;c.height=MH*T;const g=c.getContext('2d'),B=S.rB,wat=t=>tiles[t]===7;
+  const seaN=new Uint8Array(MW*MH);for(let t=0;t<MW*MH;t++)if(B[t]==='sea')seaN[t]=1;
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=x+y*MW;if(wat(t))continue;let d1=false,d2=false,sea=false;
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=MW||yy>=MH)continue;const q=xx+yy*MW;if(!wat(q))continue;if(Math.abs(dx)<=1&&Math.abs(dy)<=1)d1=true;else d2=true;if(seaN[q])sea=true}
+   const X=x*T+8,Y=y*T+8,hh=h32(x+S.rgn[0]*MW,y+S.rgn[1]*MH,81);
+   if(d1||d2){g.fillStyle=sea||B[t]==='beach'?(d1?'rgba(150,134,96,.78)':'rgba(150,134,96,.35)'):(d1?'rgba(74,60,40,.72)':'rgba(74,60,40,.3)');g.beginPath();g.ellipse(X+(hh-.5)*4,Y+(h32(x,y,82)-.5)*4,11+hh*3,10+hh*3,hh*3,0,7);g.fill()}
+   if(B[t]==='road'){g.fillStyle='rgba(88,72,50,.82)';g.beginPath();g.ellipse(X,Y,10.5,10.5,0,0,7);g.fill();if(hh<.3){g.fillStyle='rgba(60,48,32,.5)';g.fillRect(X-6,Y+(hh-.15)*20,3,2)}}}
+  // which way each bit of river runs
+  const x0=S.rgn[0]*RX,y0=S.rgn[1]*RY,C=ctxFor(x0,y0,x0+RX,y0+RY),fl=new Float32Array(MW*MH*2);
+  for(let t=0;t<MW*MH;t++){if(!wat(t)||B[t]!=='river')continue;const mx=x0+((t%MW)+.5)*.5,my=y0+(((t/MW)|0)+.5)*.5;let best=null,bd=1e9;for(const sg of C.segW){const d=segD(mx,my,sg);if(d<bd){bd=d;best=sg}}if(best){const dx=best[2]-best[0],dy=best[3]-best[1],l=Math.hypot(dx,dy)||1;fl[t*2]=dx/l;fl[t*2+1]=dy/l}}
+  S.decal=c;S.flow=fl};
+ S.dynFloor=(ctx,rx0,rz0,RW,RH)=>{if(S.map!=='region')return;if(!S.decal||S.decal._k!==S.mapKey()){S.makeDecal();if(S.decal)S.decal._k=S.mapKey()}if(!S.decal)return;
+  const sx=Math.max(0,rx0),sy=Math.max(0,rz0),ex=Math.min(MW*T,rx0+RW),ey=Math.min(MH*T,rz0+RH);if(ex>sx&&ey>sy)ctx.drawImage(S.decal,sx,sy,ex-sx,ey-sy,sx-rx0,sy-rz0,ex-sx,ey-sy);
+  const tx0=Math.max(0,rx0>>4),ty0=Math.max(0,rz0>>4),tx1=Math.min(MW-1,(rx0+RW)>>4),ty1=Math.min(MH-1,(rz0+RH)>>4),B=S.rB,fl=S.flow,f=frame;
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const t=tx+ty*MW;if(tiles[t]!==7)continue;const X=tx*T-rx0,Y=ty*T-rz0,sea=B[t]==='sea',ph=(tx*7+ty*13)%17;
+   // foam where the water meets the land, washing in and out
+   for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const nx=tx+dx,ny=ty+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const n=nx+ny*MW;if(tiles[n]===7)continue;
+    const w=sea?3+3.6*(.5+.5*Math.sin(f*.03+ph*.4)):2+1.1*(.5+.5*Math.sin(f*.06+ph));ctx.fillStyle=sea?'rgba(236,244,248,.85)':'rgba(222,234,240,.7)';
+    if(dy===-1)ctx.fillRect(X,Y,T,w);else if(dy===1)ctx.fillRect(X,Y+T-w,T,w);else if(dx===-1)ctx.fillRect(X,Y,w,T);else ctx.fillRect(X+T-w,Y,w,T);
+    if(sea){const k=((f*.22+ph*3)%14)/14,o=w+k*9;ctx.fillStyle='rgba(220,232,238,'+(.4*(1-k))+')';if(dy===-1)ctx.fillRect(X,Y+o,T,1.4);else if(dy===1)ctx.fillRect(X,Y+T-o-1.4,T,1.4);else if(dx===-1)ctx.fillRect(X+o,Y,1.4,T);else ctx.fillRect(X+T-o-1.4,Y,1.4,T)}}
+   // the current: streaks drifting downstream
+   if(!sea&&fl&&(fl[t*2]||fl[t*2+1])){const ux=fl[t*2],uy=fl[t*2+1];ctx.strokeStyle='rgba(190,214,232,.34)';ctx.lineWidth=.8;ctx.beginPath();for(let k=0;k<2;k++){const s=((f*.45+ph*5+k*8)%16),px=X+8+ux*(s-8)+(-uy)*(k?3.5:-3.5),py=Y+8+uy*(s-8)+ux*(k?3.5:-3.5);ctx.moveTo(px,py);ctx.lineTo(px+ux*4,py+uy*4)}ctx.stroke()}
+   // swell out at sea
+   if(sea){const s=((f*.18+ph*2)%T);ctx.fillStyle='rgba(170,196,214,.18)';ctx.fillRect(X+s,Y+((ph*3)%12),1.2,5)}}};
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
  // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at

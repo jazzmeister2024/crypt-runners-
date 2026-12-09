@@ -27,6 +27,15 @@ HOOKS = [
     # outdoors there is no cave ceiling, and walls stay house-height when the camera comes down low
     ("V3.growT=clamp((110-ey)/65,0,1);V3.ceil=ey<G3.CEIL-5&&V3.growT>.999}", "V3.growT=clamp((110-ey)/65,0,1);V3.ceil=ey<G3.CEIL-5&&V3.growT>.999;if(STORY.on&&STORY.outdoor()){V3.growT=0;V3.ceil=false}}"),
     # cutscenes can point the camera somewhere other than the hero
+    ("const tAt=(px,py)=>{const x=Math.floor(px/T),y=Math.floor(py/T);return x<0||y<0||x>=MW||y>=MH?-1:x+y*MW};", "const tAt=(px,py)=>{const x=Math.floor(px/T),y=Math.floor(py/T);return x<0||y<0||x>=MW||y>=MH?(typeof STORY==='object'&&STORY.on&&x>=-1&&y>=-1&&x<=MW&&y<=MH?STORY.edgeT(x,y):-1):x+y*MW};"),
+    ("rock(-E2,-E2,W2+E2,0);rock(-E2,H2,W2+E2,H2+E2);rock(-E2,0,0,H2);rock(W2,0,W2+E2,H2)}", "if(!(STORY.on&&STORY.outdoor())){rock(-E2,-E2,W2+E2,0);rock(-E2,H2,W2+E2,H2+E2);rock(-E2,0,0,H2);rock(W2,0,W2+E2,H2)}}"),
+    ("function aiInput(p){const o=aiInput0(p);", "function aiInput(p){return STORY.on&&STORY.aiWrap?STORY.aiWrap(p,aiInputE):aiInputE(p)}\nfunction aiInputE(p){const o=aiInput0(p);"),
+    ("function hitMon(m,d,p,kind){const mu=resOf(m,kind);d*=mu;", "function hitMon(m,d,p,kind){const mu=resOf(m,kind);d*=mu;if(STORY.on&&p&&p.ai)d*=STORY.aiDmg;"),
+    ("function drawArrows3(){if(state!=='play'||!tiles)return;const me=V3.fol;for(const p of players){if(p===me||", "function drawArrows3(){if(state!=='play'||!tiles)return;const me=V3.fol;for(const p of players){if(p===me||(STORY.on&&p.ai)||"),
+    ("gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);V3.nStat=v.length/10}", "if(V3.capture){V3.capture(v);return}V3.lastV=v;gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);V3.nStat=v.length/10}"),
+    ("gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.drawArrays(gl.TRIANGLES,0,V3.nStat);", "gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.drawArrays(gl.TRIANGLES,0,V3.nStat);if(STORY.on&&STORY.ground3)STORY.ground3(gl,W,attrs);"),
+    ("function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);", "function input(i){if(STORY.on&&STORY.dlg&&!STORY.cine)return{dx:0,dy:0,fire:false,magic:false};if(NET.role==='host'&&NET.own[i])return remoteIn(i);"),
+    ("  for(let f=0;f<3;f++)for(const lo of [true,false]){const kk='c:'+k+f,k2=lo?kk+'~lo':kk;if(!MESH[k2]&&!BQ.has(k2))BQ.set(k2,{key:kk,make:()=>charModel(o,f,-1),lo})}}\n return L}", "  for(let f=0;f<3;f++)for(const lo of [true,false]){const kk='c:'+k+f,k2=lo?kk+'~lo':kk;if(!MESH[k2]&&!BQ.has(k2))BQ.set(k2,{key:kk,make:()=>charModel(o,f,-1),lo})}}\n if(STORY.on&&STORY.animTalk)STORY.animTalk(L);return L}"),
     ("function g3follow(){", "function g3follow(){if(STORY.on&&STORY.camFol)return STORY.camFol;"),
     # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
     ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),

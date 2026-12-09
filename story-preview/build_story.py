@@ -48,6 +48,7 @@ HOOKS = [
     ("   g3composite(gl,FB.t);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);g3drawModels(gl,M,ML,V3.lr,rt,fw,true)}\n  else g3drawModels(gl,M,ML,V3.lr,rt,fw);", "   g3composite(gl,FB.t);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);g3drawModels(gl,M,ML,V3.lr,rt,fw,true)}\n  else g3drawModels(gl,M,ML,V3.lr,rt,fw);if(STORY.on&&STORY.glowThrough)STORY.glowThrough(gl,ML,g3silhouettes);"),
     ("else if(V3.z<=.06){", "else if(V3.z<=.06||STORY.on){"),
     ("if(camOf().inv)lv=-lv;", "if(camOf().inv)lv=-lv;if(STORY.on&&STORY.lookV)lv+=STORY.lookV();"),
+    ("V3.eye=eye;V3.dsh=", "if(STORY.on&&STORY.camClamp)STORY.camClamp(eye,look);V3.eye=eye;V3.dsh="),
     ("function g3follow(){", "function g3follow(){if(STORY.on&&STORY.camFol)return STORY.camFol;"),
     # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
     ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),

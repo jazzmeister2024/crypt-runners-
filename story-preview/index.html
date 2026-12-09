@@ -2417,7 +2417,7 @@ function hdOverlay(g,v,x,y,h){g.save();g.setTransform(1,0,0,1,0,0);const X=x*TP,
   P('#c89a20',0,0,TP,2);P('#c89a20',0,0,2,TP);P('#c89a20',TP-2,0,2,TP);P('#ffe080',0,0,TP,1);P('#2a1a08',6,23,20,8);P('#c89a20',6,23,20,1);
   [...'EXIT'].forEach((ch,i)=>FONT[ch].forEach((row,ry)=>[...row].forEach((bb,rx)=>{if(bb==='1')P('#ffd23b',8+i*4+rx,25+ry,1,1)})))}
  g.restore()}
-function renderMap(){mg.clearRect(0,0,mc.width,mc.height);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)drawTile(x,y)}
+function renderMap(){mg.clearRect(0,0,mc.width,mc.height);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)drawTile(x,y);if(STORY.on)STORY.paint2D()}
 /* doors: kept in a list for the level, so a door that has been opened still has its frame and its leaves, which swing open
    (away from whoever unlocked it) and stay open. Double doors part in the middle. */
 let DOORL={tl:null,m:new Map()};
@@ -3292,7 +3292,7 @@ function drawMapOverlay(me,w,h){if(!tiles||!DISC)return;const pad=8,top=16,sc=Ma
  for(const p of players){if(!p.alive||p.inExit)continue;const X=ox+p.x*sc,Y=oy+p.y*sc,a=Math.atan2(p.fy,p.fx),r=Math.max(2.5,cs*(p===me?.75:.5));
   if(p===me&&V3.on){const ya=V3.yaw-Math.PI/2;c.fillStyle='rgba(255,255,255,.12)';c.beginPath();c.moveTo(X,Y);c.arc(X,Y,cs*6,ya-.55,ya+.55);c.closePath();c.fill()}
   c.fillStyle=p.h.col;c.strokeStyle='#000';c.lineWidth=.8;c.beginPath();c.moveTo(X+Math.cos(a)*r*1.4,Y+Math.sin(a)*r*1.4);c.lineTo(X+Math.cos(a+2.5)*r,Y+Math.sin(a+2.5)*r);c.lineTo(X+Math.cos(a-2.5)*r,Y+Math.sin(a-2.5)*r);c.closePath();c.fill();c.stroke()}
- c.restore()}
+ if(STORY.on)STORY.mapMark(c,ox,oy,sc,cs);c.restore()}
 /* the overlays for the whole screen when it isn't split: everyone's details along the top, and the map if it's on */
 function overlaySingle(){if(state!=='play'||!players)return;ctx.save();ctx.setTransform(RS,0,0,RS,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  const me=players.find(p=>p.alive&&!p.ai&&!NET.own[p.i])||null;if(MAPON)drawMapOverlay(me,VW,VH);drawTopInfo(players.filter(p=>p.joined),VW,4);ctx.restore()}
@@ -3567,7 +3567,7 @@ function drawShot(s,x,y){const c=ctx;
  if(s.k==='web'){c.strokeStyle='rgba(244,244,244,.9)';c.lineWidth=.5;c.beginPath();for(let k=0;k<4;k++){const a=k*Math.PI/4;c.moveTo(x-Math.cos(a)*5,y-Math.sin(a)*5);c.lineTo(x+Math.cos(a)*5,y+Math.sin(a)*5)}c.stroke();c.beginPath();c.arc(x,y,2.5,0,7);c.arc(x,y,4.2,0,7);c.stroke();return}
  glow(x,y,6,'rgba(255,140,30,.75)','rgba(255,60,0,0)');glow(x,y,3,frame%4<2?'#fff6a0':'#ffe040','#ff8a1f')}
 const SP=(x,y,cx,cy)=>V3.proj?V3.proj(x,y,0):[x-cx,y-cy];
-function drawParty(cx,cy){if(state!=='play'||!tiles)return;
+function drawParty(cx,cy){if(state!=='play'||!tiles)return;if(STORY.on)STORY.guide(cx,cy);
  const dc=NET.role==='client'?NET.dc:(descend?Math.ceil(descend.t/60):0);
  if(dc>0&&!exiting){const [ex,ey]=SP((exitIdx%MW)*T+8,((exitIdx/MW)|0)*T+8,cx,cy),pu=.5+.5*Math.sin(frame/6);
   ctx.strokeStyle=`rgba(255,210,59,${.5+pu*.5})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ex,ey,10+pu*4,0,7);ctx.stroke();
@@ -4545,7 +4545,7 @@ function g3models(inR){const L=[],add=(key,make,x,z,o)=>L.push(Object.assign({ke
   const lift=ph<6?-8+ph/6*8:ph<39?0:ph<45?-(ph-39)/6*8:ph>135?-6.5+Math.sin(frame*.8+t)*.4:-9;if(lift<=-8.5)continue;add('spk',spikeModel,X,Z,{lift})}
  for(const [ti,t] of items){const X=(ti%MW)*T+8,Z=((ti/MW)|0)*T+9;if(!inR(X,Z,24))continue;const sp=SPIN3.has(t);
   add('i:'+t,()=>STAND3.has(t)?standUp(itemModel(t)):itemModel(t),X,Z,{sil:SEENI.has(ti)&&near(X,Z)?[1,.82,.23,.4]:null,sc:(t==='xkey'?1.05:1)*.9,spin:sp?frame*.03+ti:0,lift:sp?1.5+Math.sin(frame*.06+ti)*1.2:0,f:[0,1]})}
- for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;const l=clamp(Math.ceil(g.hp/3),1,3);add('g:'+g.type+l,()=>genModel(g.type,l),X,Z,{sil:g.seen&&near(X,Z)?[.75,.5,1,.4]:null,fl:g.cd<18&&frame%4<2?.5:0})}
+ if(STORY.on)STORY.models(add,inR);for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;const l=clamp(Math.ceil(g.hp/3),1,3);add('g:'+g.type+l,()=>genModel(g.type,l),X,Z,{sil:g.seen&&near(X,Z)?[.75,.5,1,.4]:null,fl:g.cd<18&&frame%4<2?.5:0})}
  for(const m of mons){if(m.dead||!inR(m.x,m.y,m.r?60:20))continue;const f=Math.hypot(m.fx,m.fy)>.01?[m.fx/Math.hypot(m.fx,m.fy),m.fy/Math.hypot(m.fx,m.fy)]:[0,1];
   if(m.t==='boss'){const B=BOSSES[m.bt],k=B.k,fr=m.mv?(frame>>3)&1:0,BP=bossPose(m);let bk='b:'+BP.key,bm=()=>bossModel(k,0,BP.P);
    if(!MESH[bk]&&!MESH[bk+'~lo']){if(V3.bmF===frame){bk='b:'+k+fr;bm=()=>bossModel(k,fr)}else V3.bmF=frame}
@@ -4960,7 +4960,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   quad([P(-hw,hh,-hd),P(-hw,hh,hd),P(-hw,-hh,hd),P(-hw,-hh,-hd)],ED,[ex,ez],G-.5);quad([P(hw,hh,hd),P(hw,hh,-hd),P(hw,-hh,-hd),P(hw,-hh,hd)],ED,[ex,ez],G-.5)}
  // upload this frame's layers
  g3up(V3.tDyn,dyc);if(lightNow){g3up(V3.tDk,lmc);g3up(V3.tTn,tnc)}g3up(V3.tAtl,atc);if(!V3.signUp){g3up(V3.tSign,sgc);V3.signUp=1}
- g3vp(gl);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ g3vp(gl);gl.clearColor(0,0,0,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(STORY.on)STORY.sky(gl);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
  g3shadowMap(gl,ML);const W=V3.W;gl.useProgram(W.p);gl.uniform1f(W.U.uPass,0);gl.uniformMatrix4fv(W.U.uM,false,M);gl.uniform4f(W.U.uR,rx0,rz0,1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uE,RW/V3.cw,RH/V3.ch);gl.uniform4f(W.U.uRL,V3.lr[0],V3.lr[1],1/V3.cw,1/V3.ch);gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);gl.uniform4f(W.U.uSil,0,0,0,0);
  gl.uniform1i(W.U.uTex,0);gl.uniform1i(W.U.uDk,1);gl.uniform1i(W.U.uTn,2);gl.uniform1i(W.U.uDy,3);gl.uniform2f(W.U.uYaw,sy,cy);
@@ -4968,7 +4968,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
   // tall guardians: the tunnel roof above and around them is left out, so they never poke through it
   for(const m of mons)if(m.t==='boss'&&!m.dead&&j<6&&inR(m.x,m.y,40)&&(BK[BOSSES[m.bt].k]||1)>1.5){hp[j*4]=m.x;hp[j*4+1]=m.y;hp[j*4+2]=2;hp[j*4+3]=m.r+22;j++}gl.uniform4fv(W.U.uH,hp);gl.uniform2f(W.U.uCut,7,1/Math.tan(Math.max(pe,.12)))}
  // close in, the walls rise smoothly to the ceiling (fully by the time the camera is under it), and the ceiling appears
- {const ey=V3.eye?V3.eye[1]:999;V3.growT=clamp((110-ey)/65,0,1);V3.ceil=ey<G3.CEIL-5&&V3.growT>.999}gl.uniform1f(W.U.uCeil,V3.ceil?1:0);gl.uniform3f(W.U.uGrow,G3.WALL,G3.CEIL,V3.growT);
+ {const ey=V3.eye?V3.eye[1]:999;V3.growT=clamp((110-ey)/65,0,1);V3.ceil=ey<G3.CEIL-5&&V3.growT>.999;if(STORY.on&&STORY.outdoor()){V3.growT=0;V3.ceil=false}}gl.uniform1f(W.U.uCeil,V3.ceil?1:0);gl.uniform3f(W.U.uGrow,G3.WALL,G3.CEIL,V3.growT);
  /* walls that really hide a hero fade away, and only those: trace from the camera to each hero's head and middle; if both are
     cut off, every block either line passes through below its top fades. Blocks beside or in front of the hero stay solid.
     Each block eases in and out (and holds briefly) so a line grazing a corner doesn't make it flicker. */
@@ -5190,7 +5190,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   startRoom={x:3,y:3,w:5,h:4,cx:5,cy:5};exitIdx=-MW*400;renderMap();drawTraps()};
  S.keepItems={};
  S.gen=()=>{S.map==='under'?S.genUnder():S.genVillage()};
- S.go=(map,tx,ty)=>{if(items)S.keepItems[S.map]=[...items];S.map=map;genLevel(level);
+ S.go=(map,tx,ty)=>{if(items)S.keepItems[S.map]=[...items];S.tip('',1);S.map=map;genLevel(level);
   for(const p of players)if(p.alive){const s=freeSpot(tx,ty);p.x=s[0];p.y=s[1];p.swing=null;p.dodge=null}updateCam();hud()};
  const openT=list=>{for(const t of list)tiles[t]=0;tilesVer++;renderMap()};
 
@@ -5199,9 +5199,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  ($('screen')||document.body).append(UI);if($('screen'))$('screen').style.position='relative';
  const css=document.createElement('style');css.textContent=`#story{font-family:"Press Start 2P",monospace;color:#ffe9b0}
  #story #stObj{position:absolute;top:70px;right:10px;z-index:40;background:#000c;border:2px solid #ffd23b;padding:7px 12px;font-size:11px;line-height:1.6;max-width:min(46%,420px);text-align:center;pointer-events:none}
- #story #stObj:empty{display:none}
+ #story #stObj:empty{display:none}#story #stObj .m{color:#ffd23b}#story #stObj .m:before{content:'> ';}#story #stObj .s{color:#7ef0ff;margin-top:6px;font-size:.85em}#story #stObj .s:before{content:'+ '}#story #stObj .h{color:#c8b890;margin-top:6px;font-size:.8em}
  body.touch #story #stObj{top:114px;right:auto;left:50%;transform:translateX(-50%);max-width:92%}body.touch #story #stPrompt{bottom:auto;top:176px}body.touch #story #stTip{top:38%}
- #story #stTip{position:absolute;top:30%;left:50%;transform:translateX(-50%);z-index:40;background:#000b;padding:8px 12px;font-size:10px;line-height:1.7;max-width:min(92%,640px);text-align:center;pointer-events:none;color:#e8dcc0}
+ #story #stTip{position:absolute;top:auto;bottom:150px;left:50%;transform:translateX(-50%);z-index:40;background:#000b;padding:8px 12px;font-size:10px;line-height:1.7;max-width:min(92%,640px);text-align:center;pointer-events:none;color:#e8dcc0}
  #story #stTip:empty{display:none}
  #story #stPrompt{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);z-index:40;background:#000d;border:2px solid #a08050;padding:8px 14px;font-size:11px;pointer-events:none}
  #story #stPrompt:empty{display:none}
@@ -5226,15 +5226,15 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.say=(lines,done)=>{S.queue.push({lines,i:0,done});if(!S.dlg){S.dlg=S.queue.shift();showLine()}};
  const showLine=()=>{const D=S.dlg;$s('stObj').style.visibility=$s('stPrompt').style.visibility=$s('stTip').style.visibility=D?'hidden':'';if(!D){$s('stDlg').hidden=true;return}const L=D.lines[D.i];$s('stDlg').hidden=false;
   const hi=S.NAMES.findIndex(n=>L.who.startsWith(n));$s('stWho').textContent=L.who;$s('stWho').style.color=hi>=0?HEROES[hi].col:L.who.startsWith('The Lich')?'#c070ff':'#ffd23b';
-  $s('stTxt').textContent=L.text;const ch=$s('stCh');ch.innerHTML='';$s('stMore').hidden=!!L.choices;
-  if(L.choices)L.choices.forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.textContent=(k+1)+'. '+c;b.onclick=e=>{e.stopPropagation();next(k)};ch.append(b)})};
+  $s('stTxt').textContent=L.text;if(S.voice)S.voice(L.who,L.text);S.chSel=0;const ch=$s('stCh');ch.innerHTML='';$s('stMore').hidden=!!L.choices;
+  if(L.choices)L.choices.forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.textContent=(k+1)+'. '+c;b.onclick=e=>{e.stopPropagation();next(k)};ch.append(b)});if(L.choices&&S.hlCh)S.hlCh()};
  const next=c=>{const D=S.dlg;if(!D)return;const L=D.lines[D.i];if(L.choices){if(c==null)return;L.on&&L.on(c)}D.i++;
   if(D.i>=D.lines.length){S.dlg=S.queue.shift()||null;showLine();D.done&&D.done()}else showLine()};
  $s('stDlg').addEventListener('pointerdown',e=>{e.stopPropagation();if(!S.dlg)return;if(!S.dlg.lines[S.dlg.i].choices)next()});
  // quests
  const quest=(id,title,type,steps)=>{S.Q[id]={id,title,type,steps,step:0,done:false};say('New quest: '+title,2,false)};
  const qstep=(id,n)=>{const q=S.Q[id];if(!q)return;q.step=n;if(n>=q.steps.length&&!q.done){q.done=true;say('Quest complete: '+q.title,2,false);jingle(['C5','E5','G5','C6'],.07)}};
- const objective=()=>{const m=Object.values(S.Q).find(q=>q.type==='main'&&!q.done);return m?m.steps[m.step]:''};
+ const objective=()=>{const m=Object.values(S.Q).find(q=>q.type==='main'&&!q.done);if(!m)return'';return S.objFix?S.objFix(m):m.steps[m.step]};
  const drawLog=()=>{let h='<h2>JOURNAL</h2>';for(const q of Object.values(S.Q)){h+=`<div class="q${q.done?' d':''}">${q.type==='main'?'MAIN':'SIDE'} · ${q.title}${q.done?' (DONE)':''}<br>`;q.steps.forEach((s,i)=>{if(i<=q.step&&!(q.done&&i>=q.steps.length))h+=`${i<q.step||q.done?'✓':'›'} ${s}<br>`});h+='</div>'}
   h+='<h2>THE FELLOWSHIP</h2>'+S.NAMES.map((n,i)=>`<span style="color:${HEROES[i].col}">${S.FULL[i]}</span> · ${S.CLS[i]} · ${S.SKILL[i]}`).join('<br>');
   h+='<br><br>R or TALK: talk and use · Tab: switch hero · J or LOG: this journal';$s('stLog').innerHTML=h};
@@ -5247,7 +5247,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   ['BRYNJA STORMWARD','The Shieldmaiden walked the coast road from Saltmere, where her father\'s lighthouse had gone dark.\nThe letter called her "keeper\'s daughter".'],
   ['ALDOUS WREN','The Wizard came by cart from Kingsreach with a burned page hidden in his sleeve.\nThe letter said: bring what you found in the ledger.'],
   ['ELOWEN THORNWHISPER','The ranger slipped out of the Hollow Copse, an exile from the Whisperwood.\nThe letter promised the Dawnfire could heal her forest.']];
- let card=0;const showCard=()=>{$s('stCT').textContent=INTRO[card][0];$s('stCB').textContent=INTRO[card][1];$s('stGo').textContent=card===0?'Begin':'Continue'};
+ let card=0;const showCard=()=>{$s('stCT').textContent=INTRO[card][0];$s('stCB').textContent=INTRO[card][1];$s('stGo').textContent=card===0?'Begin':'Continue';if(card>0&&S.voice)S.voice('Narrator',INTRO[card][0].replace(/^[A-Z ]+$/,t=>t.toLowerCase())+'. '+INTRO[card][1])};
  const cardGo=()=>{if(S.ended){location.reload();return}card++;if(card>=INTRO.length){$s('stCard').hidden=true;S.start();return}showCard()};
  $s('stGo').onclick=e=>{e.stopPropagation();cardGo()};showCard();
  const ending=()=>{S.ended=true;const side=['round','iron','aurel'].filter(k=>S.Q[k]&&S.Q[k].done).length;$s('stCT').textContent='END OF THE HEARTHVALE PREVIEW';
@@ -5260,7 +5260,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   players.forEach((p,i)=>{p.nick=S.NAMES[i];p.hp=800});hud();
   S.state='arrive';S.cp={map:'village',x:13,y:27};
   quest('night','The First Night','main',['Meet the others at the Lantern Inn: talk to Mother Greaves','Reach the East Gate','Hold the East Gate with Captain Hale','Protect Wenna while she relights the gate lanterns (0/4)','Destroy the grave nests in the old graveyard','Defeat the Grave Knight','Meet Maren on Beacon Hill']);
-  S.tip(document.body.classList.contains('touch')?'Walk to Mother Greaves outside the inn and tap TALK.':'Walk to Mother Greaves outside the inn and press R to talk. Tab switches hero, J opens the journal.',600)};
+  S.tip(document.body.classList.contains('touch')?'Walk to Mother Greaves outside the inn and tap TALK.':'Walk to Mother Greaves outside the inn and press R (or Y on a controller) to talk. Tab switches hero, J opens the journal.',600)};
 
  // ---------- talking ----------
  const talk=n=>{const L=lead(),me=S.NAMES[hid(L)];n.fx=(L.x-n.x);n.fy=(L.y-n.y);const m=Math.hypot(n.fx,n.fy)||1;n.fx/=m;n.fy/=m;
@@ -5281,7 +5281,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
      {who:'Old Maren',text:'Under this tower lies the Undercroft, and under that, older things. Go down. Find what chokes the flame.'},
      {who:'Old Maren',text:'Take Wenna\'s hooded lantern. Down there, fire opens doors that iron cannot.'},
      {who:'Aldous',text:'Older things? You mean the Dark Barrow. That is a story for frightening apprentices.'},{who:'Old Maren',text:'Then be frightened, apprentice. It is a true story.'}],
-     ()=>{qstep('night',7);S.lantern=true;S.state='under';quest('under','The Hearthvale Undercroft','main',['Take the stairs down at the foot of the Dawnfire Tower','Find a way through the Keepers\' Cellars','Open the bone gate in the Ossuary','Melt the frozen seals with fire (0/2)','Defeat the Warden beneath the tower','Relight the Dawnfire']);say('Received Wenna\'s lantern',2,false);S.tip('The stairs are at the foot of the tower. Stand by them and press R (or TALK).')});
+     ()=>{qstep('night',7);S.lantern=true;S.state='under';quest('under','The Hearthvale Undercroft','main',['Take the stairs down at the foot of the Dawnfire Tower','Find a way through the Keepers\' Cellars','Open the bone gate in the Ossuary','Melt the frozen seals with fire (0/2)','Defeat the Warden beneath the tower','Relight the Dawnfire']);say('Received Wenna\'s lantern',2,false);S.tip('The stairs are at the foot of the tower. Stand by them and press R (Y on a controller, or TALK).')});
    else if(ready)S.say([{who:'Old Maren',text:'The roads north can wait a little. Help the village if you wish. When you are ready, the gate opens.',choices:['We are ready to leave Hearthvale','Not yet'],on:c=>{if(c===0)S.state='sendoff'}}],()=>{if(S.state==='sendoff')sendOff()});
    else S.say([{who:'Old Maren',text:S.state==='under'?'The stairs are at the foot of the tower. Go carefully.':'Hold the gate first. We talk after.'}]);return}
   if(n.k==='hale'){if(S.state==='toGate'){gateFight();return}S.say([{who:'Captain Hale',text:ready?'The watch will hold Hearthvale while you are gone. Bring the sun back.':'Stay sharp.'}]);return}
@@ -5338,7 +5338,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(S.state==='free'&&near(13.5*T+8,11*T+8,34))return{label:'Talk to Maren about leaving',go:()=>talk(S.npc('maren'))};
   }else{
    if(nearT(idx(3,3),30))return{label:'Climb back up to Hearthvale',go:()=>{S.go('village',13,12)}};
-   if(!S.flags.door&&S.doorT.some(t=>nearT(t,28)))return{label:h===3?'Pick the lock (Elowen)':'Locked door',go:()=>{if(h!==3)return needs(3,'Locked. A key may be hidden in the cellars, or a nimble hand could pick it.');S.flags.door=1;openDoor(S.doorT[0]);say('Elowen picks the lock',1,false)}};
+   if(!S.flags.door&&S.doorT.some(t=>nearT(t,28))){const kp=players.find(p=>p.alive&&(p.keys|0)>0);if(kp)return{label:'Unlock the door with the cellar key',go:()=>{kp.keys--;S.flags.door=1;openDoor(S.doorT[0]);say('The key turns. The door opens.',1,false);hud()}};
+    return{label:h===3?'Pick the lock (Elowen)':'Locked door',go:()=>{if(h!==3)return needs(3,'Locked. The key is in the store room to the south, or a nimble hand could pick it.');S.flags.door=1;openDoor(S.doorT[0]);say('Elowen picks the lock',1,false)}}}
    if(!S.flags.crack&&S.crackT.some(t=>nearT(t,28)))return{label:h===0?'Smash the cracked wall (Korrin)':'Cracked wall',go:()=>{if(h!==0)return needs(0,'The wall is cracked. Someone strong could break it.');S.flags.crack=1;openT(S.crackT);SFX.boom();flashT=6}};
    if(nearT(S.muralT,30))return{label:h===2?'Read the mural (Aldous)':'Faded mural',go:()=>{if(h!==2)return needs(2,'The mural is covered in old script.');S.say([{who:'Aldous',text:'Order script. "Here the Father of the Dawn sealed the door, and here his children keep the flame." Children...'},{who:'Aldous',text:'And underneath, scratched much later: "only fire opens the deep doors. Carry the flame down."'},{who:'Elowen',text:'Whoever scratched that was afraid of something.'}])}};
    if(!S.flags.bone&&S.boneT.some(t=>nearT(t,28)))return{label:h===1?'Force the bone gate (Brynja)':'Bone gate',go:()=>{if(h!==1)return needs(1,'The bone gate is jammed. It needs shield and shoulder.');S.flags.bone=1;openT(S.boneT);SFX.boom();qstep('under',3);say('Brynja forces the gate',1,false);for(let i=0;i<3;i++)spawnAt('ghost',34,26,37,30,1)}};
@@ -5353,14 +5354,15 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.use=()=>{if(S.dlg){next();return}const u=usable();if(u)u.go()};
 
  // ---------- the per-frame story tick ----------
- S.hold=()=>!!S.dlg||!$s('stLog').hidden||S.ended;
+ S.hold=()=>{if(S.pad)S.pad();return !!S.dlg||!$s('stLog').hidden||S.ended};
  S.tick=()=>{const L=lead();
   if(tipT>0&&--tipT===0)$s('stTip').textContent='';
-  $s('stObj').textContent=objective();
-  const u=usable();$s('stPrompt').textContent=u?(document.body.classList.contains('touch')?'TALK: ':'R · ')+u.label:'';$s('stUse').textContent=u&&/^Talk/.test(u.label)?'TALK':'USE';
+  S.objUI();
+  const u=usable();$s('stPrompt').textContent=u?(document.body.classList.contains('touch')?'TALK: ':pads.some(Boolean)?'Y / R · ':'R · ')+u.label:'';$s('stUse').textContent=u&&/^Talk/.test(u.label)?'TALK':'USE';
   if(!L)return;
   const alive=()=>mons.filter(m=>!m.dead).length;
   if(S.map==='village'){
+   if(DISC&&DISCT===tiles&&!DISC.all){DISC.fill(1);DISC.all=1;discDirty=true}
    if(S.state==='toGate'&&Math.hypot(L.x-S.npc('hale').x,L.y-S.npc('hale').y)<70)gateFight();
    if(S.state==='gate'&&!alive()){if(S.wave<2)nextWave();else startEscort()}
    if(S.state==='escort'){const w=S.npc('wenna');if(w.lamp<4){const s=sconces.find(q=>q.t===S.gateLamps[w.lamp]);const tx=(s.t%MW)*T+8,ty=((s.t/MW)|0)*T+8+16,dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy);
@@ -5374,6 +5376,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(S.Q.iron&&S.Q.iron.step===1&&S.oreT!=null&&!items.has(S.oreT)){S.ore=true;qstep('iron',2);say('Iron ore found',1,false)}
   }else{
    const tx=L.x/T,ty=L.y/T;
+   if(!S.flags.door&&tiles[S.doorT[0]]!==2)S.flags.door=1;
+   if(!S.flags.underIntro){S.flags.underIntro=1;S.say([{who:'Narrator',text:'The stairs end in the Keepers\' Cellars. Cold air, old bones, and a heavy door to the east.'},{who:'Old Maren (from above)',text:'That door will be locked. The keepers kept a spare key in the store room, south of where you stand. Or let Elowen try her picks.'},{who:'Elowen',text:'Locks are only puzzles with a keyhole. Switch to me if you want it open.'}])}
    if(!S.flags.u1&&tx>=13&&ty<=9){S.flags.u1=1;for(let i=0;i<3;i++)spawnAt('skeleton',14,3,20,7,1);if(S.Q.under.step<1)qstep('under',1)}
    if(!S.flags.u2&&tx>=25&&ty<=14){S.flags.u2=1;qstep('under',Math.max(S.Q.under.step,2));gens.push({x:41,y:8,type:'skeleton',hp:6,cd:60});gmap[idx(41,8)]=1;for(let i=0;i<3;i++)spawnAt('skeleton',30,3,44,13,1)}
    if(!S.flags.u3&&Math.hypot(tx-17,ty-29)<9){S.flags.u3=1;const k=makeStoryBoss('lich','THE HOLLOW KEEPER',17,27,1.3);k.awake=true;S.keeper=k;
@@ -5398,7 +5402,191 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  $s('stUse').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();S.use()});
  $s('stJ').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();S.toggleLog()});
  $s('stLog').addEventListener('pointerdown',e=>{e.stopPropagation();S.toggleLog()});
- window.__story={S,usable,talk,next,get lead(){return lead()}};
+
+ // ================= guidance, voices, controller, buildings and sky =================
+ const hasKey=()=>players.some(p=>p.alive&&(p.keys|0)>0);
+ const itemAt=k=>{for(const [t,v] of items)if(v===k)return t;return -1};
+ const TT=t=>[(t%MW)*T+8,((t/MW)|0)*T+8];
+ const NP=k=>{const n=S.npc(k);return n&&!n.hidden?[n.x,n.y,1]:null};
+ const foe=()=>{const L=lead();let b=null,bd=1e9;if(!L)return null;for(const m of mons){if(m.dead||(m.t&&String(m.t).startsWith('npc_')))continue;const d=Math.hypot(m.x-L.x,m.y-L.y);if(d<bd){bd=d;b=m}}return b};
+ const BTN=()=>document.body.classList.contains('touch')?'TALK':pads.some(Boolean)?'Y':'R';
+ S.objFix=m=>{const s=m.steps[m.step];
+  if(m.id==='under'&&S.map==='village'&&m.step===0)return'Take the stairs at the foot of the Dawnfire Tower, north of the square';
+  if(m.id==='under'&&S.map==='under'&&!S.flags.door)return hasKey()?'You have the key: unlock the cellar door to the east ('+BTN()+' at the door)':'Find the cellar key in the store room to the south, or switch to Elowen to pick the lock';
+  if(m.id==='under'&&S.flags.keeper&&!S.flags.relit)return'Stand in the light at the centre of the vault and relight the Dawnfire';
+  if(m.id==='ready')return'When you are ready, talk to Maren by the Dawnfire Tower';
+  return s};
+ // where the main quest wants you now: {p:[x,y,isPerson],l:label}
+ S.target=()=>{const st=S.state,P=(x,y)=>[x*T+8,y*T+8];
+  if(S.map==='village'){
+   if(st==='arrive')return{p:NP('greaves'),l:'MOTHER GREAVES'};
+   if(st==='toGate'||st==='gateTalk')return{p:NP('hale'),l:'EAST GATE'};
+   if(st==='gate'){const m=foe();return m?{p:[m.x,m.y],l:'THE DEAD'}:{p:NP('hale'),l:'EAST GATE'}}
+   if(st==='escort'){const m=foe(),w=S.npc('wenna');return m&&Math.hypot(m.x-w.x,m.y-w.y)<120?{p:[m.x,m.y],l:'PROTECT WENNA'}:{p:NP('wenna'),l:'WENNA'}}
+   if(st==='nests'){const L=lead();let b=null,bd=1e9;for(const g of gens){const d=Math.hypot(g.x*T+8-L.x,g.y*T+8-L.y);if(d<bd){bd=d;b=g}}if(b)return{p:P(b.x,b.y),l:'GRAVE NEST'};const m=foe();return m?{p:[m.x,m.y],l:'THE DEAD'}:null}
+   if(st==='knight'){const k=mons.find(m=>!m.dead&&m.nm==='GRAVE KNIGHT');return k?{p:[k.x,k.y],l:'GRAVE KNIGHT'}:null}
+   if(st==='toHill')return{p:NP('maren'),l:'MAREN'};
+   if(st==='under')return{p:P(13.5,11),l:'STAIRS DOWN'};
+   if(st==='free')return{p:NP('maren'),l:'MAREN · WHEN READY'};
+   if(st==='out')return{p:P(21,2),l:'NORTH GATE'};
+   return null}
+  if(S.state!=='under')return{p:P(3,3),l:'STAIRS UP'};
+  if(!S.flags.door){const k=itemAt('key');if(!hasKey()&&k>=0)return{p:TT(k),l:'CELLAR KEY'};return{p:P(11,5.5),l:'LOCKED DOOR'}}
+  if(!S.flags.u2)return{p:P(24,4.5),l:'OSSUARY'};
+  if(!S.flags.bone)return{p:P(35.5,15),l:'BONE GATE · BRYNJA'};
+  if(!S.flags.seal1)return{p:P(35.5,20),l:'FROZEN SEAL'};
+  if(!S.flags.seal2)return{p:P(29,24.5),l:'FROZEN SEAL'};
+  if(!S.flags.keeper){const k=S.keeper&&!S.keeper.dead?S.keeper:null;return k?{p:[k.x,k.y],l:'THE HOLLOW KEEPER'}:{p:P(17,29),l:'THE VAULT'}}
+  if(!S.flags.relit)return{p:S.rootsP,l:'RELIGHT THE DAWNFIRE'};
+  return null};
+ S.sideTargets=()=>{const out=[],Q=S.Q;if(S.map!=='village')return out;const L=lead();
+  if(Q.round&&!Q.round.done){if(Q.round.step===0){let b=null,bd=1e9;for(const s of sconces)if(s.round&&!s.lit){const [x,y]=TT(s.t),d=L?Math.hypot(x-L.x,y-L.y):0;if(d<bd){bd=d;b=s}}if(b)out.push({p:TT(b.t),l:'LANTERN'})}else out.push({p:NP('wenna'),l:'WENNA'})}
+  if(Q.iron&&!Q.iron.done)out.push(Q.iron.step===0?{p:TT(S.boulderT),l:'QUARRY · KORRIN'}:Q.iron.step===1?{p:TT(S.oreT),l:'IRON ORE'}:{p:NP('brann'),l:'BRANN'});
+  if(Q.aurel&&!Q.aurel.done)out.push(Q.aurel.step===0?{p:TT(S.thicketT),l:'ROOTS · ELOWEN'}:{p:NP('osric'),l:'BROTHER OSRIC'});
+  return out.filter(t=>t.p)};
+ // ! has something for you, ? is waiting for something you carry
+ S.mark=n=>{const st=S.state,Q=S.Q,f=st==='free';
+  if(n.k==='greaves')return st==='arrive'?'!':'';
+  if(n.k==='hale')return st==='toGate'?'!':'';
+  if(n.k==='maren')return st==='toHill'||f?'!':'';
+  if(n.k==='wenna')return f&&!Q.round?'!':Q.round&&!Q.round.done&&Q.round.step===1?'?':'';
+  if(n.k==='brann')return f&&!Q.iron?'!':Q.iron&&!Q.iron.done&&Q.iron.step===2&&S.ore?'?':'';
+  if(n.k==='osric')return f&&!Q.aurel?'!':Q.aurel&&!Q.aurel.done&&Q.aurel.step===1&&S.medallion?'?':'';
+  return''};
+ const scr=(x,y,h,cx,cy)=>{if(V3.proj){const e=V3.eye;if(!e)return null;if((x-e[0])*Math.sin(V3.yaw)-(y-e[2])*Math.cos(V3.yaw)<=4)return null;return V3.proj(x,y,h)}const q=SP(x,y,cx,cy);return[q[0],q[1]-h*.8]};
+ const lbl=(t,x,y,col,sz=7)=>{ctx.font=sz+'px "Press Start 2P",monospace';ctx.textAlign='center';const w=ctx.measureText(t).width;x=clamp(x,w/2+4,VW-w/2-4);ctx.fillStyle='#000c';ctx.fillRect(x-w/2-3,y-sz-2,w+6,sz+5);ctx.fillStyle=col;ctx.fillText(t,x,y)};
+ const pin=(x,y,col,label)=>{const b=Math.sin(frame/7)*3;ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(x-8,y-17+b);ctx.lineTo(x+8,y-17+b);ctx.lineTo(x,y-4+b);ctx.closePath();ctx.fill();
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-6,y-16+b);ctx.lineTo(x+6,y-16+b);ctx.lineTo(x,y-6+b);ctx.closePath();ctx.fill();if(label)lbl(label,x,y-21+b,col,6)};
+ const bigArrow=(tx,ty,col,label)=>{const mx=VW/2,my=VH/2;let dx=tx-mx,dy=ty-my;const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
+  const k=Math.min((VW/2-22)/Math.abs(dx||1e-6),(VH/2-24)/Math.abs(dy||1e-6)),ax=mx+dx*k,ay=my+dy*k,a=Math.atan2(dy,dx),pu=1+.16*Math.sin(frame/5);
+  ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.scale(pu,pu);ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-9,-12);ctx.lineTo(-4,0);ctx.lineTo(-9,12);ctx.closePath();ctx.fill();
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,-9);ctx.lineTo(-2.5,0);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore();
+  if(label)lbl(label,ax-dx*34,clamp(ay-dy*26+3,14,VH-6),col,6)};
+ // which way a world point lies, as a far-off screen point for the edge arrows
+ const dirPt=(x,y,cx,cy)=>{if(V3.proj){const fx=V3.fol?V3.fol.x:V3.fx,fz=V3.fol?V3.fol.y:V3.fz;const a=wrapA(Math.atan2(x-fx,-(y-fz))-V3.yaw);return[VW/2+Math.sin(a)*4000,VH/2-Math.cos(a)*4000]}return SP(x,y,cx,cy)};
+ S.guide=(cx,cy)=>{if(S.dlg||S.ended||!S.on)return;ctx.save();try{ctx.globalAlpha=1;
+  if(S.map==='village'&&!V3.proj){const q=SP(14*T,10*T,cx,cy),f=S.flags.relit?1:.5,r=(5+Math.sin(frame/4))*f;ctx.fillStyle='rgba(255,140,40,.35)';ctx.beginPath();ctx.arc(q[0],q[1],r*2.2,0,7);ctx.fill();ctx.fillStyle='#ffb040';ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();ctx.fillStyle='#fff0a0';ctx.beginPath();ctx.arc(q[0],q[1],r*.45,0,7);ctx.fill()}
+  const L=lead();
+  if(S.map==='village')for(const n of S.npcs){if(n.hidden)continue;const mk=S.mark(n),close=L&&Math.hypot(L.x-n.x,L.y-n.y)<90;if(!mk&&!close)continue;const q=scr(n.x,n.y,V3.proj?23:14,cx,cy);if(!q||q[0]<0||q[0]>VW||q[1]<0||q[1]>VH)continue;
+   if(close)lbl(n.name,q[0],q[1],'#ffe9b0',6);
+   if(mk){const b=Math.sin(frame/8)*2,y=q[1]-(close?13:2)+b;ctx.font='12px "Press Start 2P",monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(mk,q[0]+1,y+1);ctx.fillStyle=mk==='!'?'#ffd23b':'#7ef0ff';ctx.fillText(mk,q[0],y)}}
+  const show=(t,col,big)=>{if(!t||!t.p)return;const [x,y]=t.p,person=!!t.p[2];if(L&&Math.hypot(L.x-x,L.y-y)<(person?34:22))return;const q=scr(x,y,person?23:8,cx,cy);
+   if(q&&q[0]>12&&q[0]<VW-12&&q[1]>30&&q[1]<VH-12){if(!(person&&S.map==='village'&&big))pin(q[0],q[1]-(person?16:0),col,big?t.l:'');return}
+   const d=dirPt(x,y,cx,cy);if(big)bigArrow(d[0],d[1],col,t.l);else edgeArrow(d[0],d[1],col,t.l)};
+  for(const t of S.sideTargets())show(t,'#7ef0ff',false);
+  show(S.target(),'#ffd23b',true)}catch(e){}ctx.restore()};
+ S.mapMark=(c,ox,oy,sc,cs)=>{try{const pu=.5+.5*Math.sin(frame/6),r=Math.max(5,cs*1.4),font=s=>c.font=s+'px "Press Start 2P",monospace';
+  const ring=(x,y,col,l,big)=>{const X=ox+x*sc,Y=oy+y*sc;c.strokeStyle=col;c.lineWidth=big?2:1.5;c.globalAlpha=.55+.45*pu;c.beginPath();c.arc(X,Y,r*(big?1.2:.9)+pu*r*.5,0,7);c.stroke();c.globalAlpha=1;
+   if(big){c.fillStyle=col;c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.36:r*.85;c.lineTo(X+Math.cos(a)*rr,Y+Math.sin(a)*rr)}c.closePath();c.fill();c.strokeStyle='#000';c.lineWidth=.8;c.stroke()}
+   if(l){const fs=Math.max(6,Math.round(cs*.85));font(fs);c.textAlign='center';const w=c.measureText(l).width;c.fillStyle='#000c';c.fillRect(X-w/2-2,Y-r*2.1-fs-1,w+4,fs+4);c.fillStyle=col;c.fillText(l,X,Y-r*2.1+1)}};
+  if(S.map==='village')for(const n of S.npcs){if(n.hidden)continue;const mk=S.mark(n),X=ox+n.x*sc,Y=oy+n.y*sc;c.fillStyle='#ffe9b0';c.fillRect(X-1.5,Y-1.5,3,3);
+   if(mk){const fs=Math.max(8,Math.round(cs*1.3));font(fs);c.textAlign='center';c.fillStyle='#000';c.fillText(mk,X+1,Y-3);c.fillStyle=mk==='!'?'#ffd23b':'#7ef0ff';c.fillText(mk,X,Y-4)}}
+  for(const t of S.sideTargets())ring(t.p[0],t.p[1],'#7ef0ff',t.l,false);
+  const m=S.target();if(m&&m.p)ring(m.p[0],m.p[1],'#ffd23b',m.l,true);
+  const o=objective();if(o){const fs=Math.max(6,Math.round(cs*.95)),mw=MW*T*sc,mh=MH*T*sc;font(fs);c.textAlign='center';const w=Math.min(mw,c.measureText(o).width+12);c.fillStyle='#000d';c.fillRect(ox+mw/2-w/2,oy+mh-fs-9,w,fs+9);c.fillStyle='#ffd23b';c.fillText(o,ox+mw/2,oy+mh-6,mw-12)}
+ }catch(e){}};
+ // the objective box: the main goal, any side quests under way, and a nudge when villagers have work
+ const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ let objHtml='',objLast='';
+ S.objUI=()=>{const main=objective(),sides=Object.values(S.Q).filter(q=>q.type==='side'&&!q.done).map(q=>q.steps[q.step]);
+  let h=main?`<div class="m">${esc(main)}</div>`:'';for(const s of sides)h+=`<div class="s">${esc(s)}</div>`;
+  if(S.state==='free'&&S.map==='village'&&S.npcs.some(n=>n.k!=='maren'&&S.mark(n)==='!'))h+=`<div class="h">Optional: villagers marked ! have work for you</div>`;
+  if(h!==objHtml){objHtml=h;$s('stObj').innerHTML=h}
+  if(main&&main!==objLast){objLast=main;S.voice('Narrator','New objective. '+main,false)}};
+
+ // ---------- voices: every line is spoken, each character with their own voice ----------
+ const VO={Narrator:['m',.82,.9],'Old Maren':['f',.8,.85],'Mother Greaves':['f',1.05,.95],'Captain Hale':['m',.72,1],Wenna:['f',1.35,1.05],'Brann Coldhand':['m',.55,.88],'Brother Osric':['m',1,.92],
+  Korrin:['m',.62,.95],Brynja:['f',.92,.98],Aldous:['m',1.12,1.02],Elowen:['f',1.22,.95],'The Hollow Keeper':['m',.3,.78],'The Lich-Father':['m',.25,.72]};
+ const FEM=/female|zira|samantha|victoria|karen|moira|tessa|fiona|susan|hazel|libby|sonia|serena|kate|allison|ava|joanna|salli|kimberly|emma|amy|aria|jenny|michelle|natasha|clara|catherine|martha|nicky|veena|maisie|abbi|bella|hollie|olivia/i,
+  MAL=/\bmale\b|david|daniel|alex|george|ryan|thomas|arthur|oliver|fred|mark|guy|james|brian|matthew|joey|justin|christopher|eric|roger|william|liam|aaron|rishi|gordon|lee|alfie|elliot|ethan|noah|oscar|ralph|reed|rocko|grandpa/i;
+ S.voice=(who,text,cut=true)=>{try{if(muted||!text)return;const base=String(who).replace(/\s*\(.*\)\s*$/,'');const v=VO[base]||VO.Narrator,say=String(text).replace(/^\((.*)\)$/,'$1').replace(/\n+/g,'. ');
+  if('speechSynthesis' in window&&voiceMode!=='__arcade'){const all=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));
+   if(all.length){const g=v[0]==='f'?FEM:MAL,bad=v[0]==='f'?/\bmale\b/i:/female/i,pool=all.filter(x=>g.test(x.name)&&!bad.test(x.name)).sort((a,b)=>/GB/i.test(b.lang)-/GB/i.test(a.lang));
+    const P=pool.length?pool:all,k=Math.max(0,Object.keys(VO).indexOf(base)),pick=P[k%P.length];
+    if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(say);u.voice=pick;u.lang=pick.lang;u.pitch=v[1];u.rate=v[2];u.volume=1;speechSynthesis.speak(u);return}}
+  if(typeof ttsSentence==='function')ttsSentence(say,cut?3:1)}catch(e){}};
+ try{speechSynthesis.getVoices()}catch(e){}
+
+ // ---------- controller: Y talks and uses, A or Y moves the conversation on, up and down pick an answer ----------
+ let pp={};const padNow=()=>{const r={a:false,y:false,up:false,dn:false};for(let q=0;q<4;q++){const d=pads[q];if(!d)continue;r.a=r.a||!!d.fire;r.y=r.y||!!d.wsw;r.up=r.up||d.dy<-.55;r.dn=r.dn||d.dy>.55}return r};
+ S.hlCh=()=>{[...$s('stCh').children].forEach((b,k)=>{b.style.borderColor=k===S.chSel?'#ffd23b':'';b.style.background=k===S.chSel?'#5a3e14':''})};
+ S.pad=()=>{const r=padNow(),e=k=>r[k]&&!pp[k];pp=r;
+  if(S.dlg){const L=S.dlg.lines[S.dlg.i];if(L.choices){if(e('up')){S.chSel=(S.chSel+L.choices.length-1)%L.choices.length;S.hlCh()}if(e('dn')){S.chSel=(S.chSel+1)%L.choices.length;S.hlCh()}if(e('a')||e('y'))next(S.chSel)}else if(e('a')||e('y'))next();if(r.a)S.supA=1;if(r.y)S.supY=1}
+  else if(!$s('stLog').hidden){if(e('a')||e('y'))S.toggleLog()}
+  else if(e('y')&&state==='play'){const u=usable();if(u){S.supY=1;u.go()}}
+  if(!r.a)S.supA=0;if(!r.y)S.supY=0;
+  for(let q=0;q<4;q++){const d=pads[q];if(!d)continue;if(S.supA)d.fire=false;if(S.supY)d.wsw=false}};
+ // the intro cards also move on with A
+ {let cp=false;const cardPad=()=>{requestAnimationFrame(cardPad);if(S.on&&!S.ended)return;const a=pads.some(d=>d&&d.fire);if(a&&!cp&&!$s('stCard').hidden)cardGo();cp=a};requestAnimationFrame(cardPad)}
+
+ // ---------- the village in 3D: proper houses over the wall blocks, the Dawnfire Tower, and a sky ----------
+ S.outdoor=()=>S.map==='village';
+ // outdoors the camera tilts a little lower than in the crypts, so a strip of sky shows above the rooftops
+ {const cam0=g3cam;g3cam=function(){const c=cam0();if(STORY.on&&STORY.outdoor()){c.pitch=clamp(c.fov/2-7*Math.PI/180,12*Math.PI/180,c.pitch);c.far*=1.5}return c}}
+ const HOUSES=[[10,22,15,24,'inn'],[26,9,28,10,'forge'],[26,14,30,16,'chapel'],[15,30,16,31],[8,15,9,16],[31,24,32,25],[23,27,24,28],[7,27,8,28],[28,30,29,31],[17,15,18,16]];
+ const ROOFC=['#8a3a2a','#9a7a3a','#7a4a2a','#a0763c','#6a3426','#8a6a3a','#7a3a30'];
+ const roofOf=(h,i)=>h[4]==='chapel'?'#4a5464':h[4]==='inn'?'#7a3a26':h[4]==='forge'?'#3e3a40':ROOFC[i%ROOFC.length];
+ const yUp=()=>{const k=mkModel(),sw=a=>[a[0],a[2],a[1]];return{M:k.M,B:(x,y,z,rx,ry,rz,c,em)=>k.B(x,z,y,rx,rz,ry,c,em),E:(x,y,z,rx,ry,rz,c,em)=>k.E(x,z,y,rx,rz,ry,c,em),PS:(pts,th,c,em)=>k.M.push(partS(pts.map(sw),th,c,em)),F:(a,b,r0,r1,c,em)=>k.M.push(partF(sw(a),sw(b),r0,r1,c,em))}};
+ // scale: a hero stands about 20 units tall, so a storey is 23, a door 23 high and 12 wide
+ const houseModel=(w,d,kind,rc,n)=>{const {M,B,E,PS,F}=yUp();
+  const hx=w/2,hz=d/2,SH=23,H=kind==='chapel'?40:n*SH+1,rh=Math.min(24,d*.68),o=3,pl=kind==='forge'?'#9a8e7a':'#dccfb0',tb='#4a3018',gl=kind==='chapel'?'#8ac0ff':'#ffcf70';
+  B(0,H/2,hz+.25,hx,H/2,.3,pl);B(0,H/2,-hz-.25,hx,H/2,.3,pl);B(hx+.25,H/2,0,.3,H/2,hz,pl);B(-hx-.25,H/2,0,.3,H/2,hz,pl);
+  B(0,1.5,hz+.5,hx+.6,1.5,.5,'#6a6050');B(0,1.5,-hz-.5,hx+.6,1.5,.5,'#6a6050');B(hx+.5,1.5,0,.5,1.5,hz+.6,'#6a6050');B(-hx-.5,1.5,0,.5,1.5,hz+.6,'#6a6050');
+  const lv=kind==='chapel'?[H-.7]:[...Array(n).keys()].map(k=>(k+1)*SH);
+  for(const s of [1,-1]){for(const y of [3.4,...lv]){B(0,y,s*(hz+.6),hx+.7,.8,.4,tb);B(s*(hx+.6),y,0,.4,.8,hz+.7,tb)}
+   const nx=Math.max(1,Math.round(w/14)),nz=Math.max(1,Math.round(d/14));for(let k=0;k<=nx;k++)B(-hx+w*k/nx,H/2,s*(hz+.6),.7,H/2,.4,tb);for(let k=0;k<=nz;k++)B(s*(hx+.6),H/2,-hz+d*k/nz,.4,H/2,.7,tb);
+   const floors=kind==='chapel'?[]:[...Array(n).keys()];
+   for(const f of floors)for(let k=0;k<nx;k++){const x=-hx+w*(k+.5)/nx,y=f*SH+13;if(f===0&&s>0&&Math.abs(x)<10)continue;B(x,y,s*(hz+.75),2.8,3.6,.3,gl,1);B(x,y-4.1,s*(hz+1),3.4,.5,.4,tb);B(x,y,s*(hz+.95),.35,3.6,.3,tb)}}
+  B(0,11.5,hz+.9,6,11.5,.45,'#5a3418');B(0,23.4,hz+1.1,7,.9,.5,tb);E(3.6,11,hz+1.5,.7,.7,.7,'#d8b050');
+  PS([[-hx-o,H-.5,hz+o],[hx+o,H-.5,hz+o],[hx+o,H+rh,0],[-hx-o,H+rh,0]],1,rc);PS([[-hx-o,H-.5,-hz-o],[hx+o,H-.5,-hz-o],[hx+o,H+rh,0],[-hx-o,H+rh,0]],1,rc);
+  for(const s of [1,-1])PS([[s*hx,H,hz],[s*hx,H,-hz],[s*hx,H+rh-.6,0]],.5,pl);
+  F([-hx-o,H+rh+.5,0],[hx+o,H+rh+.5,0],1.1,1.1,'#3a2414');
+  if(kind==='chapel'){const sx=-hx+8;B(sx,H+rh+9,0,6,12,6,pl);F([sx,H+rh+20,0],[sx,H+rh+48,0],7.5,.4,rc);B(sx,H+rh+10,6.3,2,4,.3,'#ffcf70',1);
+   E(0,22,hz+.9,6,11,.4,'#6aa8ff',1);E(0,22,hz+1.1,3.4,6.6,.4,'#ffb070',1);for(const x of [-hx*.6,hx*.6])if(Math.abs(x)>9)E(x,24,hz+.9,2.4,8,.4,'#6aa8ff',1)}
+  else{const big=kind==='forge',cx=big?hx*.45:hx*.55;B(cx,H+rh*.6+6,-hz*.3,big?4.5:3,rh*.4+6,big?4.5:3,'#6a5a4a');if(big)E(cx,H+rh+12,-hz*.3,3,1.5,3,'#ff7a28',1)}
+  if(kind==='inn'){const sx=hx*.55;F([sx,28,hz+.8],[sx,28,hz+9],.6,.6,tb);B(sx,23.5,hz+8.5,6,4,.5,'#a87a3a');B(sx,23.5,hz+9.05,4.6,2.6,.2,'#ffd070',1)}
+  if(kind==='forge'){B(-hx*.45,9,hz+.95,6,6,.3,'#ff6a20',1);B(-hx*.45,15.5,hz+1.1,7,.8,.5,tb)}
+  return M};
+ // the Dawnfire Tower: a square stone plinth (the wall block) under a round tower about six heroes tall
+ const towerModel=(lv,fr)=>{const {M,B,E,F}=yUp(),st='#8e8574',dk='#5a5248',TOP=122;
+  B(0,12,16.4,6,12,.5,'#3a2414');B(0,24.6,16.6,7.5,1,.6,dk);
+  F([0,22,0],[0,TOP,0],14,12,st);for(const y of [24,58,92,TOP-2])F([0,y-1.5,0],[0,y+1.5,0],15-y*.02,15-y*.02,dk);
+  F([0,TOP,0],[0,TOP+4,0],16.5,16.5,dk);for(let k=0;k<10;k++){const a=k/10*Math.PI*2;B(Math.cos(a)*15,TOP+8,Math.sin(a)*15,2.6,4,2.6,st)}
+  for(const [y,a] of [[40,.3],[54,2.4],[72,4.4],[86,1.3],[104,3.3],[64,5.3]])B(Math.cos(a)*13,y,Math.sin(a)*13,2,4,2,'#ffc860',1);
+  F([0,TOP+4,0],[0,TOP+9,0],5.5,8,'#3a3430');
+  const f=(lv?1:.42)*(fr?1.08:.94);E(0,TOP+12+4*f,0,6*f,9.5*f,6*f,'#ff8a2a',1);E(0,TOP+13+5*f,0,3.4*f,6.8*f,3.4*f,'#ffe070',1);if(lv)E(0,TOP+10,0,9,2.8,9,'#ff6a20',1);
+  return M};
+ const solidOf=(x0,y0,x1,y1)=>{let a=1;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)a=Math.min(a,wallSolid(idx(x,y)));return a};
+ S.models=(add,inR)=>{try{if(!S.outdoor())return;
+  HOUSES.forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2;if(!inR(X,Z,Math.max(w,d)/2+50))return;const a=solidOf(x0,y0,x1,y1);if(a<.06)return;
+   const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1);add('hs:'+i+'h',()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl),X,Z,{f:rot?[1,0]:[0,1],a})});
+  const X=14*T,Z=10*T;if(inR(X,Z,90)){const a=solidOf(13,9,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1;add('tw:'+lv+fr+'t',()=>towerModel(lv,fr),X,Z,{f:[0,1],a})}}
+ }catch(e){}};
+ // roofs in the flat view
+ S.paint2D=()=>{if(S.map!=='village')return;const g=mg;g.save();
+  HOUSES.forEach((h,i)=>{const [x0,y0,x1,y1]=h,X=x0*T,Y=y0*T,W=(x1-x0+1)*T,H=(y1-y0+1)*T,hor=W>=H;g.fillStyle='#1a120a';g.fillRect(X,Y,W,H);g.fillStyle=roofOf(h,i);g.fillRect(X+1,Y+1,W-2,H-2);
+   g.fillStyle='rgba(0,0,0,.3)';if(hor)g.fillRect(X+1,Y+H/2,W-2,H/2-1);else g.fillRect(X+W/2,Y+1,W/2-1,H-2);
+   g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1;for(let k=4;k<(hor?H:W);k+=4){g.beginPath();if(hor){g.moveTo(X+1,Y+k+.5);g.lineTo(X+W-1,Y+k+.5)}else{g.moveTo(X+k+.5,Y+1);g.lineTo(X+k+.5,Y+H-1)}g.stroke()}
+   g.fillStyle='#2a1a10';if(hor)g.fillRect(X,Y+H/2-1,W,2);else g.fillRect(X+W/2-1,Y,2,H);g.fillStyle='#5a4a3a';g.fillRect(X+W*.7,Y+H*.2,4,4)});
+  const cx=14*T,cy=10*T;g.fillStyle='#2a2620';g.beginPath();g.arc(cx,cy,15.5,0,7);g.fill();g.fillStyle='#8e8574';g.beginPath();g.arc(cx,cy,13.5,0,7);g.fill();
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;g.fillStyle='#5a5248';g.fillRect(cx+Math.cos(a)*12-1.5,cy+Math.sin(a)*12-1.5,3,3)}g.fillStyle='#3a3430';g.beginPath();g.arc(cx,cy,6,0,7);g.fill();g.restore()};
+ // the sky: drawn as bands behind everything else in the 3D frame
+ const STARS=[];for(let i=0;i<120;i++){const u=Math.abs(Math.sin(i*12.9898)*43758.5453)%1,v=Math.abs(Math.sin(i*78.233)*12543.13)%1;STARS.push([u*Math.PI*2,.05+v*v*1.25,i%9===0?2:1])}
+ const hex=c=>[parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255],mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ S.sky=gl=>{try{if(!S.outdoor()||VS.on||!V3.proj||!V3.eye)return;const W=glc.width,H=glc.height,ky=H/VH,kx=W/VW,e=V3.eye,yw=V3.yaw,fx=Math.sin(yw),fz=-Math.cos(yw),dawn=!!S.flags.relit;
+  const top=hex(dawn?'#1e2c5c':'#02030a'),mid=hex(dawn?'#7a5a86':'#0b1030'),hor=hex(dawn?'#f4a868':'#28324f'),gnd=mix(hex(dawn?'#f4a868':'#28324f'),[0,0,0],.62);
+  const hp=V3.proj(e[0]+fx*1e5,e[2]+fz*1e5,e[1]);let hy=hp&&isFinite(hp[1])?hp[1]:-1;
+  gl.enable(gl.SCISSOR_TEST);const rect=(x0,y0,x1,y1,c)=>{const a=Math.max(0,Math.round(y0*ky)),b=Math.min(H,Math.round(y1*ky)),l=Math.max(0,Math.round(x0*kx)),r=Math.min(W,Math.round(x1*kx));if(b<=a||r<=l)return;gl.scissor(l,H-b,r-l,b-a);gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT)};
+  rect(0,Math.max(0,hy),VW,VH,gnd);
+  if(hy>0){const step=VH/48;for(let y1=hy;y1>0;y1-=step){const t=clamp((hy-y1)/(VH*.85),0,1);rect(0,y1-step,VW,y1,t<.22?mix(hor,mid,t/.22):mix(mid,top,(t-.22)/.78))}
+   const P=(az,el,R)=>{const d=[Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az)];if(d[0]*fx+d[2]*fz<.15)return null;const q=V3.proj(e[0]+d[0]*R,e[2]+d[2]*R,e[1]+d[1]*R);return q&&isFinite(q[0])&&q[1]<hy?q:null};
+   STARS.forEach((s,i)=>{if(dawn&&s[1]<.7)return;const q=P(s[0],s[1],9000);if(!q)return;const b=(dawn?.45:.75)+.25*Math.sin(frame*.05+i*1.7),z=s[2]*.55;rect(q[0]-z,q[1]-z,q[0]+z,q[1]+z,[b,b,b*1.05])});
+   const disc=(q,R,c)=>{for(let y=-R;y<=R;y+=.5){const w=Math.sqrt(Math.max(0,R*R-y*y));rect(q[0]-w,q[1]+y,q[0]+w,q[1]+y+.5,c)}};
+   if(!dawn){const q=P(2.3,.55,9000);if(q){disc(q,9,[.3,.3,.34]);disc(q,7.5,[.9,.88,.8]);disc([q[0]-2.5,q[1]-1.5],1.6,[.72,.7,.64]);disc([q[0]+2,q[1]+2.5],1.2,[.72,.7,.64])}}
+   else{const q=P(Math.PI/2,.05,9000);if(q){disc(q,22,[.98,.72,.45]);disc(q,13,[1,.86,.6]);disc(q,8,[1,.96,.8])}}}
+  gl.clearColor(0,0,0,1);g3vp(gl)}catch(e){try{g3vp(gl)}catch(_){}}};
+
+ window.__story={S,usable,talk,next,get G(){return{items,players,mons}},get lead(){return lead()}};
 }
 
 requestAnimationFrame(loop);

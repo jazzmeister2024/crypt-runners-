@@ -41,8 +41,8 @@ HOOKS = [
     ("wsw:{t:'b',i:3},", "wsw:{t:'b',i:3},talk:{t:'b',i:3},"),
     ("map:padOn(g,map.map),", "map:padOn(g,map.map),talk:padOn(g,map.talk),journal:padOn(g,map.journal),"),
     # the pause menu opens the journal too
-    ('<button class="big alt" id="quit" type="button">Quit to heroes</button>', '<button class="big alt" id="quit" type="button">Quit to heroes</button>\'+(STORY.on?\'<button class="big alt" id="pzJ" type="button">Story journal</button>\':\'\')+\''),
-    ("$('res').onclick=togglePause;", "$('res').onclick=togglePause;if(STORY.on&&$('pzJ'))$('pzJ').onclick=()=>{togglePause();STORY.toggleLog()};"),
+    ('<button class="big alt" id="quit" type="button">Quit to heroes</button>', '<button class="big alt" id="quit" type="button">Quit to heroes</button>\'+(STORY.on?STORY.pauseHtml():\'\')+\''),
+    ("$('res').onclick=togglePause;", "$('res').onclick=togglePause;if(STORY.on)STORY.pauseWire();"),
     ("refreshCards();refreshContinue();requestAnimationFrame(loop);", "refreshCards();refreshContinue();\n" + block + "\nrequestAnimationFrame(loop);"),
 ]
 out = src

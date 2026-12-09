@@ -58,6 +58,9 @@ HOOKS = [
     ("gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);", "gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);if(typeof STORY==='object'&&STORY.fogSet)STORY.fogSet(gl,P.p,false);"),
     ("rest=s=>st?[s*4.45*w,-s*st*1.5,6.1]:[s*4.3*w,.75,6.5]", "rest=s=>(window.GEST)?[s*window.GEST[s>0?1:0][0]*w,window.GEST[s>0?1:0][1],window.GEST[s>0?1:0][2]]:st?[s*4.45*w,-s*st*1.5,6.1]:[s*4.3*w,.75,6.5]"),
     ("ctx=dyg;try{drawTileFx(rx0,rz0,RW,RH);", "ctx=dyg;try{drawTileFx(rx0,rz0,RW,RH);if(STORY.on&&STORY.dynFloor)STORY.dynFloor(ctx,rx0,rz0,RW,RH);"),
+    ("function updateDisc(){if(!tiles)return;", "function updateDisc(){if(typeof STORY==='object'&&STORY.on){DISC=null;return}if(!tiles)return;"),
+    ("cam.x=clamp(x/a.length-VW/2,0,MW*T-VW);cam.y=clamp(y/a.length-VH/2,0,MH*T-VH)}", "if(STORY.on&&STORY.open2D&&STORY.open2D()){cam.x=x/a.length-VW/2;cam.y=y/a.length-VH/2}else{cam.x=clamp(x/a.length-VW/2,0,MW*T-VW);cam.y=clamp(y/a.length-VH/2,0,MH*T-VH)}}"),
+    ("ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);", "if(STORY.on&&STORY.draw2DNb)STORY.draw2DNb(ctx,cx,cy);ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);"),
     ("function g3follow(){", "function g3follow(){if(STORY.on&&STORY.camFol)return STORY.camFol;"),
     # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
     ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),

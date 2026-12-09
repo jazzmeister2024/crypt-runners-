@@ -1012,10 +1012,16 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    else if(b==='fieldA'||b==='fieldB'){g.fillStyle=b==='fieldA'?'#5a5a28':'#4a5a2a';g.fillRect(X,Y,T,T);g.fillStyle='rgba(0,0,0,.22)';if(b==='fieldA')for(let k=2;k<T;k+=5)g.fillRect(X+k,Y,1,T);else for(let k=2;k<T;k+=5)g.fillRect(X,Y+k,T,1)}
    else if(b==='hill'||b==='foot'){g.fillStyle=b==='foot'?'rgba(90,86,70,.45)':'rgba(70,80,40,.3)';g.fillRect(X,Y,T,T)}
    else if(gmap[t]){g.fillStyle='rgba(10,20,8,.55)';g.fillRect(X,Y,T,T)}}
-  // height in the flat view: higher ground lighter, a dark lip along each cliff, slopes hatched
-  if(S.lv){const lv=S.lv,rp=S.rp;for(let t=0;t<MW*MH;t++){const x=t%MW,y=t/MW|0,X=x*T,Y=y*T,L=lv[t];if(L){g.fillStyle='rgba(255,236,190,'+(.05*L)+')';g.fillRect(X,Y,T,T)}
-    if(rp[t]){g.fillStyle='rgba(255,236,190,.12)';for(let k=0;k<T;k+=4)g.fillRect(X+(rp[t]>2?k:0),Y+(rp[t]>2?0:k),rp[t]>2?2:T,rp[t]>2?T:2)}
-    g.fillStyle='rgba(10,8,4,.55)';if(y>0&&lv[t-MW]>L&&!(rp[t]===1))g.fillRect(X,Y,T,3);if(y<MH-1&&lv[t+MW]>L&&!(rp[t]===2))g.fillRect(X,Y+T-3,T,3);if(x>0&&lv[t-1]>L&&!(rp[t]===3))g.fillRect(X,Y,3,T);if(x<MW-1&&lv[t+1]>L&&!(rp[t]===4))g.fillRect(X+T-3,Y,3,T)}}
+  // height in the flat view: higher ground lighter; each step shows a lit rim on top, a rock face (on the side facing
+  // the viewer) or a shadow below, and every slope has arrows pointing up it
+  if(S.lv){const lv=S.lv,rp=S.rp,up=(t,n,d)=>!(rp[t]===d);for(let t=0;t<MW*MH;t++){const x=t%MW,y=t/MW|0,X=x*T,Y=y*T,L=lv[t];if(L){g.fillStyle='rgba(255,236,190,'+(.07*L)+')';g.fillRect(X,Y,T,T)}
+    if(y<MH-1&&lv[t+MW]<L&&!(rp[t+MW]===1)){const h=Math.min(10,5*(L-lv[t+MW]));g.fillStyle='#5a5448';g.fillRect(X,Y+T,T,h);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X,Y+T+h-2,T,2);g.fillStyle='rgba(255,240,200,.55)';g.fillRect(X,Y+T-1.5,T,1.5)}
+    if(y>0&&lv[t-MW]<L&&!(rp[t-MW]===2)){g.fillStyle='rgba(255,240,200,.45)';g.fillRect(X,Y,T,1.5);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(X,Y-3,T,3)}
+    if(x>0&&lv[t-1]<L&&!(rp[t-1]===4)){g.fillStyle='rgba(255,240,200,.4)';g.fillRect(X,Y,1.5,T);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(X-3,Y,3,T)}
+    if(x<MW-1&&lv[t+1]<L&&!(rp[t+1]===3)){g.fillStyle='rgba(255,240,200,.4)';g.fillRect(X+T-1.5,Y,1.5,T);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(X+T,Y,3,T)}
+    if(rp[t]){const d=DIRS[rp[t]-1],cx2=X+8,cy2=Y+8;g.strokeStyle='rgba(255,236,190,.75)';g.lineWidth=1.4;g.beginPath();for(const o of [-3,3]){const bx=cx2-d[0]*o,by=cy2-d[1]*o;g.moveTo(bx-d[1]*3-d[0]*2,by+d[0]*3-d[1]*2);g.lineTo(bx+d[0]*1.5,by+d[1]*1.5);g.lineTo(bx+d[1]*3-d[0]*2,by-d[0]*3-d[1]*2)}g.stroke()}}
+   // ropes: a coil and a line down the face
+   for(const r of S.ropes||[]){const d=DIRS[r.d],X=(r.t%MW)*T+8+d[0]*7,Y=((r.t/MW)|0)*T+8+d[1]*7;g.strokeStyle='#c8a868';g.lineWidth=1.6;g.beginPath();g.moveTo(X,Y);g.lineTo(X+d[0]*9,Y+d[1]*9);g.stroke();g.beginPath();g.arc(X+d[0]*10,Y+d[1]*10,2.4,0,7);g.stroke()}}
   g.restore()};
 
  // ---------- the far view: what the map says lies around you, out to the horizon ----------
@@ -1273,7 +1279,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    gl.bindTexture(gl.TEXTURE_2D,V3.tMap);return t};
  const g3store=(key,v,cv,lo,cov)=>{const gl=V3.gl;if(!gl)return;const old=G3N.get(key);if(old)g3free(old);const [a,b]=splitV(v,cov),N={lo,ver:tilesVer};
   N.bM=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,N.bM);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);N.nM=a.length/10;
-  N.bT=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,N.bT);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);N.nT=b.length/10;N.tex=mkTex(gl,cv);
+  N.bT=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,N.bT);gl.bufferData(gl.ARRAY_BUFFER,b,gl.STATIC_DRAW);N.nT=b.length/10;N.tex=mkTex(gl,cv);N.cv=cv;
   gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);G3N.set(key,N);return N};
  const g3free=N=>{const gl=V3.gl;try{gl.deleteBuffer(N.bM);gl.deleteBuffer(N.bT);gl.deleteTexture(N.tex)}catch(e){}};
  const copyMC=sc=>{const c=document.createElement('canvas');c.width=Math.round(mc.width*sc);c.height=Math.round(mc.height*sc);c.getContext('2d').drawImage(mc,0,0,c.width,c.height);return c};
@@ -1285,12 +1291,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
     else{const h=(kk===1?G3.WALL:0)+yl,P=[[X0,h,Z0],[X1,h,Z0],[X1,h,Z1],[X0,h,Z1]];push(P,[[X0/W3,Z0/H3],[X1/W3,Z0/H3],[X1/W3,Z1/H3],[X0/W3,Z1/H3]],kk===1?1:3)}x=x2}}return v};
  // build one neighbour in the sandbox: its map art, and (near ones) the engine's full 3D build
  const SB2=SBK.concat(['trees','fences','bushes','rocks','reeds','ftiles','npcsVis']);
- const g3sandbox=(V,lo)=>{const sv={tiles,gmap,roomOf,items,sconces},so={};for(const k of SB2)so[k]=S[k];const v3={...V3},bk=copyMC(1);let cap=null,cv=null;
+ const g3sandbox=(V,lo,flat)=>{const sv={tiles,gmap,roomOf,items,sconces},so={};for(const k of SB2)so[k]=S[k];const v3={...V3},bk=copyMC(1);let cap=null,cv=null;
   try{tiles=V.tl;gmap=V.gm;roomOf=V.ro||new Int16Array(MW*MH);items=new Map();sconces=[];
    if(V.village){S.map='village';S.lv=null}else{S.map='region';S.rgn=[V.rx,V.ry];S.rB=V.B;S.houses=V.houses;S.marks=V.marks;S.lv=V.lv;S.rp=V.rp;S.lvm=V.lvm;S.ropes=V.ropes;S.rbr=V.rbr}
    S.trees=[];S.fences=[];S.bushes=[];S.rocks=[];S.reeds=[];S.ftiles=[];
    renderMap();cv=copyMC(lo?.25:1);
-   if(lo)cap=loGeom(V);else{V3.capture=v=>{cap=v};g3build()}}
+   if(flat)cap=[];else if(lo)cap=loGeom(V);else{V3.capture=v=>{cap=v};g3build()}}
   catch(e){cap=null;console.warn('ground build',e)}
   finally{delete V3.capture;tiles=sv.tiles;gmap=sv.gmap;roomOf=sv.roomOf;items=sv.items;sconces=sv.sconces;for(const k of SB2)S[k]=so[k];
    for(const k of Object.keys(V3))if(!(k in v3))delete V3[k];Object.assign(V3,v3);mg.save();mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,mc.width,mc.height);mg.drawImage(bk,0,0);mg.restore()}
@@ -1300,6 +1306,14 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const keepCur=()=>{if(!V3.lastV||V3.tv!==tiles)return;const key=S.map==='village'?'g3village':S.map==='region'?'g3r'+S.rgn[0]+'x'+S.rgn[1]:null;if(!key)return;
   const N=G3N.get(key);if(N&&!N.lo&&N.ver===tilesVer)return;g3store(key,V3.lastV.slice(),copyMC(1),false,coverSet(S.map==='village'?HOUSES:S.houses,S.map==='village'))};
  let g3busy=0;
+ // the flat view scrolls on past the edge: the neighbours' map pictures are drawn round the region you are in
+ S.open2D=()=>S.on&&(S.map==='region'||S.map==='village');
+ const FLAT=new Map();
+ S.draw2DNb=(c,cx,cy)=>{if(!S.open2D())return;let built2=false;if(FLAT.size>30)FLAT.clear();const cur=S.map==='village'?HV:S.rgn;c.save();c.imageSmoothingEnabled=false;
+  for(const [dx,dy] of RING){if(Math.max(Math.abs(dx),Math.abs(dy))>1)continue;const ox=dx*W3-cx,oy=dy*H3-cy;if(ox>VW||oy>VH||ox+W3<0||oy+H3<0)continue;const k=nKey(cur[0]+dx,cur[1]+dy);let cvN=(G3N.get(k)||{}).cv||FLAT.get(k);
+   if(!cvN&&!built2){built2=true;const nx=cur[0]+dx,ny=cur[1]+dy,V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(V){if(!V.ro)V.ro=new Int16Array(MW*MH);const r=g3sandbox(V,false,true);if(r){cvN=r[1];FLAT.set(k,cvN)}}}
+   if(cvN)c.drawImage(cvN,0,0,cvN.width,cvN.height,ox,oy,W3,H3)}
+  c.restore()};
  S.ground3=(gl,W,attrs)=>{if(!S.on||!S.outdoor()||!(S.map==='region'||S.map==='village'))return;try{keepCur();
   const cur=S.map==='village'?HV:S.rgn,U=W.U,M=gl.getUniform(W.p,U.uM),uR=gl.getUniform(W.p,U.uR),uRL=gl.getUniform(W.p,U.uRL),uSR=gl.getUniform(W.p,U.uSR);
   const uHl=[];for(let i=0;i<6;i++){const l=gl.getUniformLocation(W.p,'uH['+i+']');uHl.push([l,gl.getUniform(W.p,l)])}

@@ -127,7 +127,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   ['ALDOUS WREN','The Wizard came by cart from Kingsreach with a burned page hidden in his sleeve.\nThe letter said: bring what you found in the ledger.'],
   ['ELOWEN THORNWHISPER','The ranger slipped out of the Hollow Copse, an exile from the Whisperwood.\nThe letter promised the Dawnfire could heal her forest.']];
  let card=0;const showCard=()=>{$s('stCT').textContent=INTRO[card][0];$s('stCB').textContent=INTRO[card][1];$s('stGo').textContent=card===0?'Begin':'Continue';if(card>0&&S.voice)S.voice('Narrator',INTRO[card][0].replace(/^[A-Z ]+$/,t=>t.toLowerCase())+'. '+INTRO[card][1])};
- const cardGo=()=>{if(S.ended){location.reload();return}card++;if(card>=INTRO.length){$s('stCard').hidden=true;S.start();return}showCard()};
+ const cardGo=()=>{try{unlockAudio()}catch(e){}if(S.ended){location.reload();return}card++;if(card>=INTRO.length){$s('stCard').hidden=true;S.start();return}showCard()};
  $s('stGo').onclick=e=>{e.stopPropagation();cardGo()};showCard();
  const ending=()=>{S.ended=true;const side=['round','iron','aurel'].filter(k=>S.Q[k]&&S.Q[k].done).length;$s('stCT').textContent='END OF THE HEARTHVALE PREVIEW';
   $s('stCB').textContent=`The fellowship sets out for ${S.vote||'the north'}.\n\nSide quests completed: ${side} of 3\nGold found: ${S.gold}\n\nAct II, the open kingdom, comes in a later build.`;$s('stGo').textContent='Play again';$s('stCard').hidden=false};
@@ -416,7 +416,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- the village in 3D: proper houses over the wall blocks, the Dawnfire Tower, and a sky ----------
  S.outdoor=()=>S.outdoorW?S.outdoorW():S.map==='village';
  // outdoors the camera tilts a little lower than in the crypts, so a strip of sky shows above the rooftops
- {const cam0=g3cam;g3cam=function(){const c=cam0();if(STORY.on&&STORY.outdoor()){c.pitch=clamp(c.fov/2-7*Math.PI/180,12*Math.PI/180,c.pitch);c.far*=1.5}return c}}
+ {const cam0=g3cam;g3cam=function(){const c=cam0();if(STORY.on&&STORY.outdoor()){const lo=clamp(c.fov/2-7*Math.PI/180,12*Math.PI/180,c.pitch),t=clamp((V3.z-.2)/.55,0,1);c.pitch=lo+(c.pitch-lo)*t*t*(3-2*t);c.far*=1.5}return c}}
  const HOUSES=[[10,22,15,24,'inn'],[26,9,28,10,'forge'],[26,14,30,16,'chapel'],[15,30,16,31],[8,15,9,16],[31,24,32,25],[23,27,24,28],[7,27,8,28],[28,30,29,31],[17,15,18,16]];
  const ROOFC=['#8a3a2a','#9a7a3a','#7a4a2a','#a0763c','#6a3426','#8a6a3a','#7a3a30'];
  const roofOf=(h,i)=>h[4]==='chapel'?'#4a5464':h[4]==='inn'?'#7a3a26':h[4]==='forge'?'#3e3a40':ROOFC[i%ROOFC.length];
@@ -453,8 +453,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const solidOf=(x0,y0,x1,y1)=>{let a=1;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)a=Math.min(a,wallSolid(idx(x,y)));return a};
  S.models=(add,inR)=>{try{if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village'&&S.map!=='region')return;
   (S.houses||HOUSES).forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2;if(!inR(X,Z,Math.max(w,d)/2+50))return;const a=solidOf(x0,y0,x1,y1);if(a<.06)return;
-   const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1);add('hs:'+i+'h',()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl),X,Z,{f:rot?[1,0]:[0,1],a})});
-  const X=14*T,Z=10*T;if(S.map==='village'&&inR(X,Z,90)){const a=solidOf(13,9,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1;add('tw:'+lv+fr+'t',()=>towerModel(lv,fr),X,Z,{f:[0,1],a})}}
+   const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1),key='hs:'+S.mapKey()+i+'h',mk=()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl);if(!meshReady(key,mk))return;add(key,mk,X,Z,{f:rot?[1,0]:[0,1],a:occluding(X,Z,Math.max(w,d)/2+10)?Math.min(a,.2):a})});
+  const X=14*T,Z=10*T;if(S.map==='village'&&inR(X,Z,90)){const a=solidOf(13,9,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1,key='tw:'+lv+fr+'t',mk=()=>towerModel(lv,fr);if(meshReady(key,mk))add(key,mk,X,Z,{f:[0,1],a:occluding(X,Z,26)?Math.min(a,.2):a})}}
  }catch(e){}};
  // roofs in the flat view
  S.paint2D=()=>{if(S.paintWorld)S.paintWorld();if(S.paintLand)S.paintLand();if(S.map!=='village'&&S.map!=='region')return;const g=mg;g.save();
@@ -703,7 +703,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const Ld=lead(),occ=(x,y)=>{if(!ey||!Ld)return 99;const ax=ey[0],az=ey[2],bx=Ld.x-ax,bz=Ld.y-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(y-az)*bz)/L2;if(u<0||u>1.05)return 99;return Math.hypot(ax+bx*u-x,az+bz*u-y)};
    for(const t of S.trees){if(S.map==='region'||t.wall||!inR(t.x,t.y,60))continue;const d=Math.min(eD(t.x,t.y),occ(t.x,t.y)*1.4),a=d<26?.15:d<46?.15+.85*(d-26)/20:1;add('tree'+t.v+'w',()=>treeModel(t.v),t.x,t.y,{f:F,sc:t.sc,tilt:w.s*(.02+.025*Math.sin(frame/50+t.sd)),a})}
    const fc=V3.fol||{x:V3.fx,y:V3.fz},cx=fc.x/T|0,cy=fc.y/T|0;
-   for(let y=cy-7;y<=cy+7;y++)for(let x=cx-9;x<=cx+9;x++){if(!tileFloor(x,y)||gmap[idx(x,y)])continue;const hv=h32(x,y,5);if(hv>(S.map==='region'?.15:.13))continue;if(S.rB){const bb=S.rB[idx(x,y)];if(bb==='road'||bb==='beach')continue}const X=x*T+4+h32(x,y,6)*8,Y=y*T+4+h32(x,y,7)*8;if(!inR(X,Y,8)||eD(X,Y)<46)continue;const v=hv<.03?2:hv<.05?3:hv<.12?0:1;
+   if((V3.q|0)>=1)for(let y=cy-7;y<=cy+7;y++)for(let x=cx-9;x<=cx+9;x++){if(!tileFloor(x,y)||gmap[idx(x,y)])continue;const hv=h32(x,y,5);if(hv>(S.map==='region'?.15:.13))continue;if(S.rB){const bb=S.rB[idx(x,y)];if(bb==='road'||bb==='beach')continue}const X=x*T+4+h32(x,y,6)*8,Y=y*T+4+h32(x,y,7)*8;if(!inR(X,Y,8)||eD(X,Y)<46)continue;const v=hv<.03?2:hv<.05?3:hv<.12?0:1;
     add('grs'+v+'g',()=>grassModel(v),X,Y,{f:F,tilt:w.s*(.1+.1*Math.sin(frame/22+hv*40)),sc:.9})}
    for(const f of S.fences){if(S.map==='region'||!inR(f.x,f.y,14))continue;if(f.st)add('swall',wallModel,f.x,f.y,{f:f.d==='h'?[0,1]:[1,0]});else add('fence'+'p',()=>fenceModel(),f.x+(f.d==='h'?4:0),f.y+(f.d==='v'?4:0),{f:f.d==='h'?[0,1]:[1,0]})}
    const ph=(frame/(7-w.s*3)|0)%6,ab=w.s<.38?0:w.s<.68?1:2;
@@ -937,7 +937,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const blockModel=(list,X,Z)=>()=>{const M=[];for(const it of list){for(const q of proto(it.k,it.mk))M.push(xfPart(q,it.x-X,it.y-Z,it.sc||1,it.sw))}return M};
  S.blocks=[];
  const buildBlocks=items=>{const C=new Map();for(const it of items){const k=((it.x/T)>>3)+','+((it.y/T)>>3);if(!C.has(k))C.set(k,[]);C.get(k).push(it)}
-  S.blocks=[];for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*8*T+64,Z=cy*8*T+64;S.blocks.push({k:'blk'+S.mapKey()+'_'+k.replace(',','x')+'b',X,Z,make:blockModel(list,X,Z),n:list.length})}};
+  S.blocks=[];for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*8*T+64,Z=cy*8*T+64;S.blocks.push({k:'blk'+S.mapKey()+'_'+k.replace(',','x')+'b',X,Z,make:blockModel(list,X,Z),n:list.length,pts:list.filter(it=>/^(fr|tr)/.test(it.k)).map(it=>[it.x,it.y,15*(it.sc||1)])})}
+  for(const b of S.blocks)meshReady(b.k,b.make)};
  S.blockItems=()=>{const out=[],fk=(v)=>'ft'+v;
   for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(h32(x,y,12)>.62)continue;const v=(h32(x,y,16)*3|0);out.push({k:'fr'+v,mk:()=>forestChunk('',[[0,0,1,v]])(),x:x*T+8+(h32(x,y,13)-.5)*10,y:y*T+8+(h32(x,y,14)-.5)*10,sc:.9+h32(x,y,15)*.55})}
   for(const t of S.trees)if(S.map==='region'||t.wall)out.push({k:'tr'+t.v,mk:()=>treeModel(t.v),x:t.x,y:t.y,sc:t.sc});
@@ -945,9 +946,17 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const b of S.bushes||[])out.push({k:'bs'+b.v,mk:()=>bushModel(b.v),x:b.x,y:b.y,sc:b.sc,sw:1});
   if(S.map==='region')for(const f of S.fences)out.push(f.st?{k:'sw',mk:wallModel,x:f.x,y:f.y,sw:f.d==='v'}:{k:'fe',mk:fenceModel,x:f.x+(f.d==='h'?4:0),y:f.y+(f.d==='v'?4:0),sw:f.d==='v'});
   return out};
+ // a model is drawn only once both its near and far versions exist; otherwise they are queued to be built a little each frame
+ const meshReady=(key,make)=>{const a=MESH[key],b=MESH[key+'~lo'],now=performance.now();if(a)a.t=now;if(b)b.t=now;if(a&&b)return true;
+  if(!a&&!BQ.has(key))BQ.set(key,{key,make,lo:false});if(!b&&!BQ.has(key+'~lo'))BQ.set(key+'~lo',{key,make,lo:true});return false};
+ S.meshReady=meshReady;
+ // is something between the camera and the leading hero? (x,z world, r its size) - then it is faded out of the way
+ const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L)return false;const ax=e[0],az=e[2],bx=L.x-ax,bz=L.y-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
+ S.occluding=occluding;
+ addEventListener('pointerdown',()=>{try{unlockAudio()}catch(e){}},true);addEventListener('keydown',()=>{try{if(!ac||ac.state!=='running')unlockAudio()}catch(e){}},true);addEventListener('touchend',()=>{try{if(!ac||ac.state!=='running')unlockAudio()}catch(e){}},true);
  S.mapKey=()=>S.map==='region'?'r'+S.rgn[0]+'x'+S.rgn[1]:S.map;
  S.landModels=(add,inR)=>{if(!(S.map==='region'||S.map==='village'))return;
-  for(const c of S.blocks)if(inR(c.X,c.Z,110))add(c.k,c.make,c.X,c.Z,{f:[0,1]});
+  for(const c of S.blocks){if(!meshReady(c.k,c.make)||!inR(c.X,c.Z,110))continue;let a=1;if(V3.proj&&c.pts)for(const q of c.pts)if(occluding(q[0],q[1],q[2])){a=.18;break}add(c.k,c.make,c.X,c.Z,{f:[0,1],a})}
   const w=S.wind;for(const r of S.reeds)if(inR(r.x,r.y,8))add('reedr',reedModel,r.x,r.y,{f:[-Math.cos(w.a),-Math.sin(w.a)],tilt:w.s*.12*(1+Math.sin(frame/20+r.x))});
   for(const m of S.marks||[]){const X=(m.x)*T,Z=(m.y)*T;if(!inR(X,Z,80))continue;if(m.k==='tower')add('ruintw',ruinTowerModel,X,Z,{f:[0,1]});else if(m.k==='beacon')add('bcnt',beaconModel,X,Z,{f:[0,1]})}};
  // the flat view of the land: roads, sand, mud, crops, rocks
@@ -968,7 +977,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const hx2=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)],tohex=a=>'#'+a.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
  const fade=(c,haze,t)=>{const a=hx2(c),b=hx2(haze);return tohex(a.map((v,i)=>v+(b[i]-v)*clamp(t,0,1)))};
  const GROUNDC={sea:'#10203a',water:'#122640',river:'#122640',wild:'#12221a',forest:'#132416',woods:'#1a2a18',marsh:'#1e2a20',fieldA:'#323018',fieldB:'#283418',meadow:'#1e2c18',hill:'#222c18',foot:'#28282a',mount:'#2a2a30',road:'#2e2a20',bridge:'#2e2a20',beach:'#3a3424',hamlet:'#222418',town:'#2a2620'};
- const buildVista=(mx0,my0,dawn)=>{const cxM=mx0+RX/2,cyM=my0+RY/2,cx=RX/2*PXU,cz=RY/2*PXU,haze=dawn?'#7a6a7a':'#242c46',sec=Array.from({length:16},()=>[]);
+ const buildVista=(mx0,my0,dawn)=>{const cxM=mx0+RX/2,cyM=my0+RY/2,cx=RX/2*PXU,cz=RY/2*PXU,haze=dawn?'#7a6a7a':'#242c46',sec=Array.from({length:16},()=>[]),secN=Array.from({length:16},()=>[]);
   const put=(mx,my,f)=>{const dx=(mx-cxM)*PXU,dz=(my-cyM)*PXU,D=Math.hypot(dx,dz),Dp=D/PXU;let k=1,X=dx,Z=dz;if(Dp>NEAR_PX){const R=FAR*.8+Math.min(1,(Dp-NEAR_PX)/900)*FAR*.15;k=R/D;X=dx*k;Z=dz*k}
    const a=Math.atan2(Z,X),si=((Math.floor((a+Math.PI)/TAU*16)%16)+16)%16;sec[si].push(f(X,Z,k,Dp))};
   const L=dawn?1.6:1;
@@ -1000,16 +1009,17 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(let z=-760;z<RY*PXU+760;z+=58)for(let x=-760;x<RX*PXU+760;x+=58){if(x>-20&&x<RX*PXU+20&&z>-20&&z<RY*PXU+20)continue;const mx=mx0+x/PXU,my=my0+z/PXU,b=biome(mx,my,CB),q=h32(x|0,z|0,31);
    if(!(b==='forest'||b==='wild'||(b==='woods'&&q<.35)||(b==='meadow'&&q<.05)))continue;const X=x-cx+(q-.5)*30,Z=z-cz+(h32(z|0,x|0,32)-.5)*30,s=1+q*.5,v=q<.5,D=Math.hypot(X,Z);
    const c=fade(v?'#142a18':'#1a3018',haze,D/FAR*.6),si=((Math.floor((Math.atan2(Z,X)+Math.PI)/TAU*16)%16)+16)%16;
-   sec[si].push(v?[['F',[X,Z,0],[X,Z,60*s],14*s,.6,c,1]]:[['F',[X,Z,0],[X,Z,22*s],2.4,2,'#2a2016',1],['E',X,Z,40*s,15*s,15*s,14*s,c,1]])}
-  return sec.map(list=>list.flat().filter(Boolean))};
+   secN[si].push(v?[['F',[X,Z,0],[X,Z,60*s],14*s,.6,c,1]]:[['F',[X,Z,0],[X,Z,22*s],2.4,2,'#2a2016',1],['E',X,Z,40*s,15*s,15*s,14*s,c,1]])}
+  return{far:sec.map(list=>list.flat().filter(Boolean)),near:secN.map(list=>list.flat().filter(Boolean))}};
  const vistaModel=parts=>()=>{const {M,E,B}=mkModel();for(const p of parts){if(p[0]==='F')M.push(partF(p[1],p[2],p[3],p[4],p[5],1));else if(p[0]==='E')E(p[1],p[2],p[3],p[4],p[5],p[6],p[7],1);else if(p[0]==='B')B(p[1],p[2],p[3],p[4],p[5],p[6],p[7],1);else if(p[0]==='S')M.push(partS(p[1],p[2],p[3],1))}return M};
  S.vista=null;
  const vistaFor=(mx0,my0)=>{const dawn=!!S.flags.relit,key=(mx0|0)+'_'+(my0|0)+'_'+(dawn?1:0);if(S.vista&&S.vista.key===key)return S.vista;
-  const sec=buildVista(mx0,my0,dawn);S.vista={key,sec:sec.map((parts,i)=>({k:'vis'+key+'s'+i+'v',make:vistaModel(parts),a:(i+.5)/16*TAU-Math.PI,n:parts.length}))};return S.vista};
+  const V=buildVista(mx0,my0,dawn),list=[];for(const [kind,secs] of [['f',V.far],['n',V.near]])secs.forEach((parts,i)=>{for(let j=0;j*140<parts.length;j++){const pc=parts.slice(j*140,(j+1)*140);list.push({k:'vis'+key+kind+i+'p'+j+'v',make:vistaModel(pc),a:(i+.5)/16*TAU-Math.PI,n:pc.length,near:kind==='n'})}});
+  S.vista={key,sec:list};for(const s of list)meshReady(s.k,s.make);return S.vista};
  S.vistaModels=(add)=>{if(!V3.proj||!S.outdoor())return;let mx0,my0;
   if(S.map==='region'){mx0=S.rgn[0]*RX;my0=S.rgn[1]*RY}else{mx0=HV[0]*RX;my0=HV[1]*RY}
   const v=vistaFor(mx0,my0),cx=MW*T/2,cz=MH*T/2,fx=Math.sin(V3.yaw),fz=-Math.cos(V3.yaw);
-  for(const s of v.sec){if(!s.n)continue;const d=Math.cos(s.a)*fx+Math.sin(s.a)*fz;if(d<-.45)continue;add(s.k,s.make,cx,cz,{f:[0,1]})}};
+  for(const s of v.sec){if(!s.n)continue;const ok=meshReady(s.k,s.make);if(!ok||(s.near&&(V3.q|0)<1))continue;const d=Math.cos(s.a)*fx+Math.sin(s.a)*fz;if(d<-.45)continue;add(s.k,s.make,cx,cz,{f:[0,1]})}};
 
  // ---------- the world map: the parchment map itself, shown beside the region map ----------
  S.wimg=null;try{const im=new Image();im.onload=()=>{S.wimg=im};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(K.svg)}catch(e){}
@@ -1021,5 +1031,5 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // which way Hearthvale's North Gate lies from inside a region (for the guide arrow)
  S.homeDir=()=>{const [rx,ry]=S.rgn,gx=(HV[0]*RX+10.5-rx*RX)*PXU,gy=(HV[1]*RY-ry*RY)*PXU;return[gx,gy]};
 
- window.__story={S,usable,talk,next,get G(){return{items,players,mons,pads,padTo,shots}},get lead(){return lead()}};
+ window.__story={S,usable,talk,next,get G(){return{items,players,mons,pads,padTo,shots,ac,V3}},get lead(){return lead()}};
 }

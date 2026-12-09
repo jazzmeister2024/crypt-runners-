@@ -56,6 +56,8 @@ HOOKS = [
     ("gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}", "c=mix(c,uFogC.rgb,clamp((length(vW-uEyeF)-uFogR.x)/max(uFogR.y,1.0),0.0,uFogC.a));gl_FragColor=vec4(mix(c,vec3(1.0),uTint.r),uTint.a);}"),
     ("gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);", "gl.uniform2f(W.U.uEL,V3.lr[2]/V3.cw,V3.lr[3]/V3.ch);if(typeof STORY==='object'&&STORY.fogSet)STORY.fogSet(gl,W.p,true);"),
     ("gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);", "gl.useProgram(P.p);gl.uniform3f(P.U.uEye,V3.eye[0],V3.eye[1],V3.eye[2]);if(typeof STORY==='object'&&STORY.fogSet)STORY.fogSet(gl,P.p,false);"),
+    ("rest=s=>st?[s*4.45*w,-s*st*1.5,6.1]:[s*4.3*w,.75,6.5]", "rest=s=>(window.GEST)?[s*window.GEST[s>0?1:0][0]*w,window.GEST[s>0?1:0][1],window.GEST[s>0?1:0][2]]:st?[s*4.45*w,-s*st*1.5,6.1]:[s*4.3*w,.75,6.5]"),
+    ("ctx=dyg;try{drawTileFx(rx0,rz0,RW,RH);", "ctx=dyg;try{drawTileFx(rx0,rz0,RW,RH);if(STORY.on&&STORY.dynFloor)STORY.dynFloor(ctx,rx0,rz0,RW,RH);"),
     ("function g3follow(){", "function g3follow(){if(STORY.on&&STORY.camFol)return STORY.camFol;"),
     # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
     ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),

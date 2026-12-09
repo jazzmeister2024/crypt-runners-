@@ -4907,7 +4907,7 @@ function render3D(){if(!g3init())return false;const gl=V3.gl;ctx.setTransform(RS
  if(lpOn){const pv=[V3.fx,12+GHc,V3.fz],dist=Math.hypot(eye[0]-pv[0],eye[1]-pv[1],eye[2]-pv[2]),p0=Math.atan2(eye[1]-pv[1],Math.hypot(eye[0]-pv[0],eye[2]-pv[2])),p2=clamp(p0+V3.lp,-1.2,1.35);
   const a0=Math.atan2(eye[1]-look[1],Math.hypot(look[0]-eye[0],look[2]-eye[2])),k0=a0-p0,ch=Math.cos(p2),sn=Math.sin(p2);eye=[pv[0]-fw[0]*dist*ch,Math.max(4,pv[1]+dist*sn),pv[2]-fw[1]*dist*ch];
   V3.lpMin=-Math.PI/4-a0;const va=Math.max(-Math.PI/4,p2+k0),vc=Math.cos(va),vsn=Math.sin(va);look=[eye[0]+fw[0]*60*vc,eye[1]-60*vsn,eye[2]+fw[1]*60*vc];pe=Math.max(.12,va)}
- V3.eye=eye;V3.dsh=((Math.round(V3.yaw/(Math.PI/4))%8)+8)%8;
+ if(STORY.on&&STORY.camClamp)STORY.camClamp(eye,look);V3.eye=eye;V3.dsh=((Math.round(V3.yaw/(Math.PI/4))%8)+8)%8;
  // the patch of ground the camera sees (its corners, turned with the camera), with room for tall things just off screen
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;if(lpOn){const F=Math.min(300,C.far*Q.far*(asp<1?Math.min(3.2,1.35/asp):1));x0=z0=-F;x1=z1=F}else{const u=[Math.cos(p),-Math.sin(p)],f=[-Math.sin(p),-Math.cos(p)];
   for(const sx of [-1,1])for(const sy2 of [-1,1]){const lx=sx*th,ly=f[0]+u[0]*sy2*tv,lz=f[1]+u[1]*sy2*tv;let t=ly<-.02?-eye[1]/ly:1e9,X=t*lx,Z=dcp+t*lz;
@@ -5782,7 +5782,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.06}S.smoke=S.smoke.filter(p=>p.t<p.max)};
 
  // ---------- the per-frame world step ----------
- S.world=()=>{stepWind();if(S.lookRelax)S.lookRelax();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+ S.world=()=>{stepWind();if(S.trailTick)S.trailTick();if(S.lookRelax)S.lookRelax();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
   if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad()};
@@ -6658,6 +6658,19 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   S.lookV=()=>{const v=clamp(acc,-2,2);acc=0;return v}}
  // walking a while with the view tipped up or down lets it ease back to the normal view
  S.lookRelax=()=>{const L=lead();if(!L||!V3.lp)return;if(L.mv){S.lpWalk=(S.lpWalk||0)+1;if(S.lpWalk>90)V3.lp*=.96}else S.lpWalk=0};
+ // ================= the camera never goes under the ground =================
+ // It keeps at least its usual clearance above the ground beneath it, and rises over any higher ground (a cliff, a
+ // ridge) between it and your hero, so the land never hides the hero.
+ S.camClamp=(eye,look)=>{if(!S.lv||S.map!=='region')return;const L=lead();if(!L)return;const ty=S.gh(L.x,L.y)+12;let need=-1e9;
+  for(const k of [0,.15,.3,.45,.6,.75,.88]){const x=eye[0]+(L.x-eye[0])*k,z=eye[2]+(L.y-eye[2])*k,g=S.gh(x,z)+(k===0?7:4);need=Math.max(need,(g-ty*k)/(1-k))}
+  if(eye[1]<need){const d=need-eye[1];eye[1]=need;if(look)look[1]+=d*.15}};
+ // ================= companions: calm, behind you, out of your way =================
+ // Following, they walk in your footsteps a little behind you, one after another, and stand still when you stop.
+ // They only jump ahead to catch up when they are far behind and out of sight.
+ S.trail=[];
+ const trailPost=(L,k)=>{const T0=S.trail;let want=26+k*20,acc=0,px=L.x,py=L.y;for(let i=T0.length-1;i>=0;i--){const q=T0[i],d=Math.hypot(q[0]-px,q[1]-py);if(acc+d>=want){const u=(want-acc)/(d||1);return[px+(q[0]-px)*u,py+(q[1]-py)*u]}acc+=d;px=q[0];py=q[1]}return[px,py]};
+ S.trailTick=()=>{const L=lead();if(!L)return;const T0=S.trail,l=T0[T0.length-1];if(!l||Math.hypot(L.x-l[0],L.y-l[1])>5){T0.push([L.x,L.y]);if(T0.length>80)T0.shift()}if(l&&Math.hypot(L.x-l[0],L.y-l[1])>200)S.trail=[[L.x,L.y]]};
+ S.followPosts=L=>{const cs=players.filter(p=>p.joined&&p.alive&&p.ai&&p!==L).sort((a,b)=>a.i-b.i),posts={};cs.forEach((q,k)=>{const P=trailPost(L,k);let side=(k%2?1:-1)*(k===0?0:7);const fx=L.fx||0,fy=L.fy||1;let px=P[0]-fy*side,py=P[1]+fx*side;const vx=px-L.x,vy=py-L.y,dv=Math.hypot(vx,vy);if(dv<44&&(vx*fx+vy*fy)>0){const sd=k%2?1:-1;px=L.x-fx*10-fy*22*sd;py=L.y-fy*10+fx*22*sd}posts[q.i]=[px,py]});return posts};
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
  // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at
@@ -6693,6 +6706,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const hid=[];for(const m of mons)if(!m.dead&&!m.inv&&!may(m)){m.inv=true;hid.push(m)}
   const g0=gens;gens=[];const sx=L.x,sy=L.y,smv=L.mv,sfx=L.fx,sfy=L.fy;
   try{
+   if(o.k==='follow'){L.postF=frame;L.posts=S.followPosts(L);const dl=Math.hypot(L.x-p.x,L.y-p.y);if(dl<320)p.off=0;if(dl<60){p.jit=0;p.stuck=0}}
    if(o.k==='ring'){L.postF=frame;L.posts=ringPosts(L,22,[L.fx||0,L.fy||1])}
    else if(o.k==='hold'){L.x=G.x;L.y=G.y;L.mv=false;L.postF=frame;L.posts=ringPosts(G,o.nm?24:18,[sfx||0,sfy||1]);p.off=0}
    return f(p)}

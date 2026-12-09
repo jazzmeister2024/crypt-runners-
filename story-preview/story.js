@@ -104,7 +104,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.say=(lines,done)=>{S.queue.push({lines,i:0,done});if(!S.dlg){S.dlg=S.queue.shift();showLine()}};
  const showLine=()=>{const D=S.dlg;$s('stObj').style.visibility=$s('stPrompt').style.visibility=$s('stTip').style.visibility=D?'hidden':'';if(!D){$s('stDlg').hidden=true;return}const L=D.lines[D.i];$s('stDlg').hidden=false;
   const hi=S.NAMES.findIndex(n=>L.who.startsWith(n));$s('stWho').textContent=L.who;$s('stWho').style.color=hi>=0?HEROES[hi].col:L.who.startsWith('The Lich')?'#c070ff':'#ffd23b';
-  $s('stTxt').textContent=L.text;if(S.voice)S.voice(L.who,L.text);S.chSel=0;const ch=$s('stCh');ch.innerHTML='';$s('stMore').hidden=!!L.choices;
+  $s('stTxt').textContent=L.text;if(S.voice)S.voice(L.who,L.text);S.chSel=0;const ch=$s('stCh');ch.innerHTML='';$s('stMore').hidden=false;{const pad=pads.some(Boolean),tch=document.body.classList.contains('touch');$s('stMore').textContent=L.choices?(pad?'Up/down to choose · A to pick':tch?'Tap an answer':'Press 1-'+L.choices.length+' or click'):(pad?'A / Y ▶':tch?'Tap ▶':'Space / R ▶')}
   if(L.choices)L.choices.forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.textContent=(k+1)+'. '+c;b.onclick=e=>{e.stopPropagation();next(k)};ch.append(b)});if(L.choices&&S.hlCh)S.hlCh()};
  const next=c=>{const D=S.dlg;if(!D)return;const L=D.lines[D.i];if(L.choices){if(c==null)return;L.on&&L.on(c)}D.i++;
   if(D.i>=D.lines.length){S.dlg=S.queue.shift()||null;showLine();D.done&&D.done()}else showLine()};
@@ -386,14 +386,21 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  try{speechSynthesis.getVoices()}catch(e){}
 
  // ---------- controller: Y talks and uses, A or Y moves the conversation on, up and down pick an answer ----------
- let pp={};const padNow=()=>{const r={a:false,y:false,up:false,dn:false};for(let q=0;q<4;q++){const d=pads[q];if(!d)continue;r.a=r.a||!!d.fire;r.y=r.y||!!d.wsw;r.up=r.up||d.dy<-.55;r.dn=r.dn||d.dy>.55}return r};
- S.hlCh=()=>{[...$s('stCh').children].forEach((b,k)=>{b.style.borderColor=k===S.chSel?'#ffd23b':'';b.style.background=k===S.chSel?'#5a3e14':''})};
- S.pad=()=>{const r=padNow(),e=k=>r[k]&&!pp[k];pp=r;
-  if(S.dlg){const L=S.dlg.lines[S.dlg.i];if(L.choices){if(e('up')){S.chSel=(S.chSel+L.choices.length-1)%L.choices.length;S.hlCh()}if(e('dn')){S.chSel=(S.chSel+1)%L.choices.length;S.hlCh()}if(e('a')||e('y'))next(S.chSel)}else if(e('a')||e('y'))next();if(r.a)S.supA=1;if(r.y)S.supY=1}
-  else if(!$s('stLog').hidden){if(e('a')||e('y'))S.toggleLog()}
-  else if(e('y')&&state==='play'){const u=usable();if(u){S.supY=1;u.go()}}
-  if(!r.a)S.supA=0;if(!r.y)S.supY=0;
-  for(let q=0;q<4;q++){const d=pads[q];if(!d)continue;if(S.supA)d.fire=false;if(S.supY)d.wsw=false}};
+ // the controller. Talk/use (Y unless remapped in the controls menu) speaks to people and uses things, and moves a
+ // conversation on, as does A. Up/down on the stick or d-pad picks an answer, A or Talk chooses it, B also closes the journal.
+ // Story journal is its own control (set it in the controls menu) and is also in the pause menu.
+ let pp={};const padNow=()=>{const r={a:false,y:false,b:false,j:false,up:false,dn:false};for(let q=0;q<4;q++){const d=pads[q];if(!d)continue;
+   r.a=r.a||!!d.fire;r.y=r.y||!!(d.talk!==undefined?d.talk:d.wsw);r.b=r.b||!!d.dg;r.j=r.j||!!d.journal;r.up=r.up||d.dy<-.55||!!d.zin||!!(d.dp&&d.dp[2]);r.dn=r.dn||d.dy>.55||!!d.zout||!!(d.dp&&d.dp[3])}return r};
+ S.hlCh=()=>{[...$s('stCh').children].forEach((b,k)=>{const on=k===S.chSel;b.style.borderColor=on?'#ffd23b':'';b.style.background=on?'#5a3e14':''})};
+ S.pad=()=>{const r=padNow(),pv=pp,e=k=>r[k]&&!pv[k];pp=r;
+  if(S.dlg){const L=S.dlg.lines[S.dlg.i];
+   if(L.choices){const n=L.choices.length;if(e('up')){S.chSel=(S.chSel+n-1)%n;S.hlCh();tone(660,.04,'square',.03)}if(e('dn')){S.chSel=(S.chSel+1)%n;S.hlCh();tone(660,.04,'square',.03)}if(e('a')||e('y'))next(S.chSel)}
+   else if(e('a')||e('y'))next();
+   if(r.a)S.supA=1;if(r.y)S.supY=1;if(r.b)S.supB=1}
+  else if(!$s('stLog').hidden){if(e('a')||e('b')||e('j'))S.toggleLog();else if(e('y')&&S.eat)S.eat();S.supA=r.a?1:0;if(r.y)S.supY=1;if(r.b)S.supB=1}
+  else if(state==='play'){if(e('j')){S.toggleLog();S.supA=r.a?1:0}else if(e('y')){const u=usable();if(u){S.supY=1;u.go()}}}
+  if(!r.a)S.supA=0;if(!r.y)S.supY=0;if(!r.b)S.supB=0;
+  for(let q=0;q<4;q++){const d=pads[q];if(!d)continue;if(S.supA)d.fire=false;if(S.supY){d.wsw=false;d.talk=false}if(S.supB)d.dg=false}};
  // the intro cards also move on with A
  {let cp=false;const cardPad=()=>{requestAnimationFrame(cardPad);if(S.on&&!S.ended)return;const a=pads.some(d=>d&&d.fire);if(a&&!cp&&!$s('stCard').hidden)cardGo();cp=a};requestAnimationFrame(cardPad)}
 
@@ -464,5 +471,5 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    else{const q=P(Math.PI/2,.05,9000);if(q){disc(q,22,[.98,.72,.45]);disc(q,13,[1,.86,.6]);disc(q,8,[1,.96,.8])}}}
   gl.clearColor(0,0,0,1);g3vp(gl)}catch(e){try{g3vp(gl)}catch(_){}}};
 
- window.__story={S,usable,talk,next,get G(){return{items,players,mons}},get lead(){return lead()}};
+ window.__story={S,usable,talk,next,get G(){return{items,players,mons,pads,padTo}},get lead(){return lead()}};
 }

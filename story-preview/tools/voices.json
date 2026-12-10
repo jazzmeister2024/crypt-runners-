@@ -3,88 +3,122 @@
   "Narrator": {
     "id": "",
     "speed": 0.95,
-    "brief": "Warm, grave storyteller; older British male; unhurried"
+    "brief": "Warm, grave storyteller; older British male; unhurried",
+    "eleven": "JBFqnCBsd6RMkjVDRZzb",
+    "eleven_name": "George"
   },
   "Mother Greaves": {
     "id": "",
     "speed": 1.0,
-    "brief": "Innkeeper; motherly, brisk, Northern English woman in her sixties"
+    "brief": "Innkeeper; motherly, brisk, Northern English woman in her sixties",
+    "eleven": "Xb7hH8MSUJpSbSDYk0k2",
+    "eleven_name": "Alice"
   },
   "Captain Hale": {
     "id": "",
     "speed": 1.0,
-    "brief": "Watch captain; gruff, tired, steady middle-aged man"
+    "brief": "Watch captain; gruff, tired, steady middle-aged man",
+    "eleven": "0UADyUjkZk8ADanJ1yEw",
+    "eleven_name": "Graham"
   },
   "Wenna": {
     "id": "",
     "speed": 1.08,
-    "brief": "Lamplighter girl; bright, quick, brave young woman"
+    "brief": "Lamplighter girl; bright, quick, brave young woman",
+    "eleven": "cgSgspJ2msm6clMCkdW9",
+    "eleven_name": "Jessica"
   },
   "Old Maren": {
     "id": "",
-    "speed": 0.9,
-    "brief": "Beacon-keeper; very old woman, wise, a little cracked, Scottish lilt"
+    "speed": 0.88,
+    "brief": "Beacon-keeper; very old woman, wise, a little cracked, Scottish lilt",
+    "eleven": "pFZP5JQG7iQjIQuC4Bku",
+    "eleven_name": "Lily"
   },
   "Brann Coldhand": {
     "id": "",
     "speed": 0.92,
-    "brief": "Blacksmith; deep, slow, few words"
+    "brief": "Blacksmith; deep, slow, few words",
+    "eleven": "dS2FQCs3LBUAb1WoeW6J",
+    "eleven_name": "Paul"
   },
   "Brother Osric": {
     "id": "",
     "speed": 0.97,
-    "brief": "Chapel monk; gentle, careful, soft-spoken man"
+    "brief": "Chapel monk; gentle, careful, soft-spoken man",
+    "eleven": "DikmR0aoFXAp1A3NcovW",
+    "eleven_name": "Sam"
   },
   "Korrin": {
     "id": "",
     "speed": 0.97,
-    "brief": "Barbarian hero; big, rough, dry humour, low voice"
+    "brief": "Barbarian hero; big, rough, dry humour, low voice",
+    "eleven": "SOYHLrjzK2X1ezoPC6cr",
+    "eleven_name": "Harry"
   },
   "Brynja": {
     "id": "",
     "speed": 1.0,
-    "brief": "Shieldmaiden hero; strong, clear, coastal Scandinavian-tinged woman"
+    "brief": "Shieldmaiden hero; strong, clear, coastal Scandinavian-tinged woman",
+    "eleven": "EXAVITQu4vr4xnSDxMaL",
+    "eleven_name": "Sarah"
   },
   "Aldous": {
     "id": "",
     "speed": 1.04,
-    "brief": "Wizard hero; precise, scholarly, slightly anxious older man"
+    "brief": "Wizard hero; precise, scholarly, slightly anxious older man",
+    "eleven": "pqHfZKP75CvOlQylNhV4",
+    "eleven_name": "Bill"
   },
   "Elowen": {
     "id": "",
     "speed": 0.98,
-    "brief": "Ranger hero; quiet, wary, light young woman"
+    "brief": "Ranger hero; quiet, wary, light young woman",
+    "eleven": "hpp4J3VqNfWAUOO0d1Us",
+    "eleven_name": "Bella"
   },
   "Joss Tanner": {
     "id": "",
     "speed": 1.05,
-    "brief": "Refugee farmer; frightened, breathless man"
+    "brief": "Refugee farmer; frightened, breathless man",
+    "eleven": "iP95p4xoKVk53GoZ742B",
+    "eleven_name": "Chris"
   },
   "Hilde Tanner": {
     "id": "",
     "speed": 1.0,
-    "brief": "Refugee farmer's wife; tired but firm woman"
+    "brief": "Refugee farmer's wife; tired but firm woman",
+    "eleven": "XrExE9yKIg1WjnnlVkGX",
+    "eleven_name": "Matilda"
   },
   "Sister Ada": {
     "id": "",
     "speed": 0.95,
-    "brief": "Travelling nun; calm, knowing woman"
+    "brief": "Travelling nun; calm, knowing woman",
+    "eleven": "XrExE9yKIg1WjnnlVkGX",
+    "eleven_name": "Matilda"
   },
   "Tamsin the peddler": {
     "id": "",
     "speed": 1.08,
-    "brief": "Peddler; cheerful, sly, fast-talking woman"
+    "brief": "Peddler; cheerful, sly, fast-talking woman",
+    "eleven": "FGY2WhTYpPnrIDTdsKH5",
+    "eleven_name": "Laura"
   },
   "The Hollow Keeper": {
     "id": "",
-    "speed": 0.8,
+    "speed": 0.85,
     "emotion": "calm",
-    "brief": "Undead guardian; hollow, slow, cold male"
+    "brief": "Undead guardian; hollow, slow, cold male",
+    "eleven": "pNInz6obpgDQGcFmaJgB",
+    "eleven_name": "Adam"
   },
   "The Lich-Father": {
     "id": "",
-    "speed": 0.78,
+    "speed": 0.85,
     "emotion": "calm",
-    "brief": "Villain; deep, ancient, menacing whisper"
+    "brief": "Villain; deep, ancient, menacing whisper",
+    "eleven": "DQCYGgKbvha45IXs96FO",
+    "eleven_name": "Caleb"
   }
 }

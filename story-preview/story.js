@@ -128,7 +128,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   ['ALDOUS WREN','The Wizard came by cart from Kingsreach with a burned page hidden in his sleeve.\nThe letter said: bring what you found in the ledger.'],
   ['ELOWEN THORNWHISPER','The ranger slipped out of the Hollow Copse, an exile from the Whisperwood.\nThe letter promised the Dawnfire could heal her forest.']];
  let card=0;const showCard=()=>{$s('stCT').textContent=INTRO[card][0];$s('stCB').textContent=INTRO[card][1];$s('stGo').textContent=card===0?'Begin':'Continue';if(card>0&&S.voice)S.voice('Narrator',INTRO[card][0].replace(/^[A-Z ]+$/,t=>t.toLowerCase())+'. '+INTRO[card][1])};
- const cardGo=()=>{try{unlockAudio()}catch(e){}if(S.ended){location.reload();return}card++;if(card>=INTRO.length){$s('stCard').hidden=true;S.start();return}showCard()};
+ const cardGo=()=>{try{unlockAudio()}catch(e){}if(S.musOpening)S.musOpening();if(S.ended){location.reload();return}card++;if(card>=INTRO.length){$s('stCard').hidden=true;S.start();return}showCard()};
  $s('stGo').onclick=e=>{e.stopPropagation();cardGo()};showCard();
  const ending=()=>{S.ended=true;const side=['round','iron','aurel'].filter(k=>S.Q[k]&&S.Q[k].done).length;$s('stCT').textContent='END OF THE HEARTHVALE PREVIEW';
   $s('stCB').textContent=`The fellowship sets out for ${S.vote||'the north'}.\n\nSide quests completed: ${side} of 3\nGold found: ${S.gold}\n\nAct II, the open kingdom, comes in a later build.`;$s('stGo').textContent='Play again';$s('stCard').hidden=false};
@@ -2232,6 +2232,43 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // the camera looks at (x,y) facing yaw (0 = north), tilted down by pitch degrees, at a distance set by zoom; eased
  const camAt=(x,y,yaw,pitch,zoom,k=.04)=>{const f=S.camFol||{};S.camFol={x:f.x==null?x:f.x+(x-f.x)*k*1.5,y:f.y==null?y:f.y+(y-f.y)*k*1.5,fx:Math.sin(yaw),fy:-Math.cos(yaw),alive:true,mv:false,i:0,h:players[0].h,joined:true};
   V3.yaw+=wrapA(yaw-V3.yaw)*k;if('yawT' in V3)V3.yawT=V3.yaw;const o=S.camOv||{pitch:30*Math.PI/180,zoom:.8};S.camOv={pitch:o.pitch+(pitch*Math.PI/180-o.pitch)*k,zoom:o.zoom+(zoom-o.zoom)*k}};
+
+ // ================= music: recorded tracks that follow the mood =================
+ // The opening plays from the first card and carries on into the game. After it, calm tracks suited to where you are
+ // (village, wild roads, crypts, haunted woods, the Dawnfire) follow one another with a slow crossfade, shuffled and
+ // never the same twice running. When foes close in, a battle track (a boss track for a guardian) swells in over the calm
+ // music, and when the fight is over it fades away again. Music on/off and its volume sit in the top bar.
+ {const MD='music/',CALM={village:['calm_village','calm_dawnfire'],wild:['calm_wilds','calm_haunted'],crypt:['calm_crypt','calm_haunted'],dawn:['calm_dawnfire','calm_village']},
+   BAT=['battle_clash','battle_undead'],BOSS='battle_boss';
+  const M=S.mus={on:store.get('crypt-mus','1')!=='0',vol:+store.get('crypt-musvol','.7')||.7,el:[],g:null,cur:0,last:'',bat:0,batT:0,batTrack:null,started:false};
+  const mk=()=>{const a=new Audio();a.preload='auto';a.crossOrigin='anonymous';const src=ac.createMediaElementSource(a),g=ac.createGain();g.gain.value=0;src.connect(g);g.connect(M.g);return{a,g}};
+  const setup=()=>{if(M.g||!ac)return!!M.g;try{M.g=ac.createGain();M.g.connect(ac.destination);M.c=[mk(),mk()];M.b=mk();M.b.a.loop=true;applyVol()}catch(e){M.g=null;return false}return true};
+  const applyVol=()=>{if(!M.g)return;M.g.gain.setTargetAtTime(!M.on||muted?0:M.vol,ac.currentTime,.15)};
+  const ramp=(g,v,sec)=>{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(v,t+sec)};
+  const mood=()=>S.map==='under'||(S.map==='inside'&&S.inGrp==='under')?'crypt':S.map==='region'?'wild':S.flags.relit&&S.map==='village'?'dawn':S.map==='inside'&&S.inGrp==='tower'?'dawn':'village';
+  const pick=()=>{const pool=CALM[mood()].concat(Object.values(CALM).flat().filter(t=>Math.random()<.15));let c=pool.filter(t=>t!==M.last);if(!c.length)c=pool;return c[Math.random()*c.length|0]};
+  // play a calm track on the free player and crossfade to it
+  const playCalm=(name,fade=5)=>{if(!setup())return;const nx=M.c[1-M.cur],old=M.c[M.cur];M.cur=1-M.cur;M.last=name;nx.a.src=MD+name+'.mp3';nx.a.currentTime=0;nx.a.play().catch(()=>{});
+   ramp(nx.g,M.bat>.5?.25:1,fade);ramp(old.g,0,fade);setTimeout(()=>{if(old!==M.c[M.cur])old.a.pause()},fade*1000+200)};
+  S.foesNear=(R=200)=>{const L=lead();let n=0,boss=false;if(!L)return[0,false];for(const m of mons){if(m.dead||m.npc||m.inv||(m.t&&String(m.t).startsWith('npc')))continue;const d=Math.hypot(m.x-L.x,m.y-L.y);if(d<R){n++;if(m.t==='boss')boss=true}}return[n,boss]};
+  S.monsN=()=>mons.length;
+  S.musOpening=()=>{if(M.started||!setup())return;M.started=true;playCalm('opening',1.5)};
+  // each half second: next calm track when this one is nearly over; battle music when foes are near
+  setInterval(()=>{if(!S.on&&!M.started)return;if(!M.g)return;applyVol();const cur=M.c[M.cur];
+   if(!M.started&&S.on){M.started=true;playCalm(pick(),3)}
+   if(cur.a.src&&(cur.a.ended||(cur.a.duration&&cur.a.currentTime>cur.a.duration-6)))playCalm(pick(),6);
+   // how hot is it: hostile things close to the party (a guardian counts for the boss track)
+   const [n,boss]=S.on&&!S.cine?S.foesNear():[0,false];
+   const now=performance.now();if(n>0)M.batT=now;const want=n>0||now-M.batT<5000?1:0;
+   if(want&&!M.bat){M.bat=1;const tr=boss?BOSS:BAT[Math.random()*BAT.length|0];if(M.batTrack!==tr){M.batTrack=tr;M.b.a.src=MD+tr+'.mp3';M.b.a.currentTime=0}M.b.a.play().catch(()=>{});ramp(M.b.g,1,1.2);ramp(cur.g,.25,1.2)}
+   else if(!want&&M.bat){M.bat=0;ramp(M.b.g,0,4);ramp(cur.g,1,4);setTimeout(()=>{if(!M.bat)M.b.a.pause()},4300)}
+   else if(M.bat&&boss&&M.batTrack!==BOSS){M.batTrack=BOSS;M.b.a.src=MD+BOSS+'.mp3';M.b.a.play().catch(()=>{})}},500);
+  // the top bar: music on/off and volume
+  {const snd=document.getElementById('snd');if(snd){const b=document.createElement('button');b.type='button';b.id='musBtn';const r=document.createElement('input');r.type='range';r.min='0';r.max='1';r.step='.05';r.value=M.vol;r.id='musVol';r.title='Music volume';r.setAttribute('aria-label','Music volume');
+    r.style.cssText='width:74px;vertical-align:middle;accent-color:#ffd23b';const lab=()=>{b.textContent=M.on?'Music on':'Music off';r.disabled=!M.on};lab();
+    b.onclick=()=>{try{unlockAudio()}catch(e){}M.on=!M.on;store.set('crypt-mus',M.on?'1':'0');lab();setup();applyVol()};
+    r.oninput=()=>{M.vol=+r.value;store.set('crypt-musvol',String(M.vol));setup();applyVol()};
+    for(const el of [b,r])for(const ev of ['pointerdown','keydown'])el.addEventListener(ev,e=>e.stopPropagation());snd.after(b,r)}}}
 
  // ---------- the Dawnfire: the magical beacon on top of the tower ----------
  // A carved stone plinth ringed with glowing runes, an iron cage of curved prongs, and in it a living flame in layers

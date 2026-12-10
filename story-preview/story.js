@@ -385,7 +385,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   let h=main?`<div class="m">${esc(main)}</div>`:'';for(const s of sides)h+=`<div class="s">${esc(s)}</div>`;
   if(S.state==='free'&&S.map==='village'&&S.npcs.some(n=>n.k!=='maren'&&S.mark(n)==='!'))h+=`<div class="h">Optional: villagers marked ! have work for you</div>`;
   if(h!==objHtml){objHtml=h;$s('stObj').innerHTML=h}
-  if(main&&main!==objLast){objLast=main;S.voice('Narrator','New objective. '+main,false)}};
+  // the narrator announces each new objective once: counts ticking down and wording that changes as you go in and out are not new;
+  // a new one that comes hard on the heels of another waits a few seconds rather than talking over it
+  if(main){objLast=main;const base=main.replace(/\d+(\s*(\/|of)\s*\d+)?/g,'#').replace(/\s+/g,' ').trim().toLowerCase();S.objSaid=S.objSaid||{};
+   if(!S.objSaid[base]&&frame-(S.objSaidF||-9999)>480&&!(S.speaking&&S.speaking())){S.objSaid[base]=1;S.objSaidF=frame;S.voice('Narrator','New objective. '+main,false)}}};
 
  // ---------- voices: every line is spoken, each character with their own voice ----------
  const VO={Narrator:['m',.82,.9],'Old Maren':['f',.8,.85],'Mother Greaves':['f',1.05,.95],'Captain Hale':['m',.72,1],Wenna:['f',1.35,1.05],'Brann Coldhand':['m',.55,.88],'Brother Osric':['m',1,.92],
@@ -516,8 +519,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(S.map==='village'){const spots=[[13,26],[17,12],[22,20],[7.3,25.9],[32.5,20],[31,17.5],[29.6,11.6],[25.2,17.6],[15,12]].concat(S.npcs.map(n=>[(n.x-8)/T,(n.y-8)/T]));for(const q of spots)if(Math.hypot(x-q[0],y-q[1])<3.6)return false;for(const k in S.BLD){const p=S.BLD[k].p;if(Math.hypot(x*T+8-p[0],y*T+8-p[1])<3*T)return false}if(x>=31&&x<=40&&y>=17&&y<=22)return false;if(x>=18&&x<=24&&y<=6)return false}
   return true};
  const villageWorld=()=>{S.trees=[];S.cols=[];S.fences=[];S.flags2=[];S.chim=[];S.smoke=[];
-  for(const [x,y] of COPSE){if(!treeOK(x,y,0))continue;S.trees.push({x:x*T+8,y:y*T+8,v:h32(x,y)<.5?1:0,sd:h32(x,y,2)*9,sc:.95+h32(x,y,3)*.2});addCol(x*T+8,y*T+8,5)}
-  for(const [x,y] of XTREES)if(tileFloor(x,y)&&treeOK(x,y)){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.75?1:2,sd:h32(x,y,2)*9,sc:.9+h32(x,y,3)*.25});addCol(x*T+8,y*T+8,5)}
+  for(const [x,y] of COPSE){if(!treeOK(x,y,0)||isCutT(x,y))continue;S.trees.push({x:x*T+8,y:y*T+8,v:h32(x,y)<.5?1:0,sd:h32(x,y,2)*9,sc:.95+h32(x,y,3)*.2,tx:x,ty:y});addCol(x*T+8,y*T+8,3.4)}
+  for(const [x,y] of XTREES)if(tileFloor(x,y)&&treeOK(x,y)&&!isCutT(x,y)){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.75?1:2,sd:h32(x,y,2)*9,sc:.9+h32(x,y,3)*.25,tx:x,ty:y});addCol(x*T+8,y*T+8,3.4)}
   // the forest beyond the village wall
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(tiles[idx(x,y)]!==1)continue;const v=((x-21)/15.5)**2+((y-20)/17)**2;let edge=false;for(let dy=-2;dy<=2&&!edge;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>0&&yy>0&&xx<MW&&yy<MH&&tiles[idx(xx,yy)]!==1){edge=true;break}}
    }
@@ -915,7 +918,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- what is on the land: trees in blocks, rocks, reeds, fences round fields ----------
  S.ftiles=[];S.rocks=[];S.reeds=[];
- const isCutT=(x,y)=>!!(S.flags&&S.flags.cut&&S.flags.cut[(S.rgn[0]*MW+x)+','+(S.rgn[1]*MH+y)]);
+ const isCutT=(x,y)=>!!(S.flags&&S.flags.cut&&S.flags.cut[S.map==='village'?'hv:'+x+','+y:(S.rgn[0]*MW+x)+','+(S.rgn[1]*MH+y)]);
  const landWorld=()=>{S.trees=[];S.cols=[];S.fences=[];S.flags2=[];S.chim=[];S.smoke=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[];const B=S.rB;
   for(let t=0;t<MW*MH;t++){const x=t%MW,y=t/MW|0,b=B[t],h=h32(x+S.rgn[0]*48,y+S.rgn[1]*40,3);
    if(S.forestT&&S.forestT[t]){S.ftiles.push(t);const tr=S.treeAt(x,y);if(tr&&!S.nearDrop(tr.x,tr.y))addCol(tr.x,tr.y,3.2);continue}
@@ -993,9 +996,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.closeZoom=()=>!!V3.proj&&(V3.z||0)<.08;
  // one rule for every tree: hidden only when the camera is inside it, or it stands right on the line from the camera to your hero and nearer the camera.
  // Nothing beside, around or ahead of your hero is ever hidden or faded.
- S.blocksView=(qx,qz,sc)=>{const ey=V3.eye,L=lead();if(!ey||!L||!S.closeZoom())return false;sc=sc||1;if(Math.hypot(qx-L.x,qz-L.y)<18)return false;
+ S.blocksView=(qx,qz,sc)=>{const ey=V3.eye,L=lead();if(!ey||!L||!S.closeZoom())return false;sc=sc||1;
   const ax=ey[0],az=ey[2],bx=L.x-ax,bz=L.y-az,D=Math.hypot(bx,bz)||1;if(Math.hypot(qx-ax,qz-az)<15*sc+4)return true;
-  const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-16)return false;return Math.abs((qx-ax)*bz-(qz-az)*bx)/D<5+9*sc};
+  const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-6)return false;return Math.abs((qx-ax)*bz-(qz-az)*bx)/D<5+9*sc};
  // scenery never fades or disappears (a tree in front stays a tree); a hidden hero shows through as an outline instead
  S.fadeOn=()=>false;
  const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L||!S.closeZoom())return false;if(Math.hypot(x-L.x,z-L.y)<r+14)return false;{const bx=L.x-e[0],bz=L.y-e[2],D=Math.hypot(bx,bz)||1,u=((x-e[0])*bx+(z-e[2])*bz)/D;if(u<=0||u>D-16)return false;if(Math.abs((x-e[0])*bz-(z-e[2])*bx)/D<r*.6)return true}if(false)if(S.map==='village')for(const n of S.npcs)if(!n.hidden&&Math.hypot(n.x-L.x,n.y-L.y)<140&&occ1(x,z,r,n.x,n.y))return true;return false};
@@ -1004,7 +1007,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10p</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10r</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
@@ -1428,8 +1431,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   let to=null;if(sp!==ld&&!players.includes(sp))to=ld;else{let bd=140;for(const n of S.npcs){if(!(S.npcVis?S.npcVis(n):!n.hidden))continue;const d=Math.hypot(n.x-sp.x,n.y-sp.y);if(d<bd){bd=d;to=n}}if(!to&&sp!==ld)to=ld}
   for(const o of L){const e=o.ent||o.hero;if(!e)continue;
    if(e===sp){let f=o.f;if(to){const dx=to.x-sp.x,dy=to.y-sp.y,m=Math.hypot(dx,dy)||1;f=[dx/m,dy/m]}
-    const sway=talking?Math.sin(t*.075)*.26+Math.sin(t*.19)*.07:Math.sin(t*.03)*.05;o.f=rot(f,sway);
-    if(talking){o.lift=(o.lift||0)+Math.abs(Math.sin(t*.31))*.5;o.sq=(o.sq||1)*(1+.025*Math.sin(t*.62))}if(S.gestApply)S.gestApply(o,e,talking)}
+    // a speaker moves calmly: a slight turn of the body and a small, slow nod, nothing jerky
+    const sway=talking?Math.sin(t*.035)*.07+Math.sin(t*.083)*.02:Math.sin(t*.02)*.03;o.f=rot(f,sway);
+    if(talking){o.lift=(o.lift||0)+(.5+.5*Math.sin(t*.09))*.12;o.sq=(o.sq||1)*(1+.006*Math.sin(t*.18))}if(S.gestApply)S.gestApply(o,e,talking)}
    else if(Math.hypot(e.x-sp.x,e.y-sp.y)<120&&(players.includes(e)||e===to)){const dx=sp.x-e.x,dy=sp.y-e.y,m=Math.hypot(dx,dy)||1;o.f=[dx/m,dy/m]}}};
  // ---------- recorded voices: made with Cartesia by tools/make_voices.py and listed in voice/index.json ----------
  // A line with a recording plays it; any other line falls back to the best voice the browser has.
@@ -1696,7 +1700,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // (except for Elowen, who slips through). Old paths wind through the deep woods. An axe chops a tree down in a few
  // blows (it falls to the side and clears the way) at a cost in stamina; a flamethrower sets trees alight, and the fire
  // spreads a little way before it burns out. Robbers, beasts and bats lurk in the bigger woods.
- const WTK=(x,y)=>(S.rgn[0]*MW+x)+','+(S.rgn[1]*MH+y);
+ const WTK=(x,y)=>S.map==='village'?'hv:'+x+','+y:(S.rgn[0]*MW+x)+','+(S.rgn[1]*MH+y);
  S.cut=S.cut||{};S.flags.cut=S.flags.cut||{};
  const isCut=(x,y)=>!!S.flags.cut[WTK(x,y)];
  // where a forest tile's tree stands (or null if there is none, or it has been felled)
@@ -1717,7 +1721,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.rebuildLand=()=>{try{const items=S.blockItems();S.blocks=S.makeBlocks(items,S.mapKey());S.pieces=S.makePieces(S.blocks,S.mapKey());for(const b of S.blocks)meshReady(b.k,b.make)}catch(e){console.warn(e)}};
  const nearestTree=(p,reach,any)=>{const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T);let best=null,bd=reach;for(let y=ty-2;y<=ty+2;y++)for(let x=tx-2;x<=tx+2;x++){if(x<0||y<0||x>=MW||y>=MH)continue;const tr=S.anyTreeAt(x,y);if(!tr)continue;
    const dx=tr.x-p.x,dy=tr.y-p.y,d=Math.hypot(dx,dy);if(d<bd&&(any||(dx*(p.fx||0)+dy*(p.fy||0))/(d||1)>.3)){bd=d;best={x,y,tr}}}return best};
- S.forestTick=()=>{if(S.map!=='region'||!S.forestT)return;
+ S.forestTick=()=>{if(S.map!=='region'&&S.map!=='village')return;
   // anyone else swinging at a tree is told who can fell it
   {const L=lead();if(L&&L.swing&&!L.swing._tt&&L.h.atk!=='axe'){L.swing._tt=1;if(!S.flags.chopWho&&nearestTree(L,20,true)){S.flags.chopWho=1;S.tip('Only Korrin\'s axe can fell trees. Switch to him (Tab) and use his heavy attack: Left Shift, or RT.',320)}}}S.stamTick();
   // chopping: each swing of an axe at a trunk in front of you; three blows fell it
@@ -1734,13 +1738,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const c of S.chips){c.t++;c.x+=c.vx;c.y+=c.vy;c.z+=c.vz;c.vz-=.16;const g=S.gh?S.gh(c.x,c.y):0;if(c.z<g+.3){c.z=g+.3;c.vx*=.4;c.vy*=.4;c.vz=0}c.r+=c.vz?.4:0}
   S.chips=S.chips.filter(c=>c.t<240);
   // burning: a flamethrower's flames catch the trees they touch
-  for(const s of shots){if(s.k!=='flame'||!s.o)continue;const tx=Math.floor(s.x/T),ty=Math.floor(s.y/T);if(tx<0||ty<0||tx>=MW||ty>=MH||!S.forestT[tx+ty*MW])continue;const tr=S.treeAt(tx,ty);if(!tr||Math.hypot(tr.x-s.x,tr.y-s.y)>11)continue;
+  if(S.forestT)for(const s of shots){if(s.k!=='flame'||!s.o)continue;const tx=Math.floor(s.x/T),ty=Math.floor(s.y/T);if(tx<0||ty<0||tx>=MW||ty>=MH||!S.forestT[tx+ty*MW])continue;const tr=S.treeAt(tx,ty);if(!tr||Math.hypot(tr.x-s.x,tr.y-s.y)>11)continue;
    if(!S.fires.some(f=>f.x===tx&&f.y===ty))S.fires.push({x:tx,y:ty,t:0,ox:tx,oy:ty,g:0})}
   for(const f of S.fires){f.t++;if(f.t===90&&f.g<3)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){const nx=f.x+dx,ny=f.y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH||!S.forestT[nx+ny*MW]||Math.random()>.55)continue;if(Math.hypot(nx-f.ox,ny-f.oy)>3.2)continue;if(!S.treeAt(nx,ny)||S.fires.some(q=>q.x===nx&&q.y===ny))continue;S.fires.push({x:nx,y:ny,t:0,ox:f.ox,oy:f.oy,g:f.g+1})}
    if(f.t%8===0){const tr=S.treeAt(f.x,f.y);if(tr){puff(tr.x,tr.y,'#3a3430',2);for(const m of mons)if(!m.dead&&Math.hypot(m.x-tr.x,m.y-tr.y)<14)hitMon(m,1.5,null)}}
    if(f.t===240){fellTree(f.x,f.y,Math.random()-.5,Math.random()-.5)}}
   S.fires=S.fires.filter(f=>f.t<300);for(const q of S.falls2)q.t++;S.falls2=S.falls2.filter(q=>q.t<900)};
- S.forestModels=(add,inR)=>{if(S.map!=='region')return;const tm=k=>k?()=>forestTreeModel(k):null;
+ S.forestModels=(add,inR)=>{if(S.map!=='region'&&S.map!=='village')return;const tm=k=>k?()=>forestTreeModel(k):null;
   for(const q of S.falls2){if(!inR(q.x,q.y,60))continue;const k=Math.min(1,q.t/50),e=k*k*(3-2*k),bo=k>=1&&q.t<62?Math.sin((q.t-50)/12*Math.PI)*.06:0,a=e*1.52-bo;
    const key=q.wv!=null?'trfall'+q.wv:'fr'+q.v+'fall',mk=q.wv!=null?()=>treeModel3(q.wv):()=>forestTreeModel(q.v);add(key,mk,q.x,q.y,{f:q.f,tilt:FALLS*a,sc:q.sc,noGh:1,lift:q.z,a:q.t>840?1-(q.t-840)/60:1});
    if(q.t===50)for(let c=0;c<14;c++){const L=(8+Math.random()*30)*q.sc;puff(q.x+q.f[0]*L,q.y+q.f[1]*L,'#6a5a3a',1)}}

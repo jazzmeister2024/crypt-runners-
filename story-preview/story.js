@@ -49,7 +49,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const t of [idx(12,21),idx(27,13),idx(29,13)])if(tiles[t]===1&&tiles[t+MW]===0)sconces.push({t,lit:true});
   if(!S.flags.villageItems){S.flags.villageItems=1;for(const [x,y,k] of [[18,25,'food'],[30,28,'treasure'],[6,25,'treasure'],[25,33,'food'],[44,6,'treasure'],[9,19,'cider'],[35,30,'potion']])items.set(idx(x,y),k)}
   else for(const [t,k] of S.keepItems.village||[])items.set(t,k);
-  startRoom={x:12,y:26,w:4,h:2,cx:13,cy:27};exitIdx=-MW*400;renderMap();drawTraps()};
+  startRoom={x:20,y:33,w:3,h:2,cx:21,cy:34};exitIdx=-MW*400;renderMap();drawTraps()};
  S.genUnder=()=>{begin();STY={k:'crypt',theme:THEMES[4]};theme=STY.theme;
   const rooms=[[2,2,9,8],[13,2,21,8],[2,12,9,17],[13,11,20,16],[25,2,45,14]].map(([x0,y0,x1,y1],i)=>{fill(x0,y0,x1,y1,0,i);return{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,cx:(x0+x1)>>1,cy:(y0+y1)>>1,dark:false}});
   for(let y=20;y<39;y++)for(let x=8;x<27;x++)if(Math.hypot(x-17,(y-29)*1.05)<8.6){tiles[idx(x,y)]=0;roomOf[idx(x,y)]=5}rooms.push({x:9,y:21,w:17,h:16,cx:17,cy:29,dark:false});
@@ -104,11 +104,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.say=(lines,done)=>{S.queue.push({lines,i:0,done});if(!S.dlg){S.dlg=S.queue.shift();showLine()}};
  const showLine=()=>{const D=S.dlg;$s('stObj').style.visibility=$s('stPrompt').style.visibility=$s('stTip').style.visibility=D?'hidden':'';if(!D){$s('stDlg').hidden=true;return}const L=D.lines[D.i];$s('stDlg').hidden=false;
   const hi=S.NAMES.findIndex(n=>L.who.startsWith(n));$s('stWho').textContent=L.who;$s('stWho').style.color=hi>=0?HEROES[hi].col:L.who.startsWith('The Lich')?'#c070ff':'#ffd23b';
-  $s('stTxt').textContent=L.text;if(S.voice)S.voice(L.who,L.text);S.chSel=0;const ch=$s('stCh');ch.innerHTML='';$s('stMore').hidden=false;{const pad=pads.some(Boolean),tch=document.body.classList.contains('touch');$s('stMore').textContent=L.choices?(pad?'Up/down to choose · A to pick':tch?'Tap an answer':'Press 1-'+L.choices.length+' or click'):(pad?'A / Y ▶':tch?'Tap ▶':'Space / R ▶')}
+  $s('stTxt').textContent=L.text;if(S.voice&&!S.dlgQuiet)S.voice(L.who,L.text);S.chSel=0;const ch=$s('stCh');ch.innerHTML='';$s('stMore').hidden=false;{const pad=pads.some(Boolean),tch=document.body.classList.contains('touch');$s('stMore').textContent=L.choices?(pad?'Up/down to choose · A to pick':tch?'Tap an answer':'Press 1-'+L.choices.length+' or click'):(pad?'A / Y ▶':tch?'Tap ▶':'Space / R ▶')}
   if(L.choices)L.choices.forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.textContent=(k+1)+'. '+c;b.onclick=e=>{e.stopPropagation();next(k)};ch.append(b)});if(L.choices&&S.hlCh)S.hlCh()};
  const next=c=>{const D=S.dlg;if(!D)return;const L=D.lines[D.i];if(L.choices){if(c==null)return;L.on&&L.on(c)}D.i++;
   if(D.i>=D.lines.length){S.dlg=S.queue.shift()||null;showLine();D.done&&D.done()}else showLine()};
  $s('stDlg').addEventListener('pointerdown',e=>{e.stopPropagation();if(!S.dlg)return;if(!S.dlg.lines[S.dlg.i].choices)next()});
+ S.dlgNext=quiet=>{if(quiet)S.dlgQuiet=1;try{next()}finally{S.dlgQuiet=0}};
  // quests
  const quest=(id,title,type,steps)=>{S.Q[id]={id,title,type,steps,step:0,done:false};say('New quest: '+title,2,false)};
  const qstep=(id,n)=>{const q=S.Q[id];if(!q)return;q.step=n;if(n>=q.steps.length&&!q.done){q.done=true;say('Quest complete: '+q.title,2,false);jingle(['C5','E5','G5','C6'],.07)}};
@@ -137,12 +138,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   players.forEach((p,i)=>{p.joined=true;p.ai=i!==0;p.src=i;setClass(i,i)});
   startGame(1);
   players.forEach((p,i)=>{p.nick=S.NAMES[i];p.hp=800});hud();S.heroLoad();
-  S.state='arrive';S.cp={map:'village',x:13,y:27};
+  S.state='arrive';S.cp={map:'village',x:21,y:34};if(!V3.on)try{set3D(true)}catch(e){}
   quest('night','The First Night','main',['Meet the others at the Lantern Inn: talk to Mother Greaves','Reach the East Gate','Hold the East Gate with Captain Hale','Protect Wenna while she relights the gate lanterns (0/4)','Destroy the grave nests in the old graveyard','Defeat the Grave Knight','Meet Maren on Beacon Hill']);
   S.tip(document.body.classList.contains('touch')?'Walk to Mother Greaves outside the inn and tap TALK.':'Walk to Mother Greaves outside the inn and press R (or Y on a controller) to talk. Tab switches hero, J opens the journal.',600)};
 
  // ---------- talking ----------
- const talk=n=>{const L=lead(),me=S.NAMES[hid(L)];n.fx=(L.x-n.x);n.fy=(L.y-n.y);const m=Math.hypot(n.fx,n.fy)||1;n.fx/=m;n.fy/=m;if(S.talkRoad&&S.talkRoad(n))return;
+ const talk=n=>{const L=lead(),me=S.NAMES[hid(L)];S.dlgNpc=n;n.fx=(L.x-n.x);n.fy=(L.y-n.y);const m=Math.hypot(n.fx,n.fy)||1;n.fx/=m;n.fy/=m;if(S.talkRoad&&S.talkRoad(n))return;
   const ready=S.state==='free';
   if(n.k==='greaves'){
    if(S.state==='arrive'){S.say([{who:'Mother Greaves',text:'Four strangers, four of those old letters. Come in out of the dark. She said you would come.'},
@@ -240,7 +241,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- the per-frame story tick ----------
  S.hold=()=>{if(S.pad)S.pad();return (!!S.dlg&&(!S.dlgFreeze||S.dlgFreeze()))||!$s('stLog').hidden||S.ended};
- S.tick=()=>{const L=lead();if(S.world)S.world();if(S.cineTick&&S.cineTick())return;if(S.act2Tick)S.act2Tick();
+ S.tick=()=>{const L=lead();if(S.world)S.world();if(S.dlgCamTick)S.dlgCamTick();if(S.cineTick&&S.cineTick())return;if(S.act2Tick)S.act2Tick();
   if(tipT>0&&--tipT===0)$s('stTip').textContent='';
   S.objUI();
   const u=usable();$s('stPrompt').textContent=u?(document.body.classList.contains('touch')?'TALK: ':pads.some(Boolean)?'Y / R · ':'R · ')+u.label:'';$s('stUse').textContent=u&&/^Talk/.test(u.label)?'TALK':'USE';
@@ -1427,6 +1428,40 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const speaker=()=>{if(!S.dlg)return null;const ln=S.dlg.lines[S.dlg.i];if(!ln||!ln.who)return null;const who=String(ln.who).replace(/\s*\(.*\)\s*$/,'');
   const hi=S.NAMES.indexOf(who);if(hi>=0)return players[hi];return S.npcs.find(n=>n.name===who||(n.name&&n.name.split(' ')[0]===who.split(' ')[0]&&who.split(' ').length<3&&(S.npcVis?S.npcVis(n):!n.hidden)))||null};
  S.speaking=()=>{try{if(S.vAud&&!S.vAud.paused&&!S.vAud.ended)return true;if('speechSynthesis' in window&&speechSynthesis.speaking)return true}catch(e){}return frame<(S.talkUntil||0)};
+ // ---------- conversations as cutscenes ----------
+ // Each spoken line cuts to the one speaking: a close shot of their face over the listener's shoulder. Lines play on
+ // by themselves a moment after the voice ends (a line with choices waits for an answer). Escape / B skips the whole
+ // conversation. Afterwards the camera goes back exactly as it was: the same hero, the same angle and zoom.
+ S.dc=null;
+ const dcWho=ln=>String(ln&&ln.who||'').replace(/\s*\(.*\)\s*$/,'');
+ const dcListener=sp=>{const L=lead();if(sp&&!players.includes(sp))return L;const n=S.dlgNpc&&(S.npcVis?S.npcVis(S.dlgNpc):!S.dlgNpc.hidden)?S.dlgNpc:null;if(n)return n;
+  let best=null,bd=140;for(const m of S.npcs||[]){if(!(S.npcVis?S.npcVis(m):!m.hidden))continue;const d=Math.hypot(m.x-sp.x,m.y-sp.y);if(d<bd){bd=d;best=m}}return best||(sp===L?null:L)};
+ S.dlgCamTick=()=>{const D=S.dlg;
+  if(!D||S.cine){if(S.dc&&!S.cine){const c=S.dc;S.dc=null;S.camFol=null;S.camOv=null;V3.z=c.z;V3.yaw=c.yaw;if('yawT' in V3)V3.yawT=c.yawT}return}
+  if(!S.dc)S.dc={z:V3.z,yaw:V3.yaw,yawT:V3.yawT,D:null,i:-1,t0:frame,end:0,shot:null};const c=S.dc;
+  if(c.D!==D||c.i!==D.i){c.D=D;c.i=D.i;c.t0=frame;c.end=0;c.cut=true;
+   const ln=D.lines[D.i],who=dcWho(ln),sp=/^Narrator\b/.test(who)?null:speaker();
+   if(sp){const ls=dcListener(sp);let dx,dy;if(ls&&ls!==sp){dx=sp.x-ls.x;dy=sp.y-ls.y}else{dx=-(sp.fx||0);dy=-(sp.fy||1)}if(Math.hypot(dx,dy)<1){dx=0;dy=-1}
+    // try angles round the speaker; use the first where the camera stands in the open with a clear view of them
+    const base=Math.atan2(dx,-dy),sg=D.i%2?-1:1;let yaw=null;
+    for(const o of [.85,-.85,.45,-.45,0,1.25,-1.25,1.6,-1.6]){const y2=base+sg*o,cx=sp.x-Math.sin(y2)*70,cy=sp.y+Math.cos(y2)*70,t=tAt(cx,cy);
+     if(t<0||(tiles[t]!==0&&tiles[t]!==7))continue;if(S.map==='village'&&S.hbTile&&S.hbTile(Math.floor(cx/T),Math.floor(cy/T)))continue;if(!los({x:cx,y:cy},{x:sp.x,y:sp.y}))continue;
+     if(S.map==='village'&&S.hbAt){const hb=S.hbAt(sp.x,sp.y);let bad=false;for(let k=1;k<12;k++){const u=k/12;if(S.hbAt(sp.x+(cx-sp.x)*u,sp.y+(cy-sp.y)*u)!==hb){bad=true;break}}if(bad)continue}
+     const blocks=[...players,...(S.npcs||[])].some(q=>q!==sp&&q.alive!==false&&!q.hidden&&(()=>{const vx=sp.x-cx,vy=sp.y-cy,L2=vx*vx+vy*vy,u=((q.x-cx)*vx+(q.y-cy)*vy)/L2;if(u<.05||u>.92)return false;return Math.hypot(cx+vx*u-q.x,cy+vy*u-q.y)<9})());if(blocks)continue;yaw=y2;break}
+    // no clear close shot (say, the speaker has their back to a wall): a wider shot from your own camera's direction
+    c.shot=yaw==null?{e:sp,yaw:c.yaw,wide:1}:{e:sp,yaw}}
+   c.file=S.vman&&S.vman[S.vkey(who.replace(/\s*\(.*\)\s*$/,''),String(ln.text||'').replace(/^\((.*)\)$/,'$1').replace(/\n+/g,'. '))]||null;c.rec=!!c.file;c.len=String(ln.text||'').length;c.ms=performance.now()}
+  // the camera (3D only): a cut to the speaker, then a slow push in
+  if(V3.on&&c.shot){const e=c.shot.e;camAt(e.x,e.y-2,c.shot.yaw,c.shot.wide?30:15,(c.shot.wide?.62:.36)-Math.min(.05,(frame-c.t0)*.0003),c.cut?1:.05);c.cut=false}
+  // play on when the voice has finished (or, with no recording, after time to read it)
+  const ln=D.lines[D.i];if(!ln||ln.choices)return;const ms=performance.now()-c.ms,A=S.vAud;
+  // a recorded line ends when its recording ends; an unrecorded one after time to read it; and none waits for ever
+  const recEnd=c.rec&&A&&A.src&&A.src.endsWith(c.file)&&(A.ended||(A.paused&&A.currentTime>0));
+  const done=ms>700&&(recEnd||(!c.rec&&ms>c.len*55+1400)||ms>c.len*90+6000);if(done&&!c.end)c.end=performance.now();
+  if(c.end&&performance.now()-c.end>500)S.dlgNext()};
+ // skip the rest of a conversation (stops at a choice you have to make)
+ S.dlgSkip=()=>{try{if(S.vAud)S.vAud.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}let n=0;while(S.dlg&&n++<200){const ln=S.dlg.lines[S.dlg.i];if(!ln||ln.choices)break;const D=S.dlg;S.dlgNext(true);if(S.dlg!==D&&S.dlg)break}};
+ addEventListener('keydown',e=>{if(!S.on||!S.dlg||S.cine)return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();S.dlgSkip()}},true);
  // the one talking bobs and shifts their weight in time with the words and turns a little as they speak; everyone
  // nearby turns to look at them; the speaker looks at whoever they are talking to
  const rot=(f,a)=>{const c=Math.cos(a),s=Math.sin(a);return[f[0]*c-f[1]*s,f[0]*s+f[1]*c]};
@@ -1904,7 +1939,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const [s,x0,y0,x1,y1,hz] of [['N',R.X0,R.Y0,R.X1,R.Y0+WT,1],['S',R.X0,R.Y1-WT,R.X1,R.Y1,1],['W',R.X0,R.Y0,R.X0+WT,R.Y1,0],['E',R.X1-WT,R.Y0,R.X1,R.Y1,0]]){
    if(s!==ds){add(x0,y0,x1,y1);continue}if(hz){add(x0,y0,d0,y1);add(d1,y0,x1,y1)}else{add(x0,y0,x1,d0);add(x0,d1,x1,y1)}}}};
  const rectD=(x,y,r)=>{const dx=Math.max(r[0]-x,0,x-r[2]),dy=Math.max(r[1]-y,0,y-r[3]);return Math.hypot(dx,dy)};
- S.hbHit=(e,nx,ny)=>{if(S.map!=='village'||!hbWalls.length)return false;const er=Math.min(5,e.r||5);for(const w of hbWalls){const dn=rectD(nx,ny,w);if(dn<er&&dn<rectD(e.x,e.y,w)-.01)return true}return false};
+ S.hbLocked=b=>b.id==='inn'&&S.state==='arrive';
+ const inRect=(x,y,R)=>x>R.X0&&x<R.X1&&y>R.Y0&&y<R.Y1;
+ S.hbHit=(e,nx,ny)=>{if(S.map!=='village'||!hbWalls.length)return false;
+  for(const b of HBL)if(S.hbLocked(b)&&inRect(nx,ny,b.R)&&!inRect(e.x,e.y,b.R)){if(players.includes(e)&&frame-(S.lockTipT||-999)>240){S.lockTipT=frame;S.tip('The inn door is barred. Speak to Mother Greaves first.',180)}return true}const er=Math.min(5,e.r||5);for(const w of hbWalls){const dn=rectD(nx,ny,w);if(dn<er&&dn<rectD(e.x,e.y,w)-.01)return true}return false};
  // ---------- the walls in 3D: plaster panels between timber posts, with real openings for the door and leaded windows ----------
  // windows: every two tiles along each wall, away from the corners and the door
  const winsOf=(b,side)=>{const R=b.R,hz=side==='N'||side==='S',L=hz?b.r[2]-b.r[0]+1:b.r[3]-b.r[1]+1,o=[];const [ds,at]=b.door,dl=hz?at-b.r[0]:at-b.r[1];
@@ -1996,7 +2034,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // doors swing open as someone comes near
  S.hbDoorA={};
  S.hbTick=()=>{if(S.map!=='village')return;for(const b of HBL){const [s,at]=b.door,R=b.R,dx=s==='N'||s==='S'?at*T+8:s==='W'?R.X0:R.X1,dy=s==='N'?R.Y0:s==='S'?R.Y1:at*T+8;
-  const near=players.some(p=>p.alive&&Math.hypot(p.x-dx,p.y-dy)<26)||S.npcs.some(n=>!n.hidden&&Math.hypot(n.x-dx,n.y-dy)<22);const a=S.hbDoorA[b.id]||0,t=near?1.6:0;S.hbDoorA[b.id]=a+(t-a)*.12;
+  const near=!S.hbLocked(b)&&(players.some(p=>p.alive&&Math.hypot(p.x-dx,p.y-dy)<26)||S.npcs.some(n=>!n.hidden&&Math.hypot(n.x-dx,n.y-dy)<22));const a=S.hbDoorA[b.id]||0,t=near?1.6:0;S.hbDoorA[b.id]=a+(t-a)*.12;
   if(near&&a<.05&&t>0)try{tone(140,.18,'sawtooth',.012,90)}catch(e){}}
   // where the leader is: the roof lifts and the room darkens to its own light
   const L=lead();S.inB=L?S.hbAt(L.x,L.y):null};

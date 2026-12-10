@@ -2795,7 +2795,9 @@ function padRead(g){const map=padMapOf(g);const B=k=>padBtn(g,k);let dx=g.axes[0
  if(map){const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),cams=[map.zin,map.zout,map.camL,map.camR].flat().filter(Boolean),
    dirOn=bd=>{if(!bd)return 0;const l=Array.isArray(bd)?bd:[bd];return Math.max(0,...l.filter(b=>!(V3.on&&cams.some(c=>same(c,b)))).map(b=>padVal(g,b)))};
   // movement: analogue when bound to a stick, full speed for buttons; in 3D a button that also zooms or turns the camera does that instead
-  dx=dirOn(map.right)-dirOn(map.left);dy=dirOn(map.down)-dirOn(map.up);const ax=padVal(g,map.aimR)-padVal(g,map.aimL),ay=padVal(g,map.aimD)-padVal(g,map.aimU);
+  dx=dirOn(map.right)-dirOn(map.left);dy=dirOn(map.down)-dirOn(map.up);
+  // on a standard controller the left stick always walks, whatever a saved layout says, so a slip in setup can never leave you stuck
+  if(g.mapping==='standard'){const sx=g.axes[0]||0,sy=g.axes[1]||0;if(Math.abs(sx)>.25&&Math.abs(sx)>Math.abs(dx))dx=sx;if(Math.abs(sy)>.25&&Math.abs(sy)>Math.abs(dy))dy=sy}const ax=padVal(g,map.aimR)-padVal(g,map.aimL),ay=padVal(g,map.aimD)-padVal(g,map.aimU);
   return{dx,dy,ax,ay,fire:padOn(g,map.fire),hv:padOn(g,map.hv),magic:padOn(g,map.magic),start:padOn(g,map.start),swap:padOn(g,map.swap),wsw:padOn(g,map.wsw),dg:padOn(g,map.dg),view:padOn(g,map.view),lock:padOn(g,map.lock),map:padOn(g,map.map),
    zin:padOn(g,map.zin),zout:padOn(g,map.zout),camL:padOn(g,map.camL),camR:padOn(g,map.camR)}}
  if(g.mapping==='standard'){const dp=[B(14),B(15),B(12),B(13)];if(!V3.on){if(dp[0])dx=-1;if(dp[1])dx=1;if(dp[2])dy=-1;if(dp[3])dy=1}return{dp,ax:g.axes[2]||0,ay:g.axes[3]||0,dx,dy,fire:B(0)||B(5),hv:B(7),magic:B(2),start:B(9),swap:B(4),wsw:B(3),view:B(10),map:B(8),dg:B(1)||B(6),lock:B(11)}}

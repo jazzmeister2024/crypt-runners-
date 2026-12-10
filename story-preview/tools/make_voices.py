@@ -52,6 +52,22 @@ if m:
 for arr in re.findall(r"(?:quest\([^\[]*|ACT2_STEPS=)\[([^\]]*)\]", SRC):
     for t in re.findall(STR, arr): add('Narrator', 'New objective. ' + unesc(t))
 
+# the arcade announcer's lines, which Story Mode has the narrator speak (S.speak in story.js); the heroes are always these four, in player order
+from itertools import combinations
+ANN_HEROES = ['Korrin', 'Brynja', 'Aldous', 'Elowen']
+for r in range(1, 5):
+    for c in combinations(ANN_HEROES, r): add('Narrator', 'Welcome, ' + ' and '.join(c))
+for t in ['Welcome back, adventurers', 'The guardian is slain!', 'The exit key is yours!', 'The guardian holds the exit key',
+          'Use potions to destroy all monsters on screen', 'Keys open doors', 'Destroy generators to stop the monsters',
+          'Onward, heroes!', 'Deeper into the crypt', 'Well fought, adventurers', 'Game over',
+          'Beware! The Soul Reaper approaches', 'The Soul Reaper is banished!']: add('Narrator', t)
+for h in ANN_HEROES:
+    for t in ['{} is starving!', "{} is at death's door!", '{} destroyed the food!', '{} needs resurrecting', '{} is back', '{} returns']:
+        add('Narrator', t.format(h))
+_eng = (ROOT.parent / 'index.html').read_text()
+_b = _eng.find('const BOSSES=[')
+for b in dict.fromkeys(re.findall(r"name:'([^']*)'", _eng[_b:_b + 8000])): add('Narrator', 'Beware the ' + b + '!')
+
 def main():
     force, listing = '--force' in sys.argv, '--list' in sys.argv
     OUT.mkdir(exist_ok=True)

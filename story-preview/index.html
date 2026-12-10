@@ -5634,17 +5634,37 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // the sky: drawn as bands behind everything else in the 3D frame
  const STARS=[];for(let i=0;i<120;i++){const u=Math.abs(Math.sin(i*12.9898)*43758.5453)%1,v=Math.abs(Math.sin(i*78.233)*12543.13)%1;STARS.push([u*Math.PI*2,.05+v*v*1.25,i%9===0?2:1])}
  const hex=c=>[parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255],mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ // clouds: a band of them all round the sky, drifting slowly with the wind; more of them show as the cover thickens
+ const CLOUDS=[];for(let i=0;i<46;i++){const r=k=>((Math.sin(i*127.1+k*311.7)*43758.5453)%1+1)%1;CLOUDS.push({az:r(1)*Math.PI*2,el:.04+r(2)*.42,w:.12+r(3)*.22,h:.35+r(4)*.35,n:3+Math.floor(r(5)*4),o:r(6),seed:i})}
+ S.cloudDrift=()=>{const v=.00004+.00012*(S.wind?S.wind.s:.5);for(const c of CLOUDS)c.az+=v*(1+c.el)};
+ S.drawClouds=(g,w,h)=>{const L=S.cloudScr,cc=S.cloud||0;if(!L||cc<.02||!(S.skyHY>0))return;const kx=w/VW,ky=h/VH,hy=S.skyHY*ky,dk=S.dawnF?S.dawnF():0;
+  g.save();g.beginPath();g.rect(0,0,w,hy+2);g.clip();
+  // an overcast haze that hides the stars, thickest when the sky is full
+  g.fillStyle=`rgba(${Math.round(18+40*dk)},${Math.round(20+30*dk)},${Math.round(30+30*dk)},${(cc*.78).toFixed(3)})`;g.fillRect(0,0,w,hy+2);
+  for(const [x,y,R,c] of L){const vis=clamp((cc*1.1-c.o*.9)*3,0,1);if(vis<=0)continue;const X=x*kx,Y=y*ky,RW=R*kx;
+   for(let k=0;k<c.n;k++){const px=X+(k-(c.n-1)/2)*RW*.42+Math.sin(c.seed+k*2.1)*RW*.12,py=Y+Math.sin(c.seed*3+k)*RW*.08,rr=RW*(.45+.25*Math.sin(c.seed+k*1.7+1)**2);
+    const gr=g.createRadialGradient(px,py-rr*.25,rr*.1,px,py,rr);const lit=`${Math.round(70+60*dk)},${Math.round(74+40*dk)},${Math.round(92+30*dk)}`,body=`${Math.round(30+40*dk)},${Math.round(33+28*dk)},${Math.round(46+24*dk)}`;
+    gr.addColorStop(0,`rgba(${lit},${(.85*vis).toFixed(3)})`);gr.addColorStop(.55,`rgba(${body},${(.8*vis).toFixed(3)})`);gr.addColorStop(1,`rgba(${body},0)`);g.fillStyle=gr;g.beginPath();g.ellipse(px,py,rr,rr*c.h*1.1,0,0,7);g.fill()}}
+  g.restore()};
  S.sky=gl=>{try{if(!S.outdoor()||VS.on||!V3.proj||!V3.eye)return;const W=glc.width,H=glc.height,ky=H/VH,kx=W/VW,e=V3.eye,yw=V3.yaw,fx=Math.sin(yw),fz=-Math.cos(yw),dk=S.dawnF?S.dawnF():(S.flags.relit?1:0),dawn=dk>.5;
-  const top=mix(hex('#02030a'),hex('#1e2c5c'),dk),mid=mix(hex('#0b1030'),hex('#7a5a86'),dk),hor=mix(hex('#28324f'),hex('#f4a868'),dk),gnd=mix(hex(dawn?'#f4a868':'#28324f'),[0,0,0],.62);
+  const cc0=S.cloud||0,ov=c=>mix(c,mix(hex('#1a1d26'),hex('#5a5a66'),dk),cc0*.85);
+  const top=ov(mix(hex('#02030a'),hex('#1e2c5c'),dk)),mid=ov(mix(hex('#0b1030'),hex('#7a5a86'),dk)),hor=ov(mix(hex('#28324f'),hex('#f4a868'),dk)),gnd=mix(hex(dawn?'#f4a868':'#28324f'),[0,0,0],.62);
   const hp=V3.proj(e[0]+fx*1e5,e[2]+fz*1e5,e[1]);let hy=hp&&isFinite(hp[1])?hp[1]:-1;
   gl.enable(gl.SCISSOR_TEST);const rect=(x0,y0,x1,y1,c)=>{const a=Math.max(0,Math.round(y0*ky)),b=Math.min(H,Math.round(y1*ky)),l=Math.max(0,Math.round(x0*kx)),r=Math.min(W,Math.round(x1*kx));if(b<=a||r<=l)return;gl.scissor(l,H-b,r-l,b-a);gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT)};
   rect(0,Math.max(0,hy),VW,VH,gnd);
   if(hy>0){const step=VH/48;for(let y1=hy;y1>0;y1-=step){const t=clamp((hy-y1)/(VH*.85),0,1);rect(0,y1-step,VW,y1,t<.22?mix(hor,mid,t/.22):mix(mid,top,(t-.22)/.78))}
    const P=(az,el,R)=>{const d=[Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az)];if(d[0]*fx+d[2]*fz<.15)return null;const q=V3.proj(e[0]+d[0]*R,e[2]+d[2]*R,e[1]+d[1]*R);return q&&isFinite(q[0])&&q[1]<hy?q:null};
-   STARS.forEach((s,i)=>{if(dawn&&s[1]<.7)return;const q=P(s[0],s[1],9000);if(!q)return;const b=(dawn?.45:.75)+.25*Math.sin(frame*.05+i*1.7),z=s[2]*.55;rect(q[0]-z,q[1]-z,q[0]+z,q[1]+z,[b,b,b*1.05])});
+   const cc=S.cloud||0;S.skyHY=hy;S.cloudScr=[];
+   for(const c of CLOUDS){const q=P(c.az,c.el,9000),q2=P(c.az+c.w,c.el,9000);if(!q||!q2)continue;S.cloudScr.push([q[0],q[1],Math.abs(q2[0]-q[0])+4,c])}
+   STARS.forEach((s,i)=>{if(dawn&&s[1]<.7)return;if(h32(i,7)<cc*1.15)return;const q=P(s[0],s[1],9000);if(!q)return;const b=(dawn?.45:.75)+.25*Math.sin(frame*.05+i*1.7),z=s[2]*.55;rect(q[0]-z,q[1]-z,q[0]+z,q[1]+z,[b,b,b*1.05])});
    const disc=(q,R,c)=>{for(let y=-R;y<=R;y+=.5){const w=Math.sqrt(Math.max(0,R*R-y*y));rect(q[0]-w,q[1]+y,q[0]+w,q[1]+y+.5,c)}};
-   if(!dawn){const q=P(2.3,.55,9000);if(q){disc(q,9,[.3,.3,.34]);disc(q,7.5,[.9,.88,.8]);disc([q[0]-2.5,q[1]-1.5],1.6,[.72,.7,.64]);disc([q[0]+2,q[1]+2.5],1.2,[.72,.7,.64])}}
-   else{const q=P(Math.PI/2,.05,9000);if(q){disc(q,22,[.98,.72,.45]);disc(q,13,[1,.86,.6]);disc(q,8,[1,.96,.8])}}}
+   if(!dawn&&cc<.6){const q=P(2.3,.55,9000);if(q){disc(q,9,[.3,.3,.34]);disc(q,7.5,[.9,.88,.8]);disc([q[0]-2.5,q[1]-1.5],1.6,[.72,.7,.64]);disc([q[0]+2,q[1]+2.5],1.2,[.72,.7,.64])}}
+   else{const q=P(Math.PI/2,.05,9000);if(q){disc(q,22,[.98,.72,.45]);disc(q,13,[1,.86,.6]);disc(q,8,[1,.96,.8])}}
+   if(cc>.02){const body=mix(hex('#1c1f2a'),hex('#6a5a6a'),dk),lit=mix(hex('#3a4052'),hex('#c8a088'),dk),skyc=mid;
+    const blob=(cx,cy,rx,ry,c)=>{const st=Math.max(1.5,ry/7);for(let y=-ry;y<=ry;y+=st){const w=rx*Math.sqrt(Math.max(0,1-(y/ry)**2));if(w<.5)continue;rect(cx-w,cy+y,cx+w,cy+y+st,c)}};
+    for(const [x,y,R,c] of S.cloudScr){const vis=clamp((cc*1.1-c.o*.9)*3,0,1);if(vis<=0||y>hy)continue;const bc=mix(skyc,body,vis),lc=mix(skyc,lit,vis*.9);
+     for(let k=0;k<c.n;k++){const px=x+(k-(c.n-1)/2)*R*.42+Math.sin(c.seed+k*2.1)*R*.12,py=y+Math.sin(c.seed*3+k)*R*.08,rr=R*(.45+.25*Math.sin(c.seed+k*1.7+1)**2);
+      blob(px,py,rr,rr*c.h,bc);blob(px-rr*.12,py-rr*c.h*.35,rr*.7,rr*c.h*.45,lc)}}}}
   gl.clearColor(0,0,0,1);g3vp(gl)}catch(e){try{g3vp(gl)}catch(_){}}};
 
 
@@ -6751,11 +6771,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const s=ac.createBufferSource();s.buffer=b;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(ac.destination);s.start();wxNoise.g=g;wxNoise.src=s}
   wxNoise.g.gain.value+=(v-wxNoise.g.gain.value)*.05}catch(e){}};
  S.wxTick=()=>{const W=S.wx,out=S.on&&state==='play'&&S.outdoor()&&!S.cine;if(--W.next<=0){W.want=pickWx();W.next=60*(110+Math.random()*130);if(W.want!==W.k&&WXN[W.want]&&out)S.orderMsg&&S.orderMsg(WXN[W.want],'#bcd8f0')}
-  if(W.k!==W.want){W.a-=1/240;if(W.a<=0){W.k=W.want;W.a=0}}else W.a=Math.min(1,W.a+1/300);
+  // clouds come first: the sky fills over about forty seconds before rain or snow can start, and clears after it stops
+  const CL={clear:0,mist:.55,drizzle:.8,rain:.95,storm:1,snow:.9};const ct=Math.max(CL[W.want]||0,(CL[W.k]||0)*W.a);S.cloud=(S.cloud||0)+(ct-(S.cloud||0))*(ct>(S.cloud||0)?1/2400:1/1800);if(Math.abs(ct-S.cloud)<.002)S.cloud=ct;
+  if(W.k!==W.want){W.a-=1/240;if(W.a<=0){if((CL[W.want]||0)<.7||S.cloud>=(CL[W.want]||0)*.85){W.k=W.want;W.a=0}else W.a=0}}else W.a=Math.min(1,W.a+1/300);
   const k=out?W.k:'clear',a=W.a,wet=k==='rain'||k==='storm'||k==='drizzle';
   rainSound(out&&wet?(k==='drizzle'?.025:k==='rain'?.06:.09)*a:0);
   if(k==='storm'&&out&&Math.random()<.0025*a){W.flash=10;setTimeout(()=>{try{tone(50,.9,'sawtooth',.05,30);tone(70,.6,'square',.03,40)}catch(e){}},300+Math.random()*1500)}if(W.flash>0)W.flash--;
-  const c=$s('stWx');if(!c)return;const r=c.getBoundingClientRect();if(c.width!==Math.round(r.width/2)){c.width=Math.round(r.width/2);c.height=Math.round(r.height/2)}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(!out||!a&&k==='clear')return;
+  const c=$s('stWx');if(!c)return;const r=c.getBoundingClientRect();if(c.width!==Math.round(r.width/2)){c.width=Math.round(r.width/2);c.height=Math.round(r.height/2)}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(S.cloudDrift)S.cloudDrift();if(!out||!a&&k==='clear')return;
   const w=c.width,h=c.height,wind=Math.cos(S.wind.a)*S.wind.s*.6;
   if(k==='mist'){const dk=S.dawnF?S.dawnF():0,cr=Math.round(26+44*dk),cg=Math.round(32+44*dk),cb=Math.round(42+42*dk),gr=g.createRadialGradient(w/2,h*.55,h*.1,w/2,h*.55,h*.8);gr.addColorStop(0,'rgba('+cr+','+cg+','+cb+',0)');gr.addColorStop(1,'rgba('+cr+','+cg+','+cb+','+(.82*a)+')');const top=Math.round(h*.1);g.fillStyle=gr;g.fillRect(0,top,w,h-top);g.fillStyle='rgba('+cr+','+cg+','+cb+','+(.22*a)+')';g.fillRect(0,top,w,h-top);const tg=g.createLinearGradient(0,top,0,top+20);tg.addColorStop(0,'rgba(0,0,0,0)');}
   if(wet||k==='snow'){const n=Math.round((k==='drizzle'?70:k==='rain'?220:k==='storm'?380:180)*a);while(drops.length<n)drops.push({x:Math.random()*w,y:Math.random()*h,v:.7+Math.random()*.6});drops.length=n;

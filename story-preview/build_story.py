@@ -37,7 +37,7 @@ HOOKS = [
     ("function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);", "function input(i){if(STORY.on&&((STORY.dlg&&!STORY.cine)||STORY.tr||STORY.climb))return{dx:0,dy:0,fire:false,magic:false};if(NET.role==='host'&&NET.own[i])return remoteIn(i);"),
     ("  for(let f=0;f<3;f++)for(const lo of [true,false]){const kk='c:'+k+f,k2=lo?kk+'~lo':kk;if(!MESH[k2]&&!BQ.has(k2))BQ.set(k2,{key:kk,make:()=>charModel(o,f,-1),lo})}}\n return L}", "  for(let f=0;f<3;f++)for(const lo of [true,false]){const kk='c:'+k+f,k2=lo?kk+'~lo':kk;if(!MESH[k2]&&!BQ.has(k2))BQ.set(k2,{key:kk,make:()=>charModel(o,f,-1),lo})}}\n if(STORY.on&&STORY.animTalk)STORY.animTalk(L);return L}"),
     ("function hurt(p,a,raw){if(!p.alive||", "function hurt(p,a,raw){if(STORY.on&&STORY.god)return;if(!p.alive||"),
-    ("function tryMove(e,nx,ny,isP){", "function tryMove(e,nx,ny,isP){if(STORY.on&&STORY.noclip&&isP&&!e.ai){e.x=clamp(nx,-12,MW*T+12);e.y=clamp(ny,-12,MH*T+12);return true}"),
+    ("function tryMove(e,nx,ny,isP){", "function tryMove(e,nx,ny,isP){if(STORY.on&&isP&&e.ai&&STORY.map==='region'&&(e.x<-4||e.y<-4||e.x>MW*T+4||e.y>MH*T+4)){e.x=nx;e.y=ny;return true}if(STORY.on&&STORY.noclip&&isP&&!e.ai){e.x=clamp(nx,-12,MW*T+12);e.y=clamp(ny,-12,MH*T+12);return true}"),
     ("const fr=e.mv?1+((frame>>3)&1):0,sa=frame-(e.shotT", "const fr=(e.mv||e.smv)?1+((frame>>3)&1):0,sa=frame-(e.shotT"),
     ("const fly=!isP&&(FLYERS.has(e.t)||(e.t==='boss'&&BOSSES[e.bt].fly));", "const fly=!isP&&(FLYERS.has(e.t)||(e.t==='boss'&&BOSSES[e.bt].fly));if(STORY.on&&!fly&&STORY.stepOK&&!STORY.stepOK(e,nx,ny))return false;"),
     ("V3.proj=(x,y,h=0)=>{const w=", "V3.proj=(x,y,h=0)=>{if(STORY.on&&STORY.gh)h+=STORY.gh(x,y);const w="),

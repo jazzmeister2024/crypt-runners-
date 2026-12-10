@@ -61,6 +61,7 @@ HOOKS = [
     ("function updateDisc(){if(!tiles)return;", "function updateDisc(){if(typeof STORY==='object'&&STORY.on){DISC=null;return}if(!tiles)return;"),
     ("cam.x=clamp(x/a.length-VW/2,0,MW*T-VW);cam.y=clamp(y/a.length-VH/2,0,MH*T-VH)}", "if(STORY.on&&STORY.open2D&&STORY.open2D()){cam.x=x/a.length-VW/2;cam.y=y/a.length-VH/2}else{cam.x=clamp(x/a.length-VW/2,0,MW*T-VW);cam.y=clamp(y/a.length-VH/2,0,MH*T-VH)}}"),
     ("function render2D(){ctx.setTransform(RS*VS.s,0,0,RS*VS.s,VS.x*RS,VS.y*RS);", "function render2D(){if(STORY.on&&STORY.z2D&&!V3.on&&!VS.on&&STORY.open2D&&STORY.open2D())return STORY.z2D(render2Dx);render2Dx()}\nfunction render2Dx(){ctx.setTransform(RS*VS.s,0,0,RS*VS.s,VS.x*RS,VS.y*RS);"),
+    ("$('zIn').hidden=$('zOut').hidden=$('camBtn').hidden=!playing||!V3.on;", "$('zIn').hidden=$('zOut').hidden=!playing||(!V3.on&&!STORY.on);$('camBtn').hidden=!playing||!V3.on;"),
     ("drawDecor2D(cx,cy);drawSconces(cx,cy);", "drawDecor2D(cx,cy);if(STORY.on&&STORY.props2D)STORY.props2D(ctx,cx,cy);drawSconces(cx,cy);"),
     ("ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);", "if(STORY.on&&STORY.draw2DNb)STORY.draw2DNb(ctx,cx,cy);ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);"),
     ("attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;", "attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;uniform float uTmV;uniform vec2 uWave;"),

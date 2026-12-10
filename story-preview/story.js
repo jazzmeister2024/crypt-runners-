@@ -659,7 +659,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.06}S.smoke=S.smoke.filter(p=>p.t<p.max)};
 
  // ---------- the per-frame world step ----------
- S.world=()=>{stepWind();if(S.sepTick)S.sepTick();if(!V3.on&&S.open2D&&S.open2D()){const a=document.getElementById('zIn'),b=document.getElementById('zOut');if(a&&a.hidden){a.hidden=false;b.hidden=false}}if(S.forestTick)S.forestTick();if(S.foeTick)S.foeTick();if(S.swimFx)S.swimFx();if(S.trailTick)S.trailTick();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+ S.world=()=>{stepWind();if(S.sepTick)S.sepTick();if(S.forestTick)S.forestTick();if(S.foeTick)S.foeTick();if(S.swimFx)S.swimFx();if(S.trailTick)S.trailTick();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
   if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad();S.foeGroup=null;S.falls2=[];S.fires=[];S.chips=[];S.chopQ=[];S.notch={};if(S.forestFoes)S.forestFoes()};
@@ -990,14 +990,16 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const meshReadyLo=(key,make)=>{const b=MESH[key+'~lo'];if(b){b.t=performance.now();return true}if(!BQ.has(key+'~lo'))BQ.set(key+'~lo',{key,make,lo:true});return false};
  // is something between the camera and the leading hero? (x,z world, r its size) - then it is faded out of the way
  const occ1=(x,z,r,tx,tz)=>{const e=V3.eye;const ax=e[0],az=e[2],bx=tx-ax,bz=tz-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
- S.fadeOn=()=>!!V3.proj&&(V3.z||0)<.08;
- const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L||!S.fadeOn())return false;if(occ1(x,z,r,L.x,L.y))return true;if(S.map==='village')for(const n of S.npcs)if(!n.hidden&&Math.hypot(n.x-L.x,n.y-L.y)<140&&occ1(x,z,r,n.x,n.y))return true;return false};
+ S.closeZoom=()=>!!V3.proj&&(V3.z||0)<.08;
+ // scenery never fades or disappears (a tree in front stays a tree); a hidden hero shows through as an outline instead
+ S.fadeOn=()=>false;
+ const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L||!S.closeZoom())return false;if(Math.hypot(x-L.x,z-L.y)<r+14)return false;{const bx=L.x-e[0],bz=L.y-e[2],D=Math.hypot(bx,bz)||1,u=((x-e[0])*bx+(z-e[2])*bz)/D;if(u<=0||u>D-16)return false;if(Math.abs((x-e[0])*bz-(z-e[2])*bx)/D<r*.6)return true}if(false)if(S.map==='village')for(const n of S.npcs)if(!n.hidden&&Math.hypot(n.x-L.x,n.y-L.y)<140&&occ1(x,z,r,n.x,n.y))return true;return false};
  S.occluding=occluding;
  addEventListener('pointerdown',()=>{try{unlockAudio()}catch(e){}},true);addEventListener('keydown',()=>{try{if(!ac||ac.state!=='running')unlockAudio()}catch(e){}},true);addEventListener('touchend',()=>{try{if(!ac||ac.state!=='running')unlockAudio()}catch(e){}},true);
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10l</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10n</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
@@ -1230,10 +1232,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    for(const c of P.blocks){if(!hasM(c.k)||!inR(c.X+ox,c.Z+oz,70))continue;let hide=false;
     // a tree fades only when it is truly between the camera and your hero: clearly nearer the camera than you, in a narrow cone towards you,
     // and never within a few steps of your hero (so nothing beside or ahead of you is ever hidden)
-    const gone=it=>{const L=lead();if(!ey||!L||!S.fadeOn())return false;const qx=it.x+ox,qz=it.y+oz;if(Math.hypot(qx-L.x,qz-L.y)<26)return false;
-     const ax=ey[0],az=ey[2],bx=L.x-ax,bz=L.y-az,D=Math.hypot(bx,bz)||1,u=((qx-ax)*bx+(qz-az)*bz)/(D*D);if(u<=-.05||u*D>D-18)return false;
-     const lat=Math.hypot(ax+bx*u-qx,az+bz*u-qz);return lat<8+12*(it.sc||1)*Math.max(.3,u)||Math.hypot(qx-ax,qz-az)<10};
-    if(V3.proj&&c.items&&S.fadeOn())for(const it of c.items)if(/^(fr|tr)/.test(it.k)&&gone(it)){hide=true;break}
+    // only a tree the camera is actually inside is left out (it is behind you); nothing as far away as your hero, or further, ever is
+    // a tree fades only when it blocks the view of your hero directly: the camera is inside it, or it stands on the line from the camera
+    // to your hero and clearly nearer the camera. Nothing beside, around or ahead of your hero ever fades.
+    const gone=it=>{const L=lead();if(!ey||!L||!S.closeZoom())return false;const qx=it.x+ox,qz=it.y+oz,sc=it.sc||1;if(Math.hypot(qx-L.x,qz-L.y)<18)return false;
+     const ax=ey[0],az=ey[2],bx=L.x-ax,bz=L.y-az,D=Math.hypot(bx,bz)||1,dE=Math.hypot(qx-ax,qz-az);if(dE<15*sc+4)return true;
+     const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-16)return false;const lat=Math.abs((qx-ax)*bz-(qz-az)*bx)/D;return lat<5+9*sc};
+    if(V3.proj&&c.items&&S.closeZoom())for(const it of c.items)if(/^(fr|tr)/.test(it.k)&&gone(it)){hide=true;break}
     if(!hide){add(c.k,c.make,c.X+ox,c.Z+oz,{f:[0,1],noGh:1});continue}
     // only the trees actually in the way are left out; the rest of the group is drawn one by one
     if(c.items)for(const it of c.items){if(/^(fr|tr)/.test(it.k)&&gone(it))continue;add('it:'+it.k,it.mk,it.x+ox,it.y+oz,{f:it.sw?[1,0]:[0,1],sc:it.sc||1,noGh:1,lift:it.z||0})}}}};
@@ -1414,7 +1419,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // nearby turns to look at them; the speaker looks at whoever they are talking to
  const rot=(f,a)=>{const c=Math.cos(a),s=Math.sin(a);return[f[0]*c-f[1]*s,f[0]*s+f[1]*c]};
  const occ1h=(x,z,r,tx,tz)=>{const e=V3.eye;if(!e)return false;const ax=e[0],az=e[2],bx=tx-ax,bz=tz-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
- S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.swimApply)S.swimApply(L);if(S.jumpLook)S.jumpLook(L);if(S.fadeOn&&S.fadeOn()){const ld=lead(),ey=V3.eye;if(ld){const gone=new Set();for(const p of players)if(p!==ld&&p.alive&&(occ1h(p.x,p.y,13,ld.x,ld.y)||(ey&&Math.hypot(p.x-ey[0],p.y-ey[2])<30)))gone.add(p);
+ S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.swimApply)S.swimApply(L);if(S.jumpLook)S.jumpLook(L);if(S.closeZoom&&S.closeZoom()){const ld=lead(),ey=V3.eye;if(ld){const gone=new Set();for(const p of players)if(p!==ld&&p.alive&&(occ1h(p.x,p.y,13,ld.x,ld.y)||(ey&&Math.hypot(p.x-ey[0],p.y-ey[2])<30)))gone.add(p);
    // a companion between the camera and your hero is not drawn at all (nor anything they carry)
    if(gone.size)for(let i=L.length-1;i>=0;i--){const o=L[i],e=o.hero||o.ent||o.owner;if(e&&gone.has(e))L.splice(i,1)}}}if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
   let to=null;if(sp!==ld&&!players.includes(sp))to=ld;else{let bd=140;for(const n of S.npcs){if(!(S.npcVis?S.npcVis(n):!n.hidden))continue;const d=Math.hypot(n.x-sp.x,n.y-sp.y);if(d<bd){bd=d;to=n}}if(!to&&sp!==ld)to=ld}
@@ -1547,7 +1552,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const c of S.blocks||[]){if(Math.abs(c.X-e.x)>220||Math.abs(c.Z-e.y)>220)continue;if(c.pts)for(const q of c.pts)if(hit(q[0],q[1],q[2]*.8))return true}
   for(const h of (S.map==='village'?HOUSES:S.houses)||[]){const [x0,y0,x1,y1]=h,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2,r=Math.max(x1-x0+1,y1-y0+1)*T*.5;if(Math.abs(X-e.x)<260&&Math.abs(Z-e.y)<260&&hit(X,Z,r))return true}
   if(S.map==='village'&&hit(14*T,10*T,22))return true;return false};
- S.glowThrough=(gl,L,sil)=>{if(!S.on||(S.fadeOn&&S.fadeOn())||!V3.proj)return;const hs=L.filter(o=>o.hero&&o.hero.alive&&o.a>=.5&&blocked(o.hero));if(!hs.length)return;
+ // fully zoomed in, trees in the line of sight are faded already; what can still hide your hero is a trunk right beside them
+ const blockedClose=e=>{const ey=V3.eye;if(!ey)return false;const ax=ey[0],az=ey[2],bx=e.x-ax,bz=e.y-az,D=Math.hypot(bx,bz)||1;
+  for(const c of S.blocks||[]){if(Math.abs(c.X-e.x)>80||Math.abs(c.Z-e.y)>80||!c.items)continue;for(const it of c.items){if(!/^(fr|tr)/.test(it.k))continue;if(Math.hypot(it.x-e.x,it.y-e.y)>=18)continue;const u=((it.x-ax)*bx+(it.y-az)*bz)/D;if(u<=0||u>=D-2)continue;if(Math.abs((it.x-ax)*bz-(it.y-az)*bx)/D<3.5*(it.sc||1)+3)return true}}return false};
+ S.glowThrough=(gl,L,sil)=>{if(!S.on||!V3.proj)return;const close=S.closeZoom&&S.closeZoom(),ld=lead();const hs=L.filter(o=>o.hero&&o.hero.alive&&o.a>=.5&&(close?o.hero===ld&&blockedClose(o.hero):blocked(o.hero)));if(!hs.length)return;
   // drawn on top of whatever is in the way, in each hero's colour
   const df=gl.depthFunc;gl.depthFunc=()=>df.call(gl,gl.ALWAYS);try{sil(gl,hs)}finally{gl.depthFunc=df;df.call(gl,gl.LEQUAL)}};
  // ---------- snow that settles: up to knee deep, melting when it stops; deep snow slows you ----------
@@ -1610,7 +1618,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.trailTick=()=>{const L=lead();if(!L)return;const T0=S.trail,l=T0[T0.length-1];if(!l||Math.hypot(L.x-l[0],L.y-l[1])>5){T0.push([L.x,L.y]);if(T0.length>80)T0.shift()}if(l&&Math.hypot(L.x-l[0],L.y-l[1])>200)S.trail=[[L.x,L.y]]};
  S.followPosts=L=>{const cs=players.filter(p=>p.joined&&p.alive&&p.ai&&p!==L).sort((a,b)=>a.i-b.i),posts={};cs.forEach((q,k)=>{const P=trailPost(L,k);let side=(k%2?1:-1)*(k===0?0:7);const fx=L.fx||0,fy=L.fy||1;let px=P[0]-fy*side,py=P[1]+fx*side;const vx=px-L.x,vy=py-L.y,dv=Math.hypot(vx,vy);if(dv<44&&(vx*fx+vy*fy)>0){const sd=k%2?1:-1;px=L.x-fx*10-fy*22*sd;py=L.y-fy*10+fx*22*sd}posts[q.i]=[px,py]});
   // fully zoomed in, the camera is just behind you: the companions walk out to your sides instead, never in its line
-  {const ey=V3.eye;if(ey&&V3.proj&&S.fadeOn&&S.fadeOn()){let bx=L.x-ey[0],bz=L.y-ey[2];const d=Math.hypot(bx,bz)||1;bx/=d;bz/=d;
+  {const ey=V3.eye;if(ey&&V3.proj&&S.closeZoom&&S.closeZoom()){let bx=L.x-ey[0],bz=L.y-ey[2];const d=Math.hypot(bx,bz)||1;bx/=d;bz/=d;
    cs.forEach((q,k)=>{const sd=k%2?1:-1,o=k<2?20:34;posts[q.i]=[L.x-bz*o*sd-bx*(k<2?2:10),L.y+bx*o*sd-bz*(k<2?2:10)]})}}
   return posts};
  // ================= seeing far: distant ground lit like open ground, and haze that thickens with distance =================
@@ -1815,7 +1823,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   setInterval(()=>{let pad=false;try{pad=[...(navigator.getGamepads?navigator.getGamepads():[])].some(g=>g&&g.connected)}catch(e){}const off=!muted&&(!ac||ac.state!=='running');n.style.display=pad&&off?'block':'none'},600)}
  // ---------- no two heroes in the same spot: companions step aside from each other and give way to you ----------
  S.sepTick=()=>{if(!S.on||S.cine||S.tr||S.climb)return;const ps=players.filter(p=>p.joined&&p.alive&&!p.inExit);const R=11;
-  {const ld=lead(),ey=V3.eye;if(ld&&ey&&V3.proj&&S.fadeOn&&S.fadeOn())for(const p of ps){if(!p.ai||p===ld)continue;const ax=ey[0],az=ey[2],bx=ld.x-ax,bz=ld.y-az,L2=bx*bx+bz*bz||1,u=((p.x-ax)*bx+(p.y-az)*bz)/L2;if(u<=0||u>=1.05)continue;const cx=ax+bx*u,cz=az+bz*u,dx=p.x-cx,dz=p.y-cz,d=Math.hypot(dx,dz);if(d>16)continue;const L=Math.sqrt(L2),sx=d>.5?dx/d:-bz/L,sz=d>.5?dz/d:bx/L;tryMove(p,p.x+sx*1.1,p.y+sz*1.1,true)}}
+  {const ld=lead(),ey=V3.eye;if(ld&&ey&&V3.proj&&S.closeZoom&&S.closeZoom())for(const p of ps){if(!p.ai||p===ld)continue;const ax=ey[0],az=ey[2],bx=ld.x-ax,bz=ld.y-az,L2=bx*bx+bz*bz||1,u=((p.x-ax)*bx+(p.y-az)*bz)/L2;if(u<=0||u>=1.05)continue;const cx=ax+bx*u,cz=az+bz*u,dx=p.x-cx,dz=p.y-cz,d=Math.hypot(dx,dz);if(d>16)continue;const L=Math.sqrt(L2),sx=d>.5?dx/d:-bz/L,sz=d>.5?dz/d:bx/L;tryMove(p,p.x+sx*1.1,p.y+sz*1.1,true)}}
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j];if(!a.ai&&!b.ai)continue;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=R)continue;
    if(d<.01){const g=(a.i*7+b.i*3)%6;dx=Math.cos(g);dy=Math.sin(g);d=1}const ux=dx/d,uy=dy/d,push=Math.min(1.2,(R-d)*.35);
    if(a.ai&&b.ai){tryMove(a,a.x-ux*push*.5,a.y-uy*push*.5,true);tryMove(b,b.x+ux*push*.5,b.y+uy*push*.5,true)}

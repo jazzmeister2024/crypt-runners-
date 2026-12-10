@@ -74,6 +74,15 @@ def add_reverb(path):
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(tmp), '-i', str(here / 'reverb_ir.wav'), '-filter_complex', (here / 'reverb_filter.txt').read_text().strip(), '-b:a', '128k', str(path)], check=True)
     tmp.unlink()
 
+def add_fx(path, name):
+    # a character effect: tools/fx_<name>_filter.txt run with tools/fx_<name>_ir.wav as a second input (e.g. the Lich-Father:
+    # pitched down, a deep undertone and a long dark reverb)
+    import subprocess, shutil
+    here = pathlib.Path(__file__).parent
+    tmp = path.with_suffix('.dry.mp3'); shutil.move(path, tmp)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(tmp), '-i', str(here / f'fx_{name}_ir.wav'), '-filter_complex', (here / f'fx_{name}_filter.txt').read_text().strip(), '-ar', '44100', '-b:a', '128k', str(path)], check=True)
+    tmp.unlink()
+
 def level(path):
     # every line at the same loudness (-18 LUFS), so no character is much quieter than another; needs ffmpeg
     import subprocess, shutil
@@ -109,6 +118,7 @@ def record(voices, only):
                 print('  failed:', w, s[:50], e); continue
             (OUT / f).write_bytes(audio)
             if v.get('reverb'): add_reverb(OUT / f)
+            if v.get('fx'): add_fx(OUT / f, v['fx'])
             level(OUT / f)
             idx[k] = f; made += 1; print('  made', f, w, '-', s[:60])
             idx_path.write_text(json.dumps(idx, indent=0))

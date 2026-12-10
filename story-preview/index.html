@@ -7195,7 +7195,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const FT_R0=300,FT_R1=390;
  const ftCut=(rx,ry,x,y)=>!!(S.flags.cut&&S.flags.cut[(rx*MW+x)+','+(ry*MH+y)]);
  const ftList=(rx,ry,V)=>{const o=[],tl=V.tl,B=V.B,fT=V.fT,lv=V.lv;if(!tl||!B)return o;
-  for(let t=0;t<MW*MH;t++){const x=t%MW,y=t/MW|0,z=lv?lv[t]*16:0;
+  const lowAt=(x,y)=>{let m=lv[x+y*MW];for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+a,yy=y+b;if(xx>=0&&yy>=0&&xx<MW&&yy<MH)m=Math.min(m,lv[xx+yy*MW])}return m};
+  for(let t=0;t<MW*MH;t++){const x=t%MW,y=t/MW|0,z=lv?lowAt(x,y)*16:0;
    if(fT&&fT[t]){if(h32(x,y,12)>.5||ftCut(rx,ry,x,y))continue;const v=(h32(x,y,16)*3|0),sc=.9+h32(x,y,15)*.55;o.push([x*T+8+(h32(x,y,13)-.5)*7,y*T+8+(h32(x,y,14)-.5)*7,z,v===0?0:1,sc,v===2?'#24421f':v===0?'#18321d':'#1e381b']);continue}
    if(tl[t]!==0)continue;const b=B[t];if(b!=='woods'&&b!=='meadow'&&b!=='hamlet'&&b!=='hill')continue;const h=h32(x+rx*48,y+ry*40,3),cop=vn((x+rx*48)*.09,(y+ry*40)*.09);
    if((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02)){if(ftCut(rx,ry,x,y))continue;const v=h32(x,y,1),sc=.85+h32(x,y,4)*.35;o.push([x*T+8,y*T+8,z,v<.45?0:1,sc*(v<.45?1.05:1.15),v<.45?'#1a3420':v<.8?'#23441f':'#3a5a24'])}}
@@ -7204,8 +7205,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const ftMesh=(list,cell,trunks)=>{const {M}=mkModel();let L=list;
   if(cell>1){const g=new Map();for(const q of list){const k=((q[0]/(T*cell))|0)+','+((q[1]/(T*cell))|0);let c=g.get(k);if(!c){c={x:0,y:0,z:1e9,n:0,p:0,sc:0,col:q[5]};g.set(k,c)}c.x+=q[0];c.y+=q[1];c.z=Math.min(c.z,q[2]);c.n++;c.p+=q[3]===0?1:0;c.sc=Math.max(c.sc,q[4])}
    L=[...g.values()].map(c=>[c.x/c.n,c.y/c.n,c.z,c.p*2>=c.n?0:1,c.sc*(1+.28*Math.min(4,c.n-1)),c.col])}
-  for(const [x,y,z,k,sc,col] of L){if(k===0){const h=58*sc,r=12*sc;M.push(partF([x,y,z+h*.12],[x,y,z+h],r*1.05,r*.06,col));if(trunks)M.push(partF([x,y,z],[x,y,z+h*.14],r*.16,r*.13,'#3e2a18'))}
-   else{const h=48*sc,r=13*sc;M.push(partF([x,y,z+h*.28],[x,y,z+h*.62],r*.6,r,col));M.push(partF([x,y,z+h*.62],[x,y,z+h],r,r*.28,col));if(trunks)M.push(partF([x,y,z],[x,y,z+h*.3],r*.17,r*.12,'#3e2a18'))}}
+  for(const [x,y,z,k,sc,col] of L){const g=z-6;if(k===0){const h=58*sc,r=12*sc;M.push(partF([x,y,trunks?z+h*.12:g],[x,y,z+h],r*1.05,r*.06,col));if(trunks)M.push(partF([x,y,g],[x,y,z+h*.14],r*.16,r*.13,'#3e2a18'))}
+   else{const h=48*sc,r=13*sc;M.push(partF([x,y,trunks?z+h*.28:g],[x,y,z+h*.62],r*.6,r,col));M.push(partF([x,y,z+h*.62],[x,y,z+h],r,r*.28,col));if(trunks)M.push(partF([x,y,g],[x,y,z+h*.3],r*.17,r*.12,'#3e2a18'))}}
   return M};
  const FTC=new Map(),CW=12,CH=10;
  // chunks of one region: near regions in 16 pieces (so each can blend on its own), far regions as one mesh with merged trees
@@ -7217,7 +7218,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const one=(rx,ry,V,ox,oz,ring)=>{if(!V||!V.tl)return;const near=ring<=1;for(const c of ftChunks(rx,ry,V,near)){const d=Math.hypot(Math.max(c.X0+ox-L.x,0,L.x-(c.X1+ox)),Math.max(c.Z0+oz-L.y,0,L.y-(c.Z1+oz)));if(d<FT_R0)continue;
     const a=d>=FT_R1?1:(d-FT_R0)/(FT_R1-FT_R0);if(!MESH[c.k+'~lo']){if(built>=2)continue;built++;try{g3mbuild(c.k,c.make,true)}catch(e){continue}}MESH[c.k+'~lo'].t=performance.now();add(c.k,c.make,ox,oz,{f:[0,1],noGh:1,a,noShadow:1})}};let built=0;
   if(S.map==='region'&&S.lv)one(cur[0],cur[1],{tl:tiles,B:S.rB,fT:S.forestT,lv:S.lv},0,0,0);
-  for(const [dx,dy] of RING){const r=Math.max(Math.abs(dx),Math.abs(dy));if(r>rMax)continue;const nx=cur[0]+dx,ny=cur[1]+dy;if(isHV(nx,ny))continue;const V=VL.get(rk(nx,ny));if(!V||!V.ready)continue;one(nx,ny,V,dx*MW*T,dy*MH*T,r)}};
+  for(const [dx,dy] of RING){const r=Math.max(Math.abs(dx),Math.abs(dy));if(r>rMax)continue;const nx=cur[0]+dx,ny=cur[1]+dy;if(isHV(nx,ny))continue;const V=VL.get(rk(nx,ny));if(!V||!V.ready||!G3N.get(nKey(nx,ny)))continue;one(nx,ny,V,dx*MW*T,dy*MH*T,r)}};
  S.ftR1=FT_R1;
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,

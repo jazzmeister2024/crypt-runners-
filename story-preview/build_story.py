@@ -23,6 +23,8 @@ HOOKS = [
     ("function applyCustoms(){if(NET.role==='client')return;", "function applyCustoms(){if(NET.role==='client'||STORY.on)return;"),
     # Story Mode speaks the announcer's lines with recorded voices, never the browser's voice
     ("function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;", "function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;if(STORY.on&&STORY.speak&&STORY.speak(t,prio))return;"),
+    # Story Mode heroes use their own recorded battle sounds instead of the stock ones
+    ("(p.vt=p.vt||{})[kind]=frame}f()}", "(p.vt=p.vt||{})[kind]=frame}if(STORY.on&&STORY.heroSnd&&STORY.heroSnd(p,kind))return;f()}"),
     ("<title>DarkBarrow</title>", "<title>DarkBarrow Story Mode preview</title>"),
     # houses, the tower and anything else Story Mode adds to the 3D scene
     ("for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;", "if(STORY.on)STORY.models(add,inR);for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;"),

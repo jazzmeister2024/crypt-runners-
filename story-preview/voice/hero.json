@@ -1,0 +1,142 @@
+{
+ "Korrin": {
+  "atk": [
+   "hero/korrin_atk_1.mp3",
+   "hero/korrin_atk_2.mp3",
+   "hero/korrin_atk_3.mp3",
+   "hero/korrin_atk_4.mp3",
+   "hero/korrin_atk_5.mp3",
+   "hero/korrin_atk_6.mp3"
+  ],
+  "heavy": [
+   "hero/korrin_heavy_1.mp3",
+   "hero/korrin_heavy_2.mp3",
+   "hero/korrin_heavy_3.mp3",
+   "hero/korrin_heavy_4.mp3"
+  ],
+  "hurt": [
+   "hero/korrin_hurt_1.mp3",
+   "hero/korrin_hurt_2.mp3",
+   "hero/korrin_hurt_3.mp3",
+   "hero/korrin_hurt_4.mp3",
+   "hero/korrin_hurt_5.mp3",
+   "hero/korrin_hurt_6.mp3"
+  ],
+  "die": [
+   "hero/korrin_die_1.mp3",
+   "hero/korrin_die_2.mp3"
+  ],
+  "yay": [
+   "hero/korrin_yay_1.mp3",
+   "hero/korrin_yay_2.mp3",
+   "hero/korrin_yay_3.mp3",
+   "hero/korrin_yay_4.mp3",
+   "hero/korrin_yay_5.mp3"
+  ]
+ },
+ "Brynja": {
+  "atk": [
+   "hero/brynja_atk_1.mp3",
+   "hero/brynja_atk_2.mp3",
+   "hero/brynja_atk_3.mp3",
+   "hero/brynja_atk_4.mp3",
+   "hero/brynja_atk_5.mp3",
+   "hero/brynja_atk_6.mp3"
+  ],
+  "heavy": [
+   "hero/brynja_heavy_1.mp3",
+   "hero/brynja_heavy_2.mp3",
+   "hero/brynja_heavy_3.mp3",
+   "hero/brynja_heavy_4.mp3"
+  ],
+  "hurt": [
+   "hero/brynja_hurt_1.mp3",
+   "hero/brynja_hurt_2.mp3",
+   "hero/brynja_hurt_3.mp3",
+   "hero/brynja_hurt_4.mp3",
+   "hero/brynja_hurt_5.mp3",
+   "hero/brynja_hurt_6.mp3"
+  ],
+  "die": [
+   "hero/brynja_die_1.mp3",
+   "hero/brynja_die_2.mp3"
+  ],
+  "yay": [
+   "hero/brynja_yay_1.mp3",
+   "hero/brynja_yay_2.mp3",
+   "hero/brynja_yay_3.mp3",
+   "hero/brynja_yay_4.mp3",
+   "hero/brynja_yay_5.mp3"
+  ]
+ },
+ "Aldous": {
+  "atk": [
+   "hero/aldous_atk_1.mp3",
+   "hero/aldous_atk_2.mp3",
+   "hero/aldous_atk_3.mp3",
+   "hero/aldous_atk_4.mp3",
+   "hero/aldous_atk_5.mp3",
+   "hero/aldous_atk_6.mp3"
+  ],
+  "heavy": [
+   "hero/aldous_heavy_1.mp3",
+   "hero/aldous_heavy_2.mp3",
+   "hero/aldous_heavy_3.mp3",
+   "hero/aldous_heavy_4.mp3"
+  ],
+  "hurt": [
+   "hero/aldous_hurt_1.mp3",
+   "hero/aldous_hurt_2.mp3",
+   "hero/aldous_hurt_3.mp3",
+   "hero/aldous_hurt_4.mp3",
+   "hero/aldous_hurt_5.mp3",
+   "hero/aldous_hurt_6.mp3"
+  ],
+  "die": [
+   "hero/aldous_die_1.mp3",
+   "hero/aldous_die_2.mp3"
+  ],
+  "yay": [
+   "hero/aldous_yay_1.mp3",
+   "hero/aldous_yay_2.mp3",
+   "hero/aldous_yay_3.mp3",
+   "hero/aldous_yay_4.mp3",
+   "hero/aldous_yay_5.mp3"
+  ]
+ },
+ "Elowen": {
+  "atk": [
+   "hero/elowen_atk_1.mp3",
+   "hero/elowen_atk_2.mp3",
+   "hero/elowen_atk_3.mp3",
+   "hero/elowen_atk_4.mp3",
+   "hero/elowen_atk_5.mp3",
+   "hero/elowen_atk_6.mp3"
+  ],
+  "heavy": [
+   "hero/elowen_heavy_1.mp3",
+   "hero/elowen_heavy_2.mp3",
+   "hero/elowen_heavy_3.mp3",
+   "hero/elowen_heavy_4.mp3"
+  ],
+  "hurt": [
+   "hero/elowen_hurt_1.mp3",
+   "hero/elowen_hurt_2.mp3",
+   "hero/elowen_hurt_3.mp3",
+   "hero/elowen_hurt_4.mp3",
+   "hero/elowen_hurt_5.mp3",
+   "hero/elowen_hurt_6.mp3"
+  ],
+  "die": [
+   "hero/elowen_die_1.mp3",
+   "hero/elowen_die_2.mp3"
+  ],
+  "yay": [
+   "hero/elowen_yay_1.mp3",
+   "hero/elowen_yay_2.mp3",
+   "hero/elowen_yay_3.mp3",
+   "hero/elowen_yay_4.mp3",
+   "hero/elowen_yay_5.mp3"
+  ]
+ }
+}

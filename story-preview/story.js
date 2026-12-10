@@ -1445,6 +1445,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.playRec=(f,cut)=>{const a=new Audio('voice/'+f);a.volume=.95;
   const go=()=>{S.vAud=a;a.onended=()=>{const n=vQ.shift();if(n)n()};a.play().catch(()=>{})};
   if(cut){vQ=[];try{if(S.vAud)S.vAud.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}go()}else if(S.vAud&&!S.vAud.paused&&!S.vAud.ended)vQ.push(go);else go()};
+ // the arcade announcer ("Welcome, Korrin", "Brynja is starving!", "Beware the ...!") speaks in the narrator's recorded voice;
+ // its lines are listed in tools/make_voices.py. A line with no recording is shown but not spoken, so the browser's own voice never cuts in.
+ S.speak=(t,prio)=>{const f=S.vman&&S.vman[S.vkey('Narrator',t)];if(f)S.playRec(f,prio>=3);return true};
  // ================= walking through doors, climbing ladders and stairs =================
  // Doors swing open and the party walks through them; the view dims as you step into the dark doorway and lifts again
  // as you come in the other side, the door closing behind you. Ladders, hatches and stairs are climbed: hold up (or

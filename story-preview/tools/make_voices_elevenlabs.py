@@ -74,6 +74,13 @@ def add_reverb(path):
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(tmp), '-i', str(here / 'reverb_ir.wav'), '-filter_complex', (here / 'reverb_filter.txt').read_text().strip(), '-b:a', '128k', str(path)], check=True)
     tmp.unlink()
 
+def level(path):
+    # every line at the same loudness (-18 LUFS), so no character is much quieter than another; needs ffmpeg
+    import subprocess, shutil
+    tmp = path.with_suffix('.raw.mp3'); shutil.move(path, tmp)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(tmp), '-af', 'loudnorm=I=-18:TP=-1.5:LRA=11', '-ar', '44100', '-b:a', '128k', str(path)], check=True)
+    tmp.unlink()
+
 def record(voices, only):
     OUT.mkdir(exist_ok=True)
     idx_path = OUT / 'index.json'
@@ -102,6 +109,7 @@ def record(voices, only):
                 print('  failed:', w, s[:50], e); continue
             (OUT / f).write_bytes(audio)
             if v.get('reverb'): add_reverb(OUT / f)
+            level(OUT / f)
             idx[k] = f; made += 1; print('  made', f, w, '-', s[:60])
             idx_path.write_text(json.dumps(idx, indent=0))
     idx_path.write_text(json.dumps(idx, indent=0))

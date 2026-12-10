@@ -810,7 +810,7 @@ function figV2(Q,fr,sw=-1){const {M,E,C,B}=mkModel(),F=(a,b,r0,r1,c,em)=>M.push(
   if(!Q.bare&&!Q.am)F([0,.15,11.85],[0,.15,12.3],1.5,1.38,shade(tc,.78));
   if(fem)for(const s of [-1,1])E(s*1.2*w,1.75,10.25,1.2,.95,1.0,Q.bare?sk:tc);
   if(Q.bare){if(!fem)for(const s of [-1,1])E(s*1.35*w,1.55,10.55,1.45,.85,1.05,shade(sk,1.06));
-   if(Q.vest){for(const s of [-1,1]){E(s*2.75*w,-.1,9.7,1.35*w,2.1,2.7,Q.vest);E(s*3.65*w,-.45,11.45,1.8,1.75,1.3,Q.vest);E(s*3.05*w,-.4,11.9,1.6,1.6,.85,shade(Q.vest,1.35))}E(0,-1.1,9.9,3.2*w,1.2,2.5,Q.vest);E(0,-.85,9.95,3.75*w,1.8,2.65,Q.vest);for(const s of [-1,1])E(s*3.15*w,-.85,10.7,1.45*w,1.55,1.75,Q.vest);
+   if(Q.vest){for(const s of [-1,1]){E(s*2.75*w,-.1,9.7,1.35*w,2.1,2.7,Q.vest);E(s*3.75*w,-.15,11.5,1.85*aw,1.95,1.55,Q.vest);E(s*3.05*w,-.4,11.9,1.6,1.6,.85,shade(Q.vest,1.35))}E(0,-1.1,9.9,3.2*w,1.2,2.5,Q.vest);E(0,-.85,9.95,3.75*w,1.8,2.65,Q.vest);for(const s of [-1,1])E(s*3.15*w,-.85,10.7,1.45*w,1.55,1.75,Q.vest);
     /* a yoke across the upper back and over the shoulders, so the vest covers them and nothing shows through */E(0,-.95,11.25,3.9*w,1.45,1.35,Q.vest)}
    if(!fem)for(const z of [8.3,9.1])E(0,1.75,z,.9,.35,.3,shade(sk,.9))}
   if(Q.bra)E(0,.35,10.25,3.1*w*fw,2.15,.95,Q.bra);
@@ -6131,7 +6131,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10o</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10p</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};

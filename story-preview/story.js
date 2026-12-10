@@ -1158,8 +1158,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(S.thick&&S.thick[b]&&!S.thick[a]&&!(e.h&&e.h.id==='elf'))return false;
   const ax=a%MW,ay=a/MW|0,bx=b%MW,by=b/MW|0;if(Math.abs(ax-bx)>1||Math.abs(ay-by)>1)return true;if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return S.stepOK(e,nx,e.y)&&S.stepOK({x:nx,y:e.y,h:e.h,jmp:e.jmp,rz:e.rz},nx,ny);
   const d=S.lv[b]-S.lv[a];if(tiles[a]===7&&tiles[b]===7&&Math.abs(d)<=1)return true;if(d<=0)return d>=-1;if(d>1)return false;if(e.jmp&&e.jmp.ph==='air'&&(e.rz||0)>12)return true;return S.rp[a]===DIRS.findIndex(q=>q[0]===bx-ax&&q[1]===by-ay)+1};
+ // in the village the houses are real models, so the engine's own solid blocks on their tiles are taken out (they sat flush with
+ // the plaster, so the houses showed as black blocks with only the shutters and beams poking through)
+ const hbStrip=v=>{const o=[];for(let i=0;i<v.length;i+=30){let raised=false,inH=true;for(let k=0;k<3;k++){const j=i+k*10;if(v[j+1]>.5)raised=true;if(!S.hbTile(Math.floor(v[j+8]/T),Math.floor(v[j+9]/T)))inH=false}
+   if(raised&&inH)continue;for(let k=0;k<30;k++)o.push(v[i+k])}v.length=0;for(let i=0;i<o.length;i++)v.push(o[i])};
  // the engine's 3D build: raise each tile to its level, tilt the slopes, and add the cliff faces between levels
- S.g3post=v=>{if(!S.lv||S.map!=='region')return;const lv=S.lv,rp=S.rp,lvm=S.lvm;
+ S.g3post=v=>{if(S.map==='village'&&S.hbTile){hbStrip(v);return}if(!S.lv||S.map!=='region')return;const lv=S.lv,rp=S.rp,lvm=S.lvm;
   for(let i=0;i<v.length;i+=10){const tx=Math.floor(v[i+8]/T),ty=Math.floor(v[i+9]/T);if(tx<0||ty<0||tx>=MW||ty>=MH)continue;const t=tx+ty*MW;
    if(tiles[t]===7&&Math.abs(v[i+7]-3)<.01)v[i+7]=S.rB&&S.rB[t]==='sea'?2.96:2.97;
    if(rp[t]&&Math.abs(v[i+1])<.5)v[i+1]+=ghIn(lv,rp,clamp(v[i],tx*T,tx*T+T-.001),clamp(v[i+2],ty*T,ty*T+T-.001));else v[i+1]+=lv[t]*LVH}
@@ -1649,8 +1653,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // Ground beyond the lit patch round the camera takes the same dim light as unlit ground near you (so the night stays
  // dark but the land runs on), and everything fades into a haze the colour of the horizon: thin on a clear night,
  // thick in mist and rain. Indoors and underground there is none.
- S.farDaV=.6;const UL=new Map();const uloc=(gl,p,n)=>{let m=UL.get(p);if(!m){m={};UL.set(p,m)}if(!(n in m))m[n]=gl.getUniformLocation(p,n);return m[n]};
+ // ambient light on buildings and figures outdoors: low, so the night stays dingy, but walls are never pitch black
+ S.ambS=.16; S.farDaV=.6;const UL=new Map();const uloc=(gl,p,n)=>{let m=UL.get(p);if(!m){m={};UL.set(p,m)}if(!(n in m))m[n]=gl.getUniformLocation(p,n);return m[n]};
  S.fogSet=(gl,prog,isW)=>{const on=S.on&&S.outdoor&&S.outdoor()&&V3.eye;
+  if(!isW)gl.uniform1f(uloc(gl,prog,'uAmbS'),on?S.ambS:0);
   if(isW){if(frame%30===0&&S.on)try{const w=lmc.width,h=lmc.height,a=[];for(const [x,y] of [[1,1],[w-2,1],[1,h-2],[w-2,h-2]])a.push(lmg.getImageData(x,y,1,1).data[3]/255);S.farDaV=Math.max(...a)}catch(e){}
    gl.uniform1f(uloc(gl,prog,'uFarDa'),S.on?S.farDaV:1)}
   const e=V3.eye||[0,0,0];gl.uniform3f(uloc(gl,prog,'uEyeF'),e[0],e[1],e[2]);
@@ -1903,7 +1909,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // windows: every two tiles along each wall, away from the corners and the door
  const winsOf=(b,side)=>{const R=b.R,hz=side==='N'||side==='S',L=hz?b.r[2]-b.r[0]+1:b.r[3]-b.r[1]+1,o=[];const [ds,at]=b.door,dl=hz?at-b.r[0]:at-b.r[1];
   for(let i=1;i<L-1;i+=2){if(side===ds&&Math.abs(i-dl)<1.6)continue;if(b.k==='forge'&&side==='N')continue;o.push(i+.5)}return o};
- const PL={rich:'#f0e6d0',modest:'#e6d8b8',poor:'#c8b894'},TB='#3e2814',STN='#7c766a';
+ const PL={rich:'#cfc3a6',modest:'#c2b391',poor:'#a89878'},TB='#3e2814',STN='#7c766a';
  const lattice=(F,B,x0,x1,y0,y1,z,horiz)=>{const W=x1-x0,H=y1-y0,s=2.4;
   // the leaded diamonds: two sets of diagonal lead strips across the opening, and a frame
   for(let c=-H;c<W+H;c+=s)for(const sg of [1,-1]){let ax=c,ay=0,bx=c+H*sg,by=H;
@@ -1917,7 +1923,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   // openings along this wall, in wall coordinates (centre along the wall, bottom, top, half width)
   const ops=[];const [ds,at]=b.door;if(sto===0&&ds===side){const dl=(horiz?at*T+8-R.cx:at*T+8-R.cy);ops.push([dl,0,23,7.5,'door'])}
   if(!cut)for(const i of winsOf(b,side)){const wl=i*T-half;if(b.tall)ops.push([wl,10,32,3.6,'tall']);else ops.push([wl,y0+9,y0+19,4.2,'win'])}
-  const box=(u0,u1,v0,v1,col,dz=0,tk=th)=>{if(u1-u0<.05||v1-v0<.05)return;const cu=(u0+u1)/2,hu=(u1-u0)/2,cv=(v0+v1)/2,hv=(v1-v0)/2,z=sg*(zc+dz);if(horiz)B(cu,cv,z,hu,hv,tk);else B(z,cv,cu,tk,hv,hu)};
+  const box=(u0,u1,v0,v1,col,dz=0,tk=th)=>{if(u1-u0<.05||v1-v0<.05)return;const cu=(u0+u1)/2,hu=(u1-u0)/2,cv=(v0+v1)/2,hv=(v1-v0)/2,z=sg*(zc+dz);if(horiz)B(cu,cv,z,hu,hv,tk,col);else B(z,cv,cu,tk,hv,hu,col)};
   // plaster: split around the openings
   ops.sort((a,c)=>a[0]-c[0]);let u=-half;const yb=y0;
   for(const o of ops){const a=o[0]-o[3],c=o[0]+o[3];box(u,a,yb,Hh,pl);box(a,c,yb,Math.min(Hh,o[1]),pl);box(a,c,Math.max(yb,o[2]),Hh,pl);u=c}box(u,half,yb,Hh,pl);
@@ -1996,9 +2002,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const L=lead();S.inB=L?S.hbAt(L.x,L.y):null};
  // ---------- drawing it all in 3D ----------
  const camSide=(b,side)=>{const e=V3.eye;if(!e)return false;const R=b.R;return side==='N'?e[2]<R.Y0:side==='S'?e[2]>R.Y1:side==='W'?e[0]<R.X0:e[0]>R.X1};
+ // a building's walls and roof take their light from just outside the wall, not from the dark middle of the building
+ // (the engine lights a whole model by one point, and for a house that point was indoors, so houses came out black at night)
+ const hbLit=(R,side)=>side==='N'?{lx:R.cx,lz:R.Y0-10}:side==='S'?{lx:R.cx,lz:R.Y1+10}:side==='E'?{lx:R.X1+10,lz:R.cy}:{lx:R.X0-10,lz:R.cy};
  S.hbModels=(add,inR)=>{if(S.map!=='village')return;for(const b of HBL){const R=b.R;if(!inR(R.cx,R.cy,Math.max(R.W,R.D)/2+60))continue;const inside=S.inB===b;
-  for(const side of ['N','S','E','W'])for(let s=0;s<(b.tall?1:b.st);s++){if(inside&&s>0)continue;const cut=inside&&camSide(b,side);add('hbw:'+b.id+side+s+(cut?'c':'')+'h',()=>hbWallModel(b,side,s,cut),R.cx,R.cy,{f:[0,1],noGh:1})}
-  if(!inside){add('hbr:'+b.id+'h',()=>roofModel(b),R.cx,R.cy,{f:[0,1],noGh:1})}
+  for(const side of ['N','S','E','W'])for(let s=0;s<(b.tall?1:b.st);s++){if(inside&&s>0)continue;const cut=inside&&camSide(b,side);add('hbw:'+b.id+side+s+(cut?'c':'')+'h',()=>hbWallModel(b,side,s,cut),R.cx,R.cy,Object.assign({f:[0,1],noGh:1},inside?{}:hbLit(R,side)))}
+  if(!inside){add('hbr:'+b.id+'h',()=>roofModel(b),R.cx,R.cy,Object.assign({f:[0,1],noGh:1},hbLit(R,'S')))}
   if(b.chim&&!inside){const X=R.X0+b.chim[0]*T,Y=R.Y0+b.chim[1]*T;add('hbc:'+b.id+'h',()=>chimModel(b),X,Y,{f:[0,1],noGh:1})}
   // the door leaf, hinged at one side of the opening, swinging inwards
   // the door leaf: a model's +x runs along (fy,-fx) of its facing, so each side's hinge and inward swing is set from that

@@ -25,6 +25,11 @@ HOOKS = [
     ("function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;", "function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;if(STORY.on&&STORY.speak&&STORY.speak(t,prio))return;"),
     # Story Mode heroes use their own recorded battle sounds instead of the stock ones
     ("(p.vt=p.vt||{})[kind]=frame}f()}", "(p.vt=p.vt||{})[kind]=frame}if(STORY.on&&STORY.heroSnd&&STORY.heroSnd(p,kind))return;f()}"),
+    # a model can be lit from a point other than its own position (Story Mode houses are placed at their centre, which is indoors)
+    ("gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));", "gl.uniform2f(P.U.uLp,clamp(((o.lx!==undefined?o.lx:o.x)-lr[0])/V3.cw,0,1),clamp(((o.lz!==undefined?o.lz:o.z)-lr[1])/V3.ch,0,1));"),
+    # a low ambient light for models (Story Mode outdoors at night), so buildings read as shapes in the dark instead of black blocks
+    ("uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;", "uniform vec4 uTint;uniform float uSh;uniform float uAmbS;uniform sampler2D uDk;"),
+    ("  c+=base*acc*1.35;", "  c+=base*acc*1.35;c=max(c,base*uAmbS);"),
     ("<title>DarkBarrow</title>", "<title>DarkBarrow Story Mode preview</title>"),
     # houses, the tower and anything else Story Mode adds to the 3D scene
     ("for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;", "if(STORY.on)STORY.models(add,inR);for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;"),

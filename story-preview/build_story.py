@@ -24,7 +24,7 @@ HOOKS = [
     # Story Mode speaks the announcer's lines with recorded voices, never the browser's voice
     ("function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;", "function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;if(STORY.on&&STORY.speak&&STORY.speak(t,prio))return;"),
     # Story Mode heroes use their own recorded battle sounds instead of the stock ones
-    ("(p.vt=p.vt||{})[kind]=frame}f()}", "(p.vt=p.vt||{})[kind]=frame}if(STORY.on&&STORY.heroSnd&&STORY.heroSnd(p,kind))return;f()}"),
+    ("(p.vt=p.vt||{})[kind]=frame}if(heroRec(p,kind))return;f()}", "(p.vt=p.vt||{})[kind]=frame}if(STORY.on&&STORY.heroSnd&&STORY.heroSnd(p,kind))return;if(heroRec(p,kind))return;f()}"),
     # a model can be lit from a point other than its own position (Story Mode houses are placed at their centre, which is indoors)
     ("gl.uniform2f(P.U.uLp,clamp((o.x-lr[0])/V3.cw,0,1),clamp((o.z-lr[1])/V3.ch,0,1));", "gl.uniform2f(P.U.uLp,clamp(((o.lx!==undefined?o.lx:o.x)-lr[0])/V3.cw,0,1),clamp(((o.lz!==undefined?o.lz:o.z)-lr[1])/V3.ch,0,1));"),
     # a low ambient light for models (Story Mode outdoors at night), so buildings read as shapes in the dark instead of black blocks

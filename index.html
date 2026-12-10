@@ -1671,7 +1671,22 @@ const spoke={};
 function deviceVoice(t,prio){if(!('speechSynthesis' in window))return;
  try{if(prio<2&&speechSynthesis.pending)return;if(prio>=3)speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);if(voice){u.voice=voice;u.lang=voice.lang}u.rate=.9;u.pitch=.78;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
-function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;
+/* ---------- the narrator: recorded lines in the Story Mode narrator's voice (story-preview/voice), used before any other voice ----------
+   Whole phrases where they are recorded ("Wizard is starving!", "Beware the Red Dragon!"); otherwise pieces chained together
+   ("Welcome" + names + "and"); a hero with a name of their own is announced by their class, or as "Hero". */
+const ARCN={idx:null,q:[],a:null};
+try{fetch('story-preview/voice/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ARCN.idx=j}).catch(()=>{})}catch(e){}
+ARCN.key=t=>{let h=0x811c9dc5;const s='Narrator|'+t;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+ARCN.f=t=>ARCN.idx&&ARCN.idx[ARCN.key(t)];
+ARCN.play=(files,cut)=>{const busy=ARCN.a&&!ARCN.a.paused&&!ARCN.a.ended;if(cut){ARCN.q=[];try{if(ARCN.a)ARCN.a.pause()}catch(e){}}else if(busy&&ARCN.q.length>3)return;
+ const run=()=>{const f=ARCN.q.shift();if(!f){ARCN.a=null;return}const a=new Audio('story-preview/voice/'+f);a.volume=.95;ARCN.a=a;a.onended=run;a.onerror=run;a.play().catch(run)};
+ ARCN.q.push(...files);if(cut||!busy)run()};
+ARCN.name=n=>{if(ARCN.f(n))return n;const p=players&&players.find(q=>q&&pname(q)===n),c=p&&p.h&&!p.h.cu&&p.h.name;return c&&ARCN.f(c)?c:'Hero'};
+ARCN.speak=(t,prio)=>{if(!ARCN.idx)return false;let m;const f=ARCN.f(t);if(f){ARCN.play([f],prio>=3);return true}
+ if((m=/^Welcome, (.+)$/.exec(t))){const ns=m[1].split(' and ').map(ARCN.name),seq=[ARCN.f('Welcome')];ns.forEach((n,i)=>{if(i&&i===ns.length-1)seq.push(ARCN.f('and'));seq.push(ARCN.f(n))});if(seq.every(Boolean)){ARCN.play(seq,prio>=3);return true}return false}
+ for(const e of ['is starving!',"is at death's door!",'destroyed the food!','needs resurrecting','is back','returns','is ready'])if(t.endsWith(' '+e)){const n=ARCN.name(t.slice(0,-e.length-1)),w=ARCN.f(n+' '+e),seq=w?[w]:[ARCN.f(n),ARCN.f(e)];if(seq.every(Boolean)){ARCN.play(seq,prio>=3);return true}return false}
+ return false};
+function speak(t,prio=1){if(muted)return;loadNameBufs();const now=performance.now();if(spoke[t]&&now-spoke[t]<6000)return;spoke[t]=now;if(ARCN.speak(t,prio))return;
  if(voiceMode==='__arcade'||(voiceMode==='__auto'&&!(voices.length&&'speechSynthesis' in window))){const q=toSeq(t);if(q&&playSeq(q,prio))return;if(ttsSentence(t,prio))return;if(hybridSay(t,prio))return}
  deviceVoice(t,prio)}
 function ttsSentence(t,prio){if(!ac)return false;const key='s:'+t;if(!(key in TTSBUF)){let b=null;try{const x=TTS.b64(t.replace(/[!,.?]/g,' '));if(x)b=decName(x)}catch(e){}TTSBUF[key]=b}return TTSBUF[key]?playSeq(['tts:'+key],prio):false}
@@ -2502,7 +2517,20 @@ function tryDig(p,ux,uy){const ax=Math.abs(ux)>=Math.abs(uy),tx=Math.floor((p.x+
   const left=PW?PW.ammo:0;if(PW&&left<=0){p.weps.splice(p.weps.indexOf(PW),1);p.wi=-1;SFX.clangaxe()}
   if(!p.ai)banner={t:left?'BROKE THROUGH! '+left+' DIG'+(left>1?'S':'')+' LEFT':'THE PICKAXE BREAKS!',n:90}}}
 /* little sounds from each hero: grunts when attacking (not every swing), cries when hurt, a cheer for treasure */
-function heroVoice(p,kind,always){const k=kind+'_'+(p.h.vk||p.h.id),f=SFX[k];if(!f)return;if(!always){const t=frame-((p.vt||{})[kind]||-999);if(t<(kind==='atk'?34:90)||Math.random()>(kind==='atk'?.8:.6))return;(p.vt=p.vt||{})[kind]=frame}f()}
+/* ---------- hero voices: recorded battle sounds (story-preview/voice/hero.json): attacks, heavy blows, pain, going down and laughs.
+   The Barbarian, Shieldmaiden, Wizard and Wood Elf use Korrin's, Brynja's, Aldous's and Elowen's; a custom hero uses the set nearest
+   their voice type, at their pitch. Several takes of each; a random one plays, never the same one twice running. */
+const HSND={j:null,buf:{},last:{},src:{},busy:0};
+try{fetch('story-preview/voice/hero.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{HSND.j=j}).catch(()=>{})}catch(e){}
+const HMAP={warrior:'Korrin',valkyrie:'Brynja',wizard:'Aldous',elf:'Elowen',deep:'Korrin',growl:'Korrin',demon:'Korrin',man:'Korrin',woman:'Brynja',light:'Elowen',small:'Elowen',ghost:'Aldous'};
+function heroRec(p,kind){if(!HSND.j||!ac||muted||!p||!p.h)return false;const vk=String(p.h.vk||p.h.id);let who,rate=1;const m=/^v_([a-z]+)(\d)$/.exec(vk);
+ if(m){who=HMAP[m[1]];rate=Math.sqrt(VPITCH[+m[2]]||1)}else who=HMAP[vk];const H=who&&HSND.j[who];if(!H)return false;
+ if(!HSND.busy){HSND.busy=1;for(const h in HSND.j)for(const k in HSND.j[h])for(const f of HSND.j[h][k])fetch('story-preview/voice/'+f).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(x=>{HSND.buf[f]=x}).catch(()=>{})}
+ const L=(H[kind]&&H[kind].length?H[kind]:kind==='heavy'?H.atk:null)||[],rd=L.filter(f=>HSND.buf[f]);if(!rd.length)return L.length>0;
+ const key=(p.i||0)+kind;let c=rd.filter(f=>f!==HSND.last[key]);if(!c.length)c=rd;const f=c[Math.random()*c.length|0];HSND.last[key]=f;
+ try{const old=HSND.src[p.i||0];if(old)try{old.stop()}catch(e){}const s=ac.createBufferSource(),g=ac.createGain();s.buffer=HSND.buf[f];s.playbackRate.value=rate*(.97+Math.random()*.06);g.gain.value=p.ai?.6:.85;s.connect(g);g.connect(ac.destination);s.start();HSND.src[p.i||0]=s}catch(e){return false}
+ return true}
+function heroVoice(p,kind,always){const k=kind+'_'+(p.h.vk||p.h.id),f=SFX[k];if(!f)return;if(!always){const t=frame-((p.vt||{})[kind]||-999);if(t<(kind==='atk'?34:90)||Math.random()>(kind==='atk'?.8:.6))return;(p.vt=p.vt||{})[kind]=frame}if(heroRec(p,kind))return;f()}
 function curWep(p){return p.weps&&p.wi>=0?p.weps[p.wi]||null:null}
 function hurt(p,a,raw){if(!p.alive||exiting||p.inExit||p.rope||p.fall||p.rinv>frame)return;if(!raw&&dodgeSafe(p))return;if(!raw){a*=1-p.h.armor;if(p.pw&&p.pw.ward>0)a*=.5;p.flash=8;if(a>=4&&frame-(p.bld||-99)>10){p.bld=frame;bleed(p.x,p.y-4,'hero',4+Math.min(8,a/2|0),false,false)}if(!(frame-(p.hsnd||-99)<22)&&a>=1){p.hsnd=frame;heroVoice(p,'hurt',true)}}
  p.hp-=a;const n=pname(p);

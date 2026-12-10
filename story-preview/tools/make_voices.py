@@ -68,6 +68,15 @@ _eng = (ROOT.parent / 'index.html').read_text()
 _b = _eng.find('const BOSSES=[')
 for b in dict.fromkeys(re.findall(r"name:'([^']*)'", _eng[_b:_b + 8000])): add('Narrator', 'Beware the ' + b + '!')
 
+# the arcade game's announcer in the narrator's voice (ARCN in index.html): whole phrases for the four classic heroes, and
+# pieces ("Welcome", names, "and", endings) that the game chains together for anyone else
+ARC_NAMES = ['Barbarian', 'Shieldmaiden', 'Wizard', 'Wood Elf', 'Hero']
+ARC_ENDS = ['is starving!', "is at death's door!", 'destroyed the food!', 'needs resurrecting', 'is back', 'returns', 'is ready']
+for t in ['Welcome', 'and', 'Welcome back, adventurers', 'The party descends in 20 seconds'] + ARC_NAMES + ARC_ENDS: add('Narrator', t)
+for h in ARC_NAMES[:4]:
+    add('Narrator', 'Welcome, ' + h)
+    for e in ARC_ENDS: add('Narrator', h + ' ' + e)
+
 def main():
     force, listing = '--force' in sys.argv, '--list' in sys.argv
     OUT.mkdir(exist_ok=True)

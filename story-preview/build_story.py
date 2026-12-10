@@ -36,6 +36,10 @@ HOOKS = [
     ("function updateMusic(){if(!ac)return;let want=null;", "function updateMusic(){if(!ac)return;if(typeof STORY==='object'){playSong(null);return}let want=null;"),
     # cutscenes and conversations keep the best picture quality this device started at (close shots show every lost pixel)
     ("V3.lt=now;return G3Q[V3.q]}", "V3.lt=now;if(V3.q0==null)V3.q0=V3.q;if(typeof STORY==='object'&&STORY.on&&(STORY.cine||STORY.dc)&&STORY.gfx!==0){V3.qT=now;return G3Q[Math.max(V3.q,V3.q0)]}return G3Q[V3.q]}"),
+    # cutscenes and conversations draw at full screen resolution (above the usual 1920 cap), so close shots stay sharp
+    ("*Q.res,400,1920)),h=Math.round(w*VH/VW);", "*Q.res,400,(typeof STORY==='object'&&STORY.on&&(STORY.cine||STORY.dc))?3200:1920)),h=Math.round(w*VH/VW);"),
+    # heroes and bosses always use their detailed model in Story Mode (near the switch-over distance a boss flickered between the two)
+    ("(o.hero||o.key[0]==='b'?110:75)", "(o.hero||o.key[0]==='b'?(STORY.on?1e9:110):75)"),
     ("<title>DarkBarrow</title>", "<title>DarkBarrow Story Mode preview</title>"),
     # houses, the tower and anything else Story Mode adds to the 3D scene
     ("for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;", "if(STORY.on)STORY.models(add,inR);for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;"),
@@ -44,12 +48,12 @@ HOOKS = [
     # cutscenes can point the camera somewhere other than the hero
     ("const tAt=(px,py)=>{const x=Math.floor(px/T),y=Math.floor(py/T);return x<0||y<0||x>=MW||y>=MH?-1:x+y*MW};", "const tAt=(px,py)=>{const x=Math.floor(px/T),y=Math.floor(py/T);return x<0||y<0||x>=MW||y>=MH?(typeof STORY==='object'&&STORY.on&&x>=-1&&y>=-1&&x<=MW&&y<=MH?STORY.edgeT(x,y):-1):x+y*MW};"),
     ("rock(-E2,-E2,W2+E2,0);rock(-E2,H2,W2+E2,H2+E2);rock(-E2,0,0,H2);rock(W2,0,W2+E2,H2)}", "if(!(STORY.on&&STORY.outdoor())){rock(-E2,-E2,W2+E2,0);rock(-E2,H2,W2+E2,H2+E2);rock(-E2,0,0,H2);rock(W2,0,W2+E2,H2)}}"),
-    ("function aiInput(p){const o=aiInput0(p);", "function aiInput(p){return STORY.on&&STORY.aiWrap?STORY.aiWrap(p,aiInputE):aiInputE(p)}\nfunction aiInputE(p){const o=aiInput0(p);"),
+    ("function aiInput(p){const o=aiInput0(p);", "function aiInput(p){if(STORY.on&&(STORY.cine||(STORY.dlg&&STORY.dlgBlocks())))return{dx:0,dy:0,fire:false,magic:false};return STORY.on&&STORY.aiWrap?STORY.aiWrap(p,aiInputE):aiInputE(p)}\nfunction aiInputE(p){const o=aiInput0(p);"),
     ("function hitMon(m,d,p,kind){const mu=resOf(m,kind);d*=mu;", "function hitMon(m,d,p,kind){const mu=resOf(m,kind);d*=mu;if(STORY.on&&p&&p.ai)d*=STORY.aiDmg;"),
     ("function drawArrows3(){if(state!=='play'||!tiles)return;const me=V3.fol;for(const p of players){if(p===me||", "function drawArrows3(){if(state!=='play'||!tiles)return;const me=V3.fol;for(const p of players){if(p===me||(STORY.on&&p.ai)||"),
     ("gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);V3.nStat=v.length/10}", "if(STORY.on&&STORY.g3post)STORY.g3post(v);if(V3.capture){V3.capture(v);return}V3.lastV=v;gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);V3.nStat=v.length/10}"),
     ("gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.drawArrays(gl.TRIANGLES,0,V3.nStat);", "gl.disable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,V3.tMap);gl.bindBuffer(gl.ARRAY_BUFFER,V3.bStat);attrs();gl.drawArrays(gl.TRIANGLES,0,V3.nStat);if(STORY.on&&STORY.ground3)STORY.ground3(gl,W,attrs);"),
-    ("function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);", "function input(i){if(STORY.on&&((STORY.dlg&&!STORY.cine&&STORY.dlgBlocks())||STORY.tr||STORY.climb))return{dx:0,dy:0,fire:false,magic:false};if(NET.role==='host'&&NET.own[i])return remoteIn(i);"),
+    ("function input(i){if(NET.role==='host'&&NET.own[i])return remoteIn(i);", "function input(i){if(STORY.on&&((STORY.dlg&&!STORY.cine&&STORY.dlgBlocks())||STORY.tr||STORY.climb||STORY.cine))return{dx:0,dy:0,fire:false,magic:false};if(NET.role==='host'&&NET.own[i])return remoteIn(i);"),
     ("  for(let f=0;f<3;f++)for(const lo of [true,false]){const kk='c:'+k+f,k2=lo?kk+'~lo':kk;if(!MESH[k2]&&!BQ.has(k2))BQ.set(k2,{key:kk,make:()=>charModel(o,f,-1),lo})}}\n return L}", "  for(let f=0;f<3;f++)for(const lo of [true,false]){const kk='c:'+k+f,k2=lo?kk+'~lo':kk;if(!MESH[k2]&&!BQ.has(k2))BQ.set(k2,{key:kk,make:()=>charModel(o,f,-1),lo})}}\n if(STORY.on&&STORY.animTalk)STORY.animTalk(L);return L}"),
     ("function hurt(p,a,raw){if(!p.alive||", "function hurt(p,a,raw){if(STORY.on&&STORY.god)return;if(!p.alive||"),
     ("function tryMove(e,nx,ny,isP){", "function tryMove(e,nx,ny,isP){if(STORY.on&&isP&&e.ai&&STORY.map==='region'&&(e.x<-4||e.y<-4||e.x>MW*T+4||e.y>MH*T+4)){e.x=nx;e.y=ny;return true}if(STORY.on&&STORY.noclip&&isP&&!e.ai){e.x=clamp(nx,-12,MW*T+12);e.y=clamp(ny,-12,MH*T+12);return true}"),

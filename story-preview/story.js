@@ -659,7 +659,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of S.smoke){p.t++;p.h+=.3;p.x+=wx*.45+(MR()-.5)*.2;p.y+=wy*.45+(MR()-.5)*.2;p.r+=.06}S.smoke=S.smoke.filter(p=>p.t<p.max)};
 
  // ---------- the per-frame world step ----------
- S.world=()=>{stepWind();if(S.trailTick)S.trailTick();if(S.lookRelax)S.lookRelax();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
+ S.world=()=>{stepWind();if(S.swimFx)S.swimFx();if(S.trailTick)S.trailTick();if(S.lookRelax)S.lookRelax();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
   if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad()};
@@ -1102,6 +1102,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.levelsFor=(rx,ry,tl,gm,B)=>{const x0=rx*RX,y0=ry*RY,C=ctxFor(x0-2,y0-2,x0+RX+2,y0+RY+2),W2=MW+2,H2=MH+2,lvm=new Int8Array(W2*H2);
   for(let y=-1;y<=MH;y++)for(let x=-1;x<=MW;x++){const mx=x0+(x+.5)*.5,my=y0+(y+.5)*.5;lvm[(x+1)+(y+1)*W2]=clamp(Math.floor(hField(mx,my,C)),0,3)}
   const lv=new Int8Array(MW*MH);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)lv[x+y*MW]=lvm[(x+1)+(y+1)*W2];
+  // the sea, lakes and beaches lie flat at the bottom; only rivers step down
+  for(let t=0;t<MW*MH;t++){const b=B[t];if(b==='sea'||b==='water'||b==='beach'){lv[t]=0;const x=t%MW,y=t/MW|0;lvm[(x+1)+(y+1)*W2]=0}}
   const walk=t=>(tl[t]===0||tl[t]===9)&&!gm[t],rp=new Uint8Array(MW*MH),wx=rx*MW,wy=ry*MH;
   const tryRamp=(t,force)=>{if(rp[t]||!walk(t))return false;const x=t%MW,y=t/MW|0;
    for(let d=0;d<4;d++){const nx=x+DIRS[d][0],ny=y+DIRS[d][1];if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const n=nx+ny*MW;if(!walk(n)||lv[n]!==lv[t]+1)continue;
@@ -1134,10 +1136,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // can something walk from where it is to here? (up only by a slope; down a single level at most)
  S.stepOK=(e,nx,ny)=>{if(!S.lv||S.map!=='region'||S.noclip)return true;const a=tAt(e.x,e.y),b=tAt(nx,ny);if(a<0||b<0||a===b||a>=MW*MH||b>=MW*MH)return true;
   const ax=a%MW,ay=a/MW|0,bx=b%MW,by=b/MW|0;if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return S.stepOK(e,nx,e.y)&&S.stepOK({x:nx,y:e.y},nx,ny);
-  const d=S.lv[b]-S.lv[a];if(d<=0)return d>=-1;if(d>1)return false;if(e.jmp&&e.jmp.ph==='air'&&(e.rz||0)>12)return true;return S.rp[a]===DIRS.findIndex(q=>q[0]===bx-ax&&q[1]===by-ay)+1};
+  const d=S.lv[b]-S.lv[a];if(tiles[a]===7&&tiles[b]===7&&Math.abs(d)<=1)return true;if(d<=0)return d>=-1;if(d>1)return false;if(e.jmp&&e.jmp.ph==='air'&&(e.rz||0)>12)return true;return S.rp[a]===DIRS.findIndex(q=>q[0]===bx-ax&&q[1]===by-ay)+1};
  // the engine's 3D build: raise each tile to its level, tilt the slopes, and add the cliff faces between levels
  S.g3post=v=>{if(!S.lv||S.map!=='region')return;const lv=S.lv,rp=S.rp,lvm=S.lvm;
   for(let i=0;i<v.length;i+=10){const tx=Math.floor(v[i+8]/T),ty=Math.floor(v[i+9]/T);if(tx<0||ty<0||tx>=MW||ty>=MH)continue;const t=tx+ty*MW;
+   if(tiles[t]===7&&Math.abs(v[i+7]-3)<.01)v[i+7]=S.rB&&S.rB[t]==='sea'?2.96:2.97;
    if(rp[t]&&Math.abs(v[i+1])<.5)v[i+1]+=ghIn(lv,rp,clamp(v[i],tx*T,tx*T+T-.001),clamp(v[i+2],ty*T,ty*T+T-.001));else v[i+1]+=lv[t]*LVH}
   const lvAt=(x,y)=>lvm[(x+1)+(y+1)*(MW+2)];
   const surf=(x,y,px,py)=>{if(x<0||y<0||x>=MW||y>=MH)return lvAt(x,y)*LVH;return ghIn(lv,rp,px,py)};
@@ -1574,6 +1577,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(isW){if(frame%30===0&&S.on)try{const w=lmc.width,h=lmc.height,a=[];for(const [x,y] of [[1,1],[w-2,1],[1,h-2],[w-2,h-2]])a.push(lmg.getImageData(x,y,1,1).data[3]/255);S.farDaV=Math.max(...a)}catch(e){}
    gl.uniform1f(uloc(gl,prog,'uFarDa'),S.on?S.farDaV:1)}
   const e=V3.eye||[0,0,0];gl.uniform3f(uloc(gl,prog,'uEyeF'),e[0],e[1],e[2]);
+  if(isW){gl.uniform1f(uloc(gl,prog,'uTmV'),frame);const st=S.wx&&(S.wx.k==='storm'||S.wx.k==='rain')?1.5:1;gl.uniform2f(uloc(gl,prog,'uWave'),on?1.7*st:0,on?.45*st:0)}
   if(!on){gl.uniform4f(uloc(gl,prog,'uFogC'),0,0,0,0);return}
   const dk=S.dawnF?S.dawnF():0,W=S.wx||{k:'clear',a:0},wk=W.k,wa=W.a||0;
   const col=[.035+.25*dk,.045+.2*dk,.08+.2*dk];
@@ -1593,7 +1597,14 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(J.ph==='prep'){o.sq=1-.16*Math.sin(Math.PI/2*Math.min(1,J.t/J.prep));o.tilt=(o.tilt||0)-.12}
    else if(J.ph==='air'){const u=a/J.air;o.sq=u<.2?1+.14*(1-u/.2):u>.85?1-.06*(u-.85)/.15:1;o.tilt=(o.tilt||0)-.22*Math.sin(Math.PI*u);posed(o,JPOSE,'jump')}
    else if(J.ph==='land'){const u=(a-J.air)/J.land;o.sq=1-.18*Math.sin(Math.PI*u);o.tilt=(o.tilt||0)-.1*Math.sin(Math.PI*u)}}};
- S.swimApply=L=>{for(const o of L){const e=o.hero;if(!e||e.wet!==2||!e.alive)continue;const ph=((frame>>4)+e.i)&1;posed(o,SWIM[ph],'s'+ph);o.tilt=-1.3;o.lift=(S.ghEnt?S.ghEnt(e):0)-2.2+Math.sin(frame*.14+e.i)*.6;o.sq=1}};
+ S.wakes=[];
+ S.swimApply=L=>{for(const o of L){const e=o.hero;if(!e||e.wet!==2||!e.alive)continue;const ph=((frame>>4)+e.i)&1;posed(o,SWIM[ph],'s'+ph);o.tilt=-1.3;o.lift=(S.ghEnt?S.ghEnt(e):0)-2.2+Math.sin(frame*.14+e.i)*.6;o.sq=1;
+   // every couple of seconds a turn of the head (and shoulders) to one side for air
+   const bp=(frame+e.i*53)%130;if(bp<22){const a=Math.sin(Math.PI*bp/22)*.55*(((frame+e.i*53)/130|0)%2?1:-1),c=Math.cos(a),s2=Math.sin(a);o.f=[o.f[0]*c-o.f[1]*s2,o.f[0]*s2+o.f[1]*c];o.lift+=.5*Math.sin(Math.PI*bp/22)}}};
+ S.swimFx=()=>{for(const e of players){if(e.wet!==2||!e.alive)continue;const mv=Math.hypot(e.x-(e.swx??e.x),e.y-(e.swy??e.y));
+   if(mv>.3&&frame%9===(e.i*2)%9){const sd=(frame/9|0)%2?1:-1;puff(e.x+(e.fx||0)*7-(e.fy||0)*4*sd,e.y+(e.fy||0)*7+(e.fx||0)*4*sd,'#e4f0f8',3)}
+   if(mv>.3&&(!e.wkx||Math.hypot(e.x-e.wkx,e.y-e.wky)>6)){S.wakes.push({x:e.x,y:e.y,fx:e.fx||0,fy:e.fy||1,t:frame});e.wkx=e.x;e.wky=e.y}e.swx=e.x;e.swy=e.y}
+  while(S.wakes.length&&frame-S.wakes[0].t>100)S.wakes.shift();if(S.wakes.length>120)S.wakes.splice(0,S.wakes.length-120)};
  // ================= water: banks, foam, flow and surf =================
  // Painted on the ground layer the engine lays over floors and water: sandy or muddy banks along every shore (and the
  // roads, so they show in 3D), a line of foam where land meets water that washes in and out, streaks drifting
@@ -1609,7 +1620,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const x0=S.rgn[0]*RX,y0=S.rgn[1]*RY,C=ctxFor(x0,y0,x0+RX,y0+RY),fl=new Float32Array(MW*MH*2);
   for(let t=0;t<MW*MH;t++){if(!wat(t)||B[t]!=='river')continue;const mx=x0+((t%MW)+.5)*.5,my=y0+(((t/MW)|0)+.5)*.5;let best=null,bd=1e9;for(const sg of C.segW){const d=segD(mx,my,sg);if(d<bd){bd=d;best=sg}}if(best){const dx=best[2]-best[0],dy=best[3]-best[1],l=Math.hypot(dx,dy)||1;fl[t*2]=dx/l;fl[t*2+1]=dy/l}}
   S.decal=c;S.flow=fl};
- S.dynFloor=(ctx,rx0,rz0,RW,RH)=>{if(S.map!=='region')return;if(!S.decal||S.decal._k!==S.mapKey()){S.makeDecal();if(S.decal)S.decal._k=S.mapKey()}if(!S.decal)return;
+ S.dynFloor=(ctx,rx0,rz0,RW,RH)=>{if(S.wakes&&S.wakes.length){ctx.lineWidth=1.1;for(const w of S.wakes){const a=(frame-w.t)/100;if(a>=1)continue;const r=3+a*14,x=w.x-rx0,y=w.y-rz0,ang=Math.atan2(-w.fy,-w.fx);ctx.strokeStyle='rgba(225,238,246,'+(.55*(1-a))+')';ctx.beginPath();ctx.arc(x,y,r,ang-.55,ang-.12);ctx.moveTo(x+Math.cos(ang+.12)*r,y+Math.sin(ang+.12)*r);ctx.arc(x,y,r,ang+.12,ang+.55);ctx.stroke()}}
+  if(S.map!=='region')return;if(!S.decal||S.decal._k!==S.mapKey()){S.makeDecal();if(S.decal)S.decal._k=S.mapKey()}if(!S.decal)return;
   const sx=Math.max(0,rx0),sy=Math.max(0,rz0),ex=Math.min(MW*T,rx0+RW),ey=Math.min(MH*T,rz0+RH);if(ex>sx&&ey>sy)ctx.drawImage(S.decal,sx,sy,ex-sx,ey-sy,sx-rx0,sy-rz0,ex-sx,ey-sy);
   const tx0=Math.max(0,rx0>>4),ty0=Math.max(0,rz0>>4),tx1=Math.min(MW-1,(rx0+RW)>>4),ty1=Math.min(MH-1,(rz0+RH)>>4),B=S.rB,fl=S.flow,f=frame;
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const t=tx+ty*MW;if(tiles[t]!==7)continue;const X=tx*T-rx0,Y=ty*T-rz0,sea=B[t]==='sea',ph=(tx*7+ty*13)%17;

@@ -719,7 +719,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const ey=V3.eye,eD=(x,y)=>ey?Math.hypot(x-ey[0],y-ey[2]):999;
   if(S.map==='village'||S.map==='region'){
    const Ld=lead(),occ=(x,y)=>{if(!ey||!Ld)return 99;const ax=ey[0],az=ey[2],bx=Ld.x-ax,bz=Ld.y-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(y-az)*bz)/L2;if(u<0||u>1.05)return 99;return Math.hypot(ax+bx*u-x,az+bz*u-y)};
-   for(const t of S.trees){if(S.map==='region'||t.wall||!inR(t.x,t.y,60))continue;if(occluding(t.x,t.y,22*t.sc)||eD(t.x,t.y)<48)continue;const d=eD(t.x,t.y),a=d<70?(d-48)/22:1;add('tree'+t.v+'w',()=>treeModel(t.v),t.x,t.y,{f:F,sc:t.sc,tilt:w.s*(.02+.025*Math.sin(frame/50+t.sd)),a})}
+   for(const t of S.trees){if(S.map==='region'||t.wall||!inR(t.x,t.y,60))continue;if(S.blocksView(t.x,t.y,t.sc))continue;const a=1;add('tree'+t.v+'w',()=>treeModel(t.v),t.x,t.y,{f:F,sc:t.sc,tilt:w.s*(.02+.025*Math.sin(frame/50+t.sd)),a})}
    const fc=V3.fol||{x:V3.fx,y:V3.fz},cx=fc.x/T|0,cy=fc.y/T|0;
    if(S.detail()>=1)for(let y=cy-7;y<=cy+7;y++)for(let x=cx-9;x<=cx+9;x++){if(!tileFloor(x,y)||gmap[idx(x,y)])continue;const hv=h32(x,y,5);if(hv>(S.map==='region'?.15:.13)*(S.detail()>=2?1:.5))continue;if(S.rB){const bb=S.rB[idx(x,y)];if(bb==='road'||bb==='beach')continue}const X=x*T+4+h32(x,y,6)*8,Y=y*T+4+h32(x,y,7)*8;if(!inR(X,Y,8)||eD(X,Y)<46)continue;const v=hv<.03?2:hv<.05?3:hv<.12?0:1;
     add('grs'+v+'g',()=>grassModel(v),X,Y,{f:F,tilt:w.s*(.1+.1*Math.sin(frame/22+hv*40)),sc:.9})}
@@ -991,6 +991,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // is something between the camera and the leading hero? (x,z world, r its size) - then it is faded out of the way
  const occ1=(x,z,r,tx,tz)=>{const e=V3.eye;const ax=e[0],az=e[2],bx=tx-ax,bz=tz-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
  S.closeZoom=()=>!!V3.proj&&(V3.z||0)<.08;
+ // one rule for every tree: hidden only when the camera is inside it, or it stands right on the line from the camera to your hero and nearer the camera.
+ // Nothing beside, around or ahead of your hero is ever hidden or faded.
+ S.blocksView=(qx,qz,sc)=>{const ey=V3.eye,L=lead();if(!ey||!L||!S.closeZoom())return false;sc=sc||1;if(Math.hypot(qx-L.x,qz-L.y)<18)return false;
+  const ax=ey[0],az=ey[2],bx=L.x-ax,bz=L.y-az,D=Math.hypot(bx,bz)||1;if(Math.hypot(qx-ax,qz-az)<15*sc+4)return true;
+  const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-16)return false;return Math.abs((qx-ax)*bz-(qz-az)*bx)/D<5+9*sc};
  // scenery never fades or disappears (a tree in front stays a tree); a hidden hero shows through as an outline instead
  S.fadeOn=()=>false;
  const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L||!S.closeZoom())return false;if(Math.hypot(x-L.x,z-L.y)<r+14)return false;{const bx=L.x-e[0],bz=L.y-e[2],D=Math.hypot(bx,bz)||1,u=((x-e[0])*bx+(z-e[2])*bz)/D;if(u<=0||u>D-16)return false;if(Math.abs((x-e[0])*bz-(z-e[2])*bx)/D<r*.6)return true}if(false)if(S.map==='village')for(const n of S.npcs)if(!n.hidden&&Math.hypot(n.x-L.x,n.y-L.y)<140&&occ1(x,z,r,n.x,n.y))return true;return false};
@@ -999,7 +1004,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10n</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10o</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
@@ -1235,9 +1240,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
     // only a tree the camera is actually inside is left out (it is behind you); nothing as far away as your hero, or further, ever is
     // a tree fades only when it blocks the view of your hero directly: the camera is inside it, or it stands on the line from the camera
     // to your hero and clearly nearer the camera. Nothing beside, around or ahead of your hero ever fades.
-    const gone=it=>{const L=lead();if(!ey||!L||!S.closeZoom())return false;const qx=it.x+ox,qz=it.y+oz,sc=it.sc||1;if(Math.hypot(qx-L.x,qz-L.y)<18)return false;
-     const ax=ey[0],az=ey[2],bx=L.x-ax,bz=L.y-az,D=Math.hypot(bx,bz)||1,dE=Math.hypot(qx-ax,qz-az);if(dE<15*sc+4)return true;
-     const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-16)return false;const lat=Math.abs((qx-ax)*bz-(qz-az)*bx)/D;return lat<5+9*sc};
+    const gone=it=>S.blocksView(it.x+ox,it.y+oz,it.sc||1);
     if(V3.proj&&c.items&&S.closeZoom())for(const it of c.items)if(/^(fr|tr)/.test(it.k)&&gone(it)){hide=true;break}
     if(!hide){add(c.k,c.make,c.X+ox,c.Z+oz,{f:[0,1],noGh:1});continue}
     // only the trees actually in the way are left out; the rest of the group is drawn one by one

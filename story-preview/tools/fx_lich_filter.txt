@@ -1,0 +1,1 @@
+[0]apad=pad_dur=3.5,asetrate=44100*0.92,aresample=44100,atempo=1.087,asplit=3[a][b][c];[b]asetrate=44100*0.72,aresample=44100,atempo=1.389,lowpass=f=700,volume=-11dB[sub];[c][1]afir,volume=33dB[w];[a][sub][w]amix=inputs=3:weights=1 1 1:normalize=0,alimiter=limit=0.9,loudnorm=I=-18:TP=-1.5:LRA=14

@@ -5629,7 +5629,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- things that block: trees, fences, furniture (circles the heroes, monsters and creatures are pushed out of) ----------
  S.cols=[];const addCol=(x,y,r)=>S.cols.push([x,y,r]);
- const pushOut=(e,er)=>{const air=e.jmp&&(e.rz||0)>4;for(const c of S.cols){if(air&&c[2]<=3.6)continue;const dx=e.x-c[0],dy=e.y-c[1],rr=c[2]+er;if(dx>rr||dx<-rr||dy>rr||dy<-rr)continue;const d=Math.hypot(dx,dy);if(d<rr){const k=d>.01?(rr-d)/d:1,nx=e.x+(d>.01?dx:1)*k,ny=e.y+(d>.01?dy:0)*k;if(floorAt(nx,ny,true)){e.x=nx;e.y=ny}}}};
+ const pushOut=(e,er)=>{const air=e.jmp&&e.jmp.ph==='air'&&(e.rz||0)>4;for(const c of S.cols){if(air&&c[2]<=3.6)continue;const dx=e.x-c[0],dy=e.y-c[1],rr=c[2]+er;if(dx>rr||dx<-rr||dy>rr||dy<-rr)continue;const d=Math.hypot(dx,dy);if(d<rr){const k=d>.01?(rr-d)/d:1,nx=e.x+(d>.01?dx:1)*k,ny=e.y+(d>.01?dy:0)*k;if(floorAt(nx,ny,true)){e.x=nx;e.y=ny}}}};
 
  // ---------- the village outdoors ----------
  S.trees=[];S.grassT=[];S.fences=[];S.flags2=[];S.smoke=[];S.chim=[];
@@ -6257,7 +6257,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // can something walk from where it is to here? (up only by a slope; down a single level at most)
  S.stepOK=(e,nx,ny)=>{if(!S.lv||S.map!=='region'||S.noclip)return true;const a=tAt(e.x,e.y),b=tAt(nx,ny);if(a<0||b<0||a===b||a>=MW*MH||b>=MW*MH)return true;
   const ax=a%MW,ay=a/MW|0,bx=b%MW,by=b/MW|0;if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return S.stepOK(e,nx,e.y)&&S.stepOK({x:nx,y:e.y},nx,ny);
-  const d=S.lv[b]-S.lv[a];if(d<=0)return d>=-1;if(d>1)return false;return S.rp[a]===DIRS.findIndex(q=>q[0]===bx-ax&&q[1]===by-ay)+1};
+  const d=S.lv[b]-S.lv[a];if(d<=0)return d>=-1;if(d>1)return false;if(e.jmp&&e.jmp.ph==='air'&&(e.rz||0)>12)return true;return S.rp[a]===DIRS.findIndex(q=>q[0]===bx-ax&&q[1]===by-ay)+1};
  // the engine's 3D build: raise each tile to its level, tilt the slopes, and add the cliff faces between levels
  S.g3post=v=>{if(!S.lv||S.map!=='region')return;const lv=S.lv,rp=S.rp,lvm=S.lvm;
   for(let i=0;i<v.length;i+=10){const tx=Math.floor(v[i+8]/T),ty=Math.floor(v[i+9]/T);if(tx<0||ty<0||tx>=MW||ty>=MH)continue;const t=tx+ty*MW;
@@ -6505,7 +6505,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // nearby turns to look at them; the speaker looks at whoever they are talking to
  const rot=(f,a)=>{const c=Math.cos(a),s=Math.sin(a);return[f[0]*c-f[1]*s,f[0]*s+f[1]*c]};
  const occ1h=(x,z,r,tx,tz)=>{const e=V3.eye;if(!e)return false;const ax=e[0],az=e[2],bx=tx-ax,bz=tz-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
- S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.swimApply)S.swimApply(L);if(S.fadeOn&&S.fadeOn()){const ld=lead();if(ld)for(const o of L){const e=o.hero;if(!e||e===ld)continue;if(occ1h(e.x,e.y,10,ld.x,ld.y))o.a=Math.min(o.a||1,.18)}}if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
+ S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.swimApply)S.swimApply(L);if(S.jumpLook)S.jumpLook(L);if(S.fadeOn&&S.fadeOn()){const ld=lead();if(ld)for(const o of L){const e=o.hero;if(!e||e===ld)continue;if(occ1h(e.x,e.y,10,ld.x,ld.y))o.a=Math.min(o.a||1,.18)}}if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
   let to=null;if(sp!==ld&&!players.includes(sp))to=ld;else{let bd=140;for(const n of S.npcs){if(!(S.npcVis?S.npcVis(n):!n.hidden))continue;const d=Math.hypot(n.x-sp.x,n.y-sp.y);if(d<bd){bd=d;to=n}}if(!to&&sp!==ld)to=ld}
   for(const o of L){const e=o.ent||o.hero;if(!e)continue;
    if(e===sp){let f=o.f;if(to){const dx=to.x-sp.x,dy=to.y-sp.y,m=Math.hypot(dx,dy)||1;f=[dx/m,dy/m]}
@@ -6656,11 +6656,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ================= jumping =================
  // B (keyboard) or RB (controller, remappable as "Jump"): a short hop. You clear fences, low walls, logs and small
  // creatures' burrows, and land softly off a ledge; it isn't high enough to get up a whole level of cliff.
- S.doJump=p=>{if(!p||!p.alive||p.jmp||S.climb||S.tr||S.dlg||S.cine)return;p.jmp={t:0,dur:30};try{tone(300,.05,'triangle',.03,420)}catch(e){}};
- S.jumpTick=()=>{for(const p of players){const J=p.jmp;if(!J)continue;J.t++;const k=J.t/J.dur;if(S.climb&&S.climb.p===p){p.jmp=null;continue}
-  p.rz=Math.sin(Math.PI*Math.min(1,k))*13;if(k>=1){p.jmp=null;p.rz=0;try{tone(140,.05,'square',.02,100)}catch(e){}}}
+ S.doJump=p=>{if(!p||!p.alive||p.jmp||S.climb||S.tr||S.dlg||S.cine||p.wet===2)return;p.jmp={t:0,prep:5,air:30,land:7};};
+ S.jumpTick=()=>{for(const p of players){const J=p.jmp;if(!J)continue;J.t++;if(S.climb&&S.climb.p===p){p.jmp=null;p.rz=0;continue}
+  const a=J.t-J.prep;if(J.t===J.prep)try{tone(300,.05,'triangle',.03,420)}catch(e){}
+  if(a<0){J.ph='prep';p.rz=0}else if(a<J.air){J.ph='air';p.rz=Math.sin(Math.PI*a/J.air)*21}else if(a<J.air+J.land){if(J.ph!=='land')try{tone(140,.05,'square',.02,100)}catch(e){}J.ph='land';p.rz=0}else{p.jmp=null;p.rz=0}}
   // the others hop too when you do, a moment later, if they are close behind
-  const L=lead();if(L&&L.jmp&&L.jmp.t===6)for(const p of players)if(p!==L&&p.alive&&p.ai&&Math.hypot(p.x-L.x,p.y-L.y)<70)S.doJump(p)};
+  const L=lead();if(L&&L.jmp&&L.jmp.t===8)for(const p of players)if(p!==L&&p.alive&&p.ai&&Math.hypot(p.x-L.x,p.y-L.y)<70)S.doJump(p)};
  addEventListener('keydown',e=>{if(!S.on||state!=='play'||e.code!=='KeyB'||e.repeat||S.dlg)return;if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();S.doJump(lead())},true);
  {let pj=false;S.padJump=()=>{const j=pads.some(d=>d&&d.jump);if(j&&!pj)S.doJump(lead());pj=j}}
  // ================= free look =================
@@ -6710,6 +6711,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const posed=(o,P,tag)=>{const key=o.key+'_'+tag+'p',mk0=o.make,mk=()=>{window.GEST=P;try{return mk0()}finally{window.GEST=null}};if(S.meshReady(key,mk)){o.key=key;o.make=mk;return true}return false};
  S.gestFor=(e,talking)=>{if(!talking){e.gI=-1;return -1}if(e.gI==null||e.gI<0||frame>=(e.gT||0)){let n;do{n=(Math.random()*GPOSE.length)|0}while(n===e.gI&&GPOSE.length>1);e.gI=n;e.gT=frame+40+(Math.random()*35|0)}return e.gI};
  S.gestApply=(o,e,talking)=>{const gi=S.gestFor(e,talking);if(gi>=0){posed(o,GPOSE[gi],'g'+gi);o.tilt=(o.tilt||0)+Math.sin(frame*.11)*.05+.04}};
+ const JPOSE=[[6,1.2,13.6],[6,1.2,13.6]];
+ S.jumpLook=L=>{for(const o of L){const e=o.hero;if(!e||!e.jmp||!e.alive)continue;const J=e.jmp,a=J.t-J.prep;
+   if(J.ph==='prep'){o.sq=1-.16*Math.sin(Math.PI/2*Math.min(1,J.t/J.prep));o.tilt=(o.tilt||0)-.12}
+   else if(J.ph==='air'){const u=a/J.air;o.sq=u<.2?1+.14*(1-u/.2):u>.85?1-.06*(u-.85)/.15:1;o.tilt=(o.tilt||0)-.22*Math.sin(Math.PI*u);posed(o,JPOSE,'jump')}
+   else if(J.ph==='land'){const u=(a-J.air)/J.land;o.sq=1-.18*Math.sin(Math.PI*u);o.tilt=(o.tilt||0)-.1*Math.sin(Math.PI*u)}}};
  S.swimApply=L=>{for(const o of L){const e=o.hero;if(!e||e.wet!==2||!e.alive)continue;const ph=((frame>>4)+e.i)&1;posed(o,SWIM[ph],'s'+ph);o.tilt=-1.3;o.lift=(S.ghEnt?S.ghEnt(e):0)-2.2+Math.sin(frame*.14+e.i)*.6;o.sq=1}};
  // ================= water: banks, foam, flow and surf =================
  // Painted on the ground layer the engine lays over floors and water: sandy or muddy banks along every shore (and the

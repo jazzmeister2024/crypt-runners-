@@ -6039,13 +6039,14 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- what is on the land: trees in blocks, rocks, reeds, fences round fields ----------
  S.ftiles=[];S.rocks=[];S.reeds=[];
+ const isCutT=(x,y)=>!!(S.flags&&S.flags.cut&&S.flags.cut[(S.rgn[0]*MW+x)+','+(S.rgn[1]*MH+y)]);
  const landWorld=()=>{S.trees=[];S.cols=[];S.fences=[];S.flags2=[];S.chim=[];S.smoke=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[];const B=S.rB;
   for(let t=0;t<MW*MH;t++){const x=t%MW,y=t/MW|0,b=B[t],h=h32(x+S.rgn[0]*48,y+S.rgn[1]*40,3);
    if(S.forestT&&S.forestT[t]){S.ftiles.push(t);const tr=S.treeAt(x,y);if(tr&&!S.nearDrop(tr.x,tr.y))addCol(tr.x,tr.y,3.2);continue}
    if(S.fpath&&S.fpath[t])continue;
    if(tiles[t]!==0)continue;
    const cop=vn((x+S.rgn[0]*48)*.09,(y+S.rgn[1]*40)*.09);
-   if(((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02))&&treeOK(x,y)&&!S.nearDrop(x*T+8,y*T+8)){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.8?1:2,sd:h*90,sc:.85+h32(x,y,4)*.35});addCol(x*T+8,y*T+8,v<.45?5:4)}
+   if(((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02))&&treeOK(x,y)&&!S.nearDrop(x*T+8,y*T+8)){const v=h32(x,y,1);if(!isCutT(x,y)){S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.8?1:2,sd:h*90,sc:.85+h32(x,y,4)*.35,tx:x,ty:y});addCol(x*T+8,y*T+8,v<.45?5:4)}}
    else if((b==='hill'&&h<.07)||(b==='foot'&&h<.16)||(b==='beach'&&h<.03)){const sc=.7+h32(x,y,5)*.8;S.rocks.push({x:x*T+8,y:y*T+8,v:(h*30|0)%3,sc});if(sc>=1)addCol(x*T+8,y*T+8,5.5*sc)}
    else if(b==='marsh'&&h<.3)S.reeds.push({x:x*T+4+h32(x,y,6)*8,y:y*T+4+h32(x,y,7)*8});
    else if((b==='meadow'||b==='woods'||b==='hill'||b==='hamlet')&&h>.94&&treeOK(x,y,0))S.bushes.push({x:x*T+8+(h32(x,y,17)-.5)*8,y:y*T+8+(h32(x,y,18)-.5)*8,v:(h*97|0)%3,sc:.8+h32(x,y,19)*.6});
@@ -6088,7 +6089,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const blockModel=(list,X,Z)=>()=>{const M=[];for(const it of list){for(const q of proto(it.k,it.mk))M.push(xfPart(q,it.x-X,it.y-Z,it.sc||1,it.sw,it.z||0))}return M};
  S.blocks=[];
  const makeBlocks=(items,mk)=>{const C=new Map(),out=[];for(const it of items){const k=((it.x/T)>>2)+','+((it.y/T)>>2);if(!C.has(k))C.set(k,[]);C.get(k).push(it)}
-  for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*4*T+32,Z=cy*4*T+32;out.push({k:'blk'+mk+'_'+k.replace(',','x')+'_'+list.length+'b',cx,cy,X,Z,make:blockModel(list,X,Z),n:list.length,pts:list.filter(it=>/^(fr|tr)/.test(it.k)).map(it=>[it.x,it.y,22*(it.sc||1)])})}
+  for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*4*T+32,Z=cy*4*T+32;out.push({k:'blk'+mk+'_'+k.replace(',','x')+'_'+list.length+'b',cx,cy,X,Z,make:blockModel(list,X,Z),items:list,n:list.length,pts:list.filter(it=>/^(fr|tr)/.test(it.k)).map(it=>[it.x,it.y,22*(it.sc||1)])})}
   return out};
  // pieces: 12 x 8 tiles (3 x 2 blocks); far away a whole piece is one low-detail model
  const makePieces=(blocks,mk)=>{const C=new Map();for(const b of blocks){const k=((b.cx/3)|0)+'x'+((b.cy/2)|0);if(!C.has(k))C.set(k,[]);C.get(k).push(b)}
@@ -6104,7 +6105,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(S.map==='region'&&S.thick)for(let t=0;t<MW*MH;t++)if(S.thick[t])for(let k=0;k<2;k++){const x=t%MW,y=t/MW|0;out.push({k:'bs'+((h32(x,y,50+k)*3)|0),mk:()=>bushModel((h32(x,y,50+k)*3)|0),x:x*T+3+h32(x,y,52+k)*10+k*3,y:y*T+3+h32(x,y,54+k)*10,sc:.9+h32(x,y,56+k)*.6,sw:1})}
   for(const b of S.bushes||[])out.push({k:'bs'+b.v,mk:()=>bushModel(b.v),x:b.x,y:b.y,sc:b.sc,sw:1});
   if(S.map==='region')for(const f of S.fences)out.push(f.st?{k:'sw',mk:wallModel,x:f.x,y:f.y,sw:f.d==='v'}:{k:'fe',mk:fenceModel,x:f.x+(f.d==='h'?4:0),y:f.y+(f.d==='v'?4:0),sw:f.d==='v'});
-  if(S.lv&&S.map==='region')for(const it of out)it.z=S.gh(it.x,it.y);
+  if(S.lv&&S.map==='region')for(const it of out)it.z=/^(fr|tr)/.test(it.k)?S.treeBase(it.x,it.y):S.gh(it.x,it.y);
   return out};
  // a model is drawn only once both its near and far versions exist; otherwise they are queued to be built a little each frame
  const meshReady=(key,make)=>{const a=MESH[key],b=MESH[key+'~lo'],now=performance.now();if(a)a.t=now;if(b)b.t=now;if(a&&b)return true;
@@ -6120,7 +6121,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10e</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10g</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
@@ -6318,7 +6319,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const virtBuild=v=>{const j=NB.get(rk(v.rx,v.ry));if(!j||!j.done)return false;const RT=regionTiles(v.rx,v.ry,j.B.slice()),mk='r'+v.rx+'x'+v.ry;
   if(v.lite){Object.assign(v,{fT:RT.fT,thick:RT.thick,fpath:RT.fpath,ropes:RT.ropes,rbr:RT.bridges,lv:RT.lv,rp:RT.rp,lvm:RT.lvm,tl:RT.tl,gm:RT.gm,ro:RT.ro,B:RT.B,houses:RT.houses,marks:RT.marks,mk,pieces:[],ready:true});return true}
   const sv={tiles,gmap,roomOf},so={};for(const k of SBK)so[k]=S[k];
-  try{tiles=RT.tl;gmap=RT.gm;roomOf=RT.ro;S.rB=RT.B;S.houses=RT.houses;S.rgn=[v.rx,v.ry];S.map='region';S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;S.forestT=RT.fT;S.thick=RT.thick;S.fpath=RT.fpath;landWorld();const bl=makeBlocks(S.blockItems(),mk);v.pieces=makePieces(bl,mk)}
+  try{tiles=RT.tl;gmap=RT.gm;roomOf=RT.ro;S.rB=RT.B;S.houses=RT.houses;S.rgn=[v.rx,v.ry];S.map='region';S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;S.forestT=RT.fT;S.thick=RT.thick;S.fpath=RT.fpath;landWorld();const its=S.blockItems();v.items2=its;const bl=makeBlocks(its,mk);v.pieces=makePieces(bl,mk)}
   finally{tiles=sv.tiles;gmap=sv.gmap;roomOf=sv.roomOf;for(const k of SBK)S[k]=so[k]}
   Object.assign(v,{fT:RT.fT,thick:RT.thick,fpath:RT.fpath,ropes:RT.ropes,rbr:RT.bridges,lv:RT.lv,rp:RT.rp,lvm:RT.lvm,tl:RT.tl,gm:RT.gm,ro:RT.ro,B:RT.B,houses:RT.houses,marks:RT.marks,mk,gk:'gr'+mk+'g',ready:true});return true};
  const buildNow=(k,mk)=>{try{if(V3.gl&&!MESH[k]){g3mbuild(k,mk,false);g3mbuild(k,mk,true)}}catch(e){}};
@@ -6348,8 +6349,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    let n=0;for(const c of P.blocks)if(meshReady(c.k,c.make))n++;
    if(n<P.blocks.length&&eD>140&&meshReadyLo(P.k,P.make)){add(P.k,P.make,cx,cz,{f:[0,1],noGh:1});continue}
    for(const c of P.blocks){if(!hasM(c.k)||!inR(c.X+ox,c.Z+oz,70))continue;let hide=false;
+    const gone=it=>{const qx=it.x+ox,qz=it.y+oz,r=22*(it.sc||1);return occluding(qx,qz,r)||(S.fadeOn()&&ey&&Math.hypot(qx-ey[0],qz-ey[2])<r+26)};
     if(V3.proj&&c.pts)for(const q of c.pts){const qx=q[0]+ox,qz=q[1]+oz;if(occluding(qx,qz,q[2])||(S.fadeOn()&&ey&&Math.hypot(qx-ey[0],qz-ey[2])<q[2]+26)){hide=true;break}}
-    if(!hide)add(c.k,c.make,c.X+ox,c.Z+oz,{f:[0,1],noGh:1})}}};
+    if(!hide){add(c.k,c.make,c.X+ox,c.Z+oz,{f:[0,1],noGh:1});continue}
+    // only the trees actually in the way are left out; the rest of the group is drawn one by one
+    if(c.items)for(const it of c.items){if(/^(fr|tr)/.test(it.k)&&gone(it))continue;add('it:'+it.k,it.mk,it.x+ox,it.y+oz,{f:it.sw?[1,0]:[0,1],sc:it.sc||1,noGh:1,lift:it.z||0})}}}};
  // the eight regions round about
  S.skirts=(add,inR)=>{if(!V3.proj||!S.outdoor())return;const cur=S.map==='village'?HV:S.rgn,L=lead();if(!L)return;const det=S.detail();
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cur[0]+dx,ny=cur[1]+dy,V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(!V)continue;
@@ -6521,7 +6525,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // nearby turns to look at them; the speaker looks at whoever they are talking to
  const rot=(f,a)=>{const c=Math.cos(a),s=Math.sin(a);return[f[0]*c-f[1]*s,f[0]*s+f[1]*c]};
  const occ1h=(x,z,r,tx,tz)=>{const e=V3.eye;if(!e)return false;const ax=e[0],az=e[2],bx=tx-ax,bz=tz-az,L2=bx*bx+bz*bz||1,u=((x-ax)*bx+(z-az)*bz)/L2;if(u<=0||u>=1)return false;return Math.hypot(ax+bx*u-x,az+bz*u-z)<r};
- S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.swimApply)S.swimApply(L);if(S.jumpLook)S.jumpLook(L);if(S.fadeOn&&S.fadeOn()){const ld=lead();if(ld)for(const o of L){const e=o.hero;if(!e||e===ld)continue;if(occ1h(e.x,e.y,10,ld.x,ld.y))o.a=Math.min(o.a||1,.18)}}if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
+ S.animTalk=L=>{if(S.liftAll)S.liftAll(L);if(S.swimApply)S.swimApply(L);if(S.jumpLook)S.jumpLook(L);if(S.fadeOn&&S.fadeOn()){const ld=lead(),ey=V3.eye;if(ld){const gone=new Set();for(const p of players)if(p!==ld&&p.alive&&(occ1h(p.x,p.y,13,ld.x,ld.y)||(ey&&Math.hypot(p.x-ey[0],p.y-ey[2])<30)))gone.add(p);
+   // a companion between the camera and your hero is not drawn at all (nor anything they carry)
+   if(gone.size)for(let i=L.length-1;i>=0;i--){const o=L[i],e=o.hero||o.ent||o.owner;if(e&&gone.has(e))L.splice(i,1)}}}if(!S.dlg||S.cine)return;const sp=speaker();if(!sp)return;const ld=lead(),talking=S.speaking(),t=frame;
   let to=null;if(sp!==ld&&!players.includes(sp))to=ld;else{let bd=140;for(const n of S.npcs){if(!(S.npcVis?S.npcVis(n):!n.hidden))continue;const d=Math.hypot(n.x-sp.x,n.y-sp.y);if(d<bd){bd=d;to=n}}if(!to&&sp!==ld)to=ld}
   for(const o of L){const e=o.ent||o.hero;if(!e)continue;
    if(e===sp){let f=o.f;if(to){const dx=to.x-sp.x,dy=to.y-sp.y,m=Math.hypot(dx,dy)||1;f=[dx/m,dy/m]}
@@ -6713,7 +6719,11 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.trail=[];
  const trailPost=(L,k)=>{const T0=S.trail;let want=26+k*20,acc=0,px=L.x,py=L.y;for(let i=T0.length-1;i>=0;i--){const q=T0[i],d=Math.hypot(q[0]-px,q[1]-py);if(acc+d>=want){const u=(want-acc)/(d||1);return[px+(q[0]-px)*u,py+(q[1]-py)*u]}acc+=d;px=q[0];py=q[1]}return[px,py]};
  S.trailTick=()=>{const L=lead();if(!L)return;const T0=S.trail,l=T0[T0.length-1];if(!l||Math.hypot(L.x-l[0],L.y-l[1])>5){T0.push([L.x,L.y]);if(T0.length>80)T0.shift()}if(l&&Math.hypot(L.x-l[0],L.y-l[1])>200)S.trail=[[L.x,L.y]]};
- S.followPosts=L=>{const cs=players.filter(p=>p.joined&&p.alive&&p.ai&&p!==L).sort((a,b)=>a.i-b.i),posts={};cs.forEach((q,k)=>{const P=trailPost(L,k);let side=(k%2?1:-1)*(k===0?0:7);const fx=L.fx||0,fy=L.fy||1;let px=P[0]-fy*side,py=P[1]+fx*side;const vx=px-L.x,vy=py-L.y,dv=Math.hypot(vx,vy);if(dv<44&&(vx*fx+vy*fy)>0){const sd=k%2?1:-1;px=L.x-fx*10-fy*22*sd;py=L.y-fy*10+fx*22*sd}posts[q.i]=[px,py]});return posts};
+ S.followPosts=L=>{const cs=players.filter(p=>p.joined&&p.alive&&p.ai&&p!==L).sort((a,b)=>a.i-b.i),posts={};cs.forEach((q,k)=>{const P=trailPost(L,k);let side=(k%2?1:-1)*(k===0?0:7);const fx=L.fx||0,fy=L.fy||1;let px=P[0]-fy*side,py=P[1]+fx*side;const vx=px-L.x,vy=py-L.y,dv=Math.hypot(vx,vy);if(dv<44&&(vx*fx+vy*fy)>0){const sd=k%2?1:-1;px=L.x-fx*10-fy*22*sd;py=L.y-fy*10+fx*22*sd}posts[q.i]=[px,py]});
+  // fully zoomed in, the camera is just behind you: the companions walk out to your sides instead, never in its line
+  {const ey=V3.eye;if(ey&&V3.proj&&S.fadeOn&&S.fadeOn()){let bx=L.x-ey[0],bz=L.y-ey[2];const d=Math.hypot(bx,bz)||1;bx/=d;bz/=d;
+   cs.forEach((q,k)=>{const sd=k%2?1:-1,o=k<2?20:34;posts[q.i]=[L.x-bz*o*sd-bx*(k<2?2:10),L.y+bx*o*sd-bz*(k<2?2:10)]})}}
+  return posts};
  // ================= seeing far: distant ground lit like open ground, and haze that thickens with distance =================
  // Ground beyond the lit patch round the camera takes the same dim light as unlit ground near you (so the night stays
  // dark but the land runs on), and everything fades into a haze the colour of the horizon: thin on a clear night,
@@ -6790,26 +6800,30 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.cut=S.cut||{};S.flags.cut=S.flags.cut||{};
  const isCut=(x,y)=>!!S.flags.cut[WTK(x,y)];
  // where a forest tile's tree stands (or null if there is none, or it has been felled)
+ S.anyTreeAt=(x,y)=>{const f=S.forestT&&S.forestT[x+y*MW]?S.treeAt(x,y):null;if(f)return f;const t=(S.trees||[]).find(q=>q.tx===x&&q.ty===y);return t&&!isCut(x,y)?{x:t.x,y:t.y,sc:t.sc,v:t.v===1?0:1,wood:1}:null};
  S.treeAt=(x,y)=>{if(h32(x,y,12)>.5||isCut(x,y))return null;const v=(h32(x,y,16)*3|0);return{x:x*T+8+(h32(x,y,13)-.5)*7,y:y*T+8+(h32(x,y,14)-.5)*7,sc:.9+h32(x,y,15)*.55,v}};
  // trees too near the top of a step would hang in the air once the edge is softened; leave those out
- S.nearDrop=(px,py)=>{if(!S.lv||S.map!=='region')return false;const tx=Math.floor(px/T),ty=Math.floor(py/T);if(tx<0||ty<0||tx>=MW||ty>=MH)return false;const L=S.lv[tx+ty*MW];
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=tx+dx,ny=ty+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;if(S.lv[nx+ny*MW]<L||(tiles[nx+ny*MW]===7&&dx*dy===0)){const ex=dx>0?(tx+1)*T:dx<0?tx*T:px,ey=dy>0?(ty+1)*T:dy<0?ty*T:py;if(Math.hypot((dx?ex-px:0),(dy?ey-py:0))<8.5)return true}}return false};
+ const RNG8=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]];
+ S.nearDrop=(px,py)=>{if(!S.lv||S.map!=='region')return false;const g=S.gh(px,py);for(const r of [6,11])for(const [a,b] of RNG8){const x=px+a*r,y=py+b*r;if(S.gh(x,y)<g-7)return true;const tx=Math.floor(x/T),ty=Math.floor(y/T);if(tx>=0&&ty>=0&&tx<MW&&ty<MH&&tiles[tx+ty*MW]===7)return true}return false};
+ S.treeBase=(px,py)=>{let m=S.gh(px,py);for(const [a,b] of RNG8)m=Math.min(m,S.gh(px+a*5,py+b*5));return m-1.5};
  // stamina: chopping wears you out; it comes back while you rest
  S.stam=[100,100,100,100];
  S.stamTick=()=>{for(let i=0;i<4;i++)S.stam[i]=Math.min(100,S.stam[i]+.09)};
  // falling and burning trees
  S.falls2=[];S.fires=[];
- const fellTree=(x,y,fx,fy)=>{const tr=S.treeAt(x,y);if(!tr)return;S.flags.cut[WTK(x,y)]=1;if(S.thick)S.thick[x+y*MW]=0;
-  for(let i=S.cols.length-1;i>=0;i--){const c=S.cols[i];if(Math.abs(c[0]-tr.x)<.5&&Math.abs(c[1]-tr.y)<.5)S.cols.splice(i,1)}
+ const fellTree=(x,y,fx,fy)=>{const tr=S.anyTreeAt(x,y);if(!tr)return;if(tr.wood)S.trees=S.trees.filter(q=>!(q.tx===x&&q.ty===y));S.flags.cut[WTK(x,y)]=1;if(S.thick)S.thick[x+y*MW]=0;
+  for(let i=S.cols.length-1;i>=0;i--){const c=S.cols[i];if(Math.abs(c[0]-tr.x)<.5&&Math.abs(c[1]-tr.y)<.5)S.cols.splice(i,1)}if(S.sync2D)S.sync2D();
   S.falls2.push({x:tr.x,y:tr.y,v:tr.v,sc:tr.sc,f:[fy,-fx],t:0,z:S.gh?S.gh(tr.x,tr.y):0});S.rebuildLand()};
  S.rebuildLand=()=>{try{const items=S.blockItems();S.blocks=S.makeBlocks(items,S.mapKey());S.pieces=S.makePieces(S.blocks,S.mapKey());for(const b of S.blocks)meshReady(b.k,b.make)}catch(e){console.warn(e)}};
- const nearestTree=(p,reach,any)=>{const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T);let best=null,bd=reach;for(let y=ty-2;y<=ty+2;y++)for(let x=tx-2;x<=tx+2;x++){if(x<0||y<0||x>=MW||y>=MH||!S.forestT||!S.forestT[x+y*MW])continue;const tr=S.treeAt(x,y);if(!tr)continue;
+ const nearestTree=(p,reach,any)=>{const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T);let best=null,bd=reach;for(let y=ty-2;y<=ty+2;y++)for(let x=tx-2;x<=tx+2;x++){if(x<0||y<0||x>=MW||y>=MH)continue;const tr=S.anyTreeAt(x,y);if(!tr)continue;
    const dx=tr.x-p.x,dy=tr.y-p.y,d=Math.hypot(dx,dy);if(d<bd&&(any||(dx*(p.fx||0)+dy*(p.fy||0))/(d||1)>.3)){bd=d;best={x,y,tr}}}return best};
- S.forestTick=()=>{if(S.map!=='region'||!S.forestT)return;S.stamTick();
+ S.forestTick=()=>{if(S.map!=='region'||!S.forestT)return;
+  // anyone else swinging at a tree is told who can fell it
+  {const L=lead();if(L&&L.swing&&!L.swing._tt&&L.h.atk!=='axe'){L.swing._tt=1;if(!S.flags.chopWho&&nearestTree(L,20,true)){S.flags.chopWho=1;S.tip('Only Korrin\'s axe can fell trees. Switch to him (Tab) and use his heavy attack: Left Shift, or RT.',320)}}}S.stamTick();
   // chopping: each swing of an axe at a trunk in front of you; three blows fell it
   for(const p of players){if(!p.alive||p.h.atk!=='axe')continue;if(p.swing&&!p.swing._ch){p.swing._ch=1;
     if(!p.swing.heavy){if(!p.ai&&!S.flags.chopTip&&nearestTree(p,20,true)){S.flags.chopTip=1;S.tip('To chop a tree, use a heavy attack: Left Shift, or RT on a controller.',300)}continue}
-    let N=null;if(p._chop){const tr=S.treeAt(p._chop[0],p._chop[1]);if(tr&&Math.hypot(tr.x-p.x,tr.y-p.y)<26)N={x:p._chop[0],y:p._chop[1],tr}}N=N||nearestTree(p,26,true);if(!N)continue;p._chop=[N.x,N.y];
+    let N=null;if(p._chop){const tr=S.anyTreeAt(p._chop[0],p._chop[1]);if(tr&&Math.hypot(tr.x-p.x,tr.y-p.y)<26)N={x:p._chop[0],y:p._chop[1],tr}}N=N||nearestTree(p,26,true);if(!N)continue;p._chop=[N.x,N.y];
     if(S.stam[p.i]<18){if(!p.ai)S.tip('Too tired to chop. Rest a moment.',120);continue}S.stam[p.i]-=18;const k=WTK(N.x,N.y);S.cut[k]=(S.cut[k]||0)+1;try{tone(200+Math.random()*40,.08,'square',.05,140)}catch(e){}puff(N.tr.x,N.tr.y,'#8a6a3a',8);
     if(S.cut[k]>=2){fellTree(N.x,N.y,N.tr.x-p.x||.1,N.tr.y-p.y);try{tone(90,.4,'sawtooth',.05,50)}catch(e){}}}}
   // burning: a flamethrower's flames catch the trees they touch
@@ -6854,20 +6868,26 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const wall2=(g,x,y,sw)=>{g.save();g.translate(x,y);if(sw)g.rotate(Math.PI/2);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-8,0,17,4.6);g.fillStyle='#6a645a';g.fillRect(-8.4,-1.8,16.8,3.6);g.fillStyle='#7a746a';g.fillRect(-7.6,-1.8,7,1.8);g.fillRect(.6,-.1,6.6,1.8);g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=.8;g.strokeRect(-8.4,-1.8,16.8,3.6);g.restore()};
  const thicket2=(g,x,y,seed)=>{g.fillStyle='rgba(4,10,4,.45)';g.fillRect(x,y,T,T);g.strokeStyle='rgba(70,60,30,.95)';g.lineWidth=1;for(let i=0;i<9;i++){const a=h32(seed,i,3)*TAU,px=x+h32(seed,i,4)*T,py=y+h32(seed,i,5)*T;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+Math.cos(a)*6,py+Math.sin(a+1)*6,px+Math.cos(a+.6)*8,py+Math.sin(a+.6)*8);g.stroke()}
   g.fillStyle='rgba(120,30,40,.8)';if(h32(seed,9,6)>.6)g.fillRect(x+h32(seed,9,7)*T,y+h32(seed,9,8)*T,1.4,1.4)};
- const build2=()=>{const k=S.mapKey()+':'+(S.blocks?S.blocks.reduce((n,b)=>n+b.n,0):0)+':'+MW+'x'+MH;if(P2.k===k&&P2.cv)return P2.cv;P2.k=k;
-  const K=2,cv=P2.cv||document.createElement('canvas');cv.width=MW*T*K;cv.height=MH*T*K;const g=cv.getContext('2d');g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,MW*T,MH*T);
-  if(S.map==='region'){for(let t=0;t<MW*MH;t++){const X=(t%MW)*T,Y=(t/MW|0)*T;if(S.fpath&&S.fpath[t]){g.fillStyle='rgba(78,62,40,.75)';g.beginPath();g.ellipse(X+8,Y+8,9,8,0,0,7);g.fill()}else if(S.forestT&&S.forestT[t]){g.fillStyle='rgba(20,30,10,.15)';g.fillRect(X,Y,T,T)}}
-}
-  let items=[];try{items=S.blockItems()}catch(e){}items.sort((a,b)=>a.y-b.y);
+ const P2N=new Map();
+ const build2=(src)=>{const cur=!src;const k=cur?S.mapKey()+':'+(S.blocks?S.blocks.reduce((n,b)=>n+b.n,0):0)+':'+MW+'x'+MH:src.k;
+  const C=cur?P2:(P2N.get(k)||{});if(C.k===k&&C.cv)return C.cv;C.k=k;if(!cur){P2N.set(k,C);if(P2N.size>14){const f=P2N.keys().next().value;P2N.delete(f)}}
+  const K=cur?2:1,cv=C.cv||document.createElement('canvas');C.cv=cv;cv.width=MW*T*K;cv.height=MH*T*K;const g=cv.getContext('2d');g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,MW*T,MH*T);
+  const fpath=cur?S.fpath:src.fpath,fT=cur?S.forestT:src.fT,thick=cur?S.thick:src.thick,isReg=cur?S.map==='region':true;
+  if(isReg&&fT){for(let t=0;t<MW*MH;t++){const X=(t%MW)*T,Y=(t/MW|0)*T;if(fpath&&fpath[t]){g.fillStyle='rgba(78,62,40,.75)';g.beginPath();g.ellipse(X+8,Y+8,9,8,0,0,7);g.fill()}else if(fT[t]){g.fillStyle='rgba(20,30,10,.15)';g.fillRect(X,Y,T,T)}}}
+  let items=[];try{items=cur?S.blockItems():src.items.slice()}catch(e){}items.sort((a,b)=>a.y-b.y);
   for(const it of items){const s=it.sc||1,rot=h32(it.x|0,it.y|0,77)*TAU,k=it.k;
    if(k==='fr0')pine2(g,it.x,it.y,s,rot);else if(k==='fr1')leafy2(g,it.x,it.y,s*1.05,'#22401e','#2c5226','#3a6a32',rot);else if(k==='fr2')leafy2(g,it.x,it.y,s,'#2a4a24','#36602e','#4a7a3a',rot);
    else if(k==='tr1')pine2(g,it.x,it.y,s*1.2,rot);else if(k==='tr2')leafy2(g,it.x,it.y,s*.95,'#5a8a30','#6a9a3a','#8ab85a',rot);else if(/^tr/.test(k))leafy2(g,it.x,it.y,s*1.45,'#2a5226','#386a30','#4e8040',rot);
    else if(/^rk/.test(k))rock2(g,it.x,it.y,s,+k.slice(2)||0,rot);else if(/^bs/.test(k))bush2(g,it.x,it.y,s,+k.slice(2)||0,rot);else if(k==='fe')fence2(g,it.x,it.y,it.sw);else if(k==='sw')wall2(g,it.x,it.y,it.sw)}
   // the trunks you walk into, drawn last so they always show
   for(const it of items)if(/^(fr|tr)/.test(it.k))trunk2(g,it.x,it.y,1.6*(it.sc||1));
-  if(S.map==='region'&&S.thick)for(let t=0;t<MW*MH;t++)if(S.thick[t])thicket2(g,(t%MW)*T,(t/MW|0)*T,t);
+  if(isReg&&thick)for(let t=0;t<MW*MH;t++)if(thick[t])thicket2(g,(t%MW)*T,(t/MW|0)*T,t);
   return cv};
- S.props2D=(c,cx,cy)=>{if(!S.on||!S.open2D||!S.open2D()||V3.on)return;const cv=build2();c.drawImage(cv,cx*2,cy*2,VW*2,VH*2,0,0,VW,VH);
+ S.props2D=(c,cx,cy)=>{if(!S.on||!S.open2D||!S.open2D()||V3.on)return;
+  const cur0=S.map==='village'?HV:S.rgn;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const ox=dx*MW*T-cx,oy=dy*MH*T-cy;if(ox>VW||oy>VH||ox+MW*T<0||oy+MH*T<0)continue;
+   const nx=cur0[0]+dx,ny=cur0[1]+dy;if(isHV(nx,ny))continue;const v=S.virt(nx,ny);if(!v||!v.ready||!v.items2)continue;
+   const cvN=build2({k:'n'+v.mk+':'+v.items2.length,items:v.items2,fT:v.fT,thick:v.thick,fpath:v.fpath});c.drawImage(cvN,ox,oy,MW*T,MH*T)}
+  const cv=build2();c.drawImage(cv,cx*2,cy*2,VW*2,VH*2,0,0,VW,VH);
   for(const f of S.fires||[]){const tr=S.treeAt&&S.treeAt(f.x,f.y);if(!tr)continue;const x=tr.x-cx,y=tr.y-cy,fl=Math.sin(frame*.4+f.x)*1.5;c.fillStyle='rgba(255,120,30,.75)';c.beginPath();c.arc(x,y,8+fl,0,7);c.fill();c.fillStyle='rgba(255,220,90,.85)';c.beginPath();c.arc(x-1,y-1,4+fl*.6,0,7);c.fill()}
   for(const q of S.falls2||[]){if(q.t>840)continue;const x=q.x-cx,y=q.y-cy,k=Math.min(1,q.t/45),L=24*q.sc*k,d=Math.hypot(q.f[0],q.f[1])||1;c.strokeStyle='#5a4028';c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(x+q.f[0]/d*L,y+q.f[1]/d*L);c.stroke();
    blob2(c,x+q.f[0]/d*L,y+q.f[1]/d*L,6*q.sc,'#2a4a24')}};
@@ -6880,6 +6900,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   try{draw()}finally{VW=W0;VH=H0;VS.s=s0;VS.x=x0;VS.y=y0;cam.x=c0;cam.y=c1}};
  // ---------- no two heroes in the same spot: companions step aside from each other and give way to you ----------
  S.sepTick=()=>{if(!S.on||S.cine||S.tr||S.climb)return;const ps=players.filter(p=>p.joined&&p.alive&&!p.inExit);const R=11;
+  {const ld=lead(),ey=V3.eye;if(ld&&ey&&V3.proj&&S.fadeOn&&S.fadeOn())for(const p of ps){if(!p.ai||p===ld)continue;const ax=ey[0],az=ey[2],bx=ld.x-ax,bz=ld.y-az,L2=bx*bx+bz*bz||1,u=((p.x-ax)*bx+(p.y-az)*bz)/L2;if(u<=0||u>=1.05)continue;const cx=ax+bx*u,cz=az+bz*u,dx=p.x-cx,dz=p.y-cz,d=Math.hypot(dx,dz);if(d>16)continue;const L=Math.sqrt(L2),sx=d>.5?dx/d:-bz/L,sz=d>.5?dz/d:bx/L;tryMove(p,p.x+sx*1.1,p.y+sz*1.1,true)}}
   for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j];if(!a.ai&&!b.ai)continue;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=R)continue;
    if(d<.01){const g=(a.i*7+b.i*3)%6;dx=Math.cos(g);dy=Math.sin(g);d=1}const ux=dx/d,uy=dy/d,push=Math.min(1.2,(R-d)*.35);
    if(a.ai&&b.ai){tryMove(a,a.x-ux*push*.5,a.y-uy*push*.5,true);tryMove(b,b.x+ux*push*.5,b.y+uy*push*.5,true)}

@@ -2074,12 +2074,19 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   // where the leader is: the roof lifts and the room darkens to its own light
   const L=lead();S.inB=L?S.hbAt(L.x,L.y):null};
  // ---------- drawing it all in 3D ----------
+ // a ceiling: planks under the floor above, crossed by beams
+ const hbCeiling=b=>{const {M,B}=yUp(),R=b.R,hx=R.W/2,hz=R.D/2,y=(b.tall?b.H:SHH)-.4,alongX=R.W>=R.D;
+  B(0,y,0,hx,.4,hz,'#4a3422');const n=Math.max(2,Math.round((alongX?R.W:R.D)/T));
+  for(let i=0;i<=n;i++){const u=-(alongX?hx:hz)+i*(alongX?R.W:R.D)/n;if(alongX)B(u,y-1.2,0,.9,1,hz,'#2e2012');else B(0,y-1.2,u,hx,1,.9,'#2e2012')}return M};
  const camSide=(b,side)=>{const e=V3.eye;if(!e)return false;const R=b.R;return side==='N'?e[2]<R.Y0:side==='S'?e[2]>R.Y1:side==='W'?e[0]<R.X0:e[0]>R.X1};
  // a building's walls and roof take their light from just outside the wall, not from the dark middle of the building
  // (the engine lights a whole model by one point, and for a house that point was indoors, so houses came out black at night)
  const hbLit=(R,side)=>side==='N'?{lx:R.cx,lz:R.Y0-10}:side==='S'?{lx:R.cx,lz:R.Y1+10}:side==='E'?{lx:R.X1+10,lz:R.cy}:{lx:R.X0-10,lz:R.cy};
  S.hbModels=(add,inR)=>{if(S.map!=='village')return;for(const b of HBL){const R=b.R;if(!inR(R.cx,R.cy,Math.max(R.W,R.D)/2+60))continue;const inside=S.inB===b;
-  for(const side of ['N','S','E','W'])for(let s=0;s<(b.tall?1:b.st);s++){if(inside&&s>0)continue;const cut=inside&&camSide(b,side);add('hbw:'+b.id+side+s+(cut?'c':'')+'h',()=>hbWallModel(b,side,s,cut),R.cx,R.cy,Object.assign({f:[0,1],noGh:1},inside?{}:hbLit(R,side)))}
+  // the camera itself in the room (a low, close camera): whole walls and a ceiling, as a real room; the cutaway is only for a camera outside looking in
+  const ceil=b.tall?b.H:SHH,e=V3.eye,eyeIn=inside&&e&&e[0]>R.X0+1&&e[0]<R.X1-1&&e[2]>R.Y0+1&&e[2]<R.Y1-1&&e[1]<ceil-1;
+  if(eyeIn)add('hbceil:'+b.id+'h',()=>hbCeiling(b),R.cx,R.cy,{f:[0,1],noGh:1,noShadow:1});
+  for(const side of ['N','S','E','W'])for(let s=0;s<(b.tall?1:b.st);s++){if(inside&&s>0)continue;const cut=inside&&!eyeIn&&camSide(b,side);add('hbw:'+b.id+side+s+(cut?'c':'')+'h',()=>hbWallModel(b,side,s,cut),R.cx,R.cy,Object.assign({f:[0,1],noGh:1},inside?{}:hbLit(R,side)))}
   if(!inside){add('hbr:'+b.id+'h',()=>roofModel(b),R.cx,R.cy,Object.assign({f:[0,1],noGh:1},hbLit(R,'S')))}
   if(b.chim&&!inside){const X=R.X0+b.chim[0]*T,Y=R.Y0+b.chim[1]*T;add('hbc:'+b.id+'h',()=>chimModel(b),X,Y,{f:[0,1],noGh:1})}
   // the door leaf, hinged at one side of the opening, swinging inwards

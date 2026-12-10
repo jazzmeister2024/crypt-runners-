@@ -1,0 +1,1 @@
+[0]apad=pad_dur=1.8,asplit[a][b];[b][1]afir,volume=26dB[w];[a][w]amix=inputs=2:weights=1 1:normalize=0,alimiter=limit=0.95

@@ -66,6 +66,14 @@ def design(voices, only):
         v['eleven'] = made.get('voice_id'); VJ.write_text(json.dumps(voices, indent=2, ensure_ascii=False))
         print(f'   saved as voice {v["eleven"]} (other candidates in voice/previews/)')
 
+def add_reverb(path):
+    # soft hall reverb for the narrator: needs ffmpeg; filter and impulse response live next to this script
+    import subprocess, shutil
+    here = pathlib.Path(__file__).parent
+    tmp = path.with_suffix('.dry.mp3'); shutil.move(path, tmp)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(tmp), '-i', str(here / 'reverb_ir.wav'), '-filter_complex', (here / 'reverb_filter.txt').read_text().strip(), '-b:a', '128k', str(path)], check=True)
+    tmp.unlink()
+
 def record(voices, only):
     OUT.mkdir(exist_ok=True)
     idx_path = OUT / 'index.json'
@@ -92,7 +100,9 @@ def record(voices, only):
                 audio = call(f"/v1/text-to-speech/{v['eleven']}?output_format=mp3_44100_128", {'text': s, 'model_id': MODEL, 'voice_settings': st}, raw=True)
             except RuntimeError as e:
                 print('  failed:', w, s[:50], e); continue
-            (OUT / f).write_bytes(audio); idx[k] = f; made += 1; print('  made', f, w, '-', s[:60])
+            (OUT / f).write_bytes(audio)
+            if v.get('reverb'): add_reverb(OUT / f)
+            idx[k] = f; made += 1; print('  made', f, w, '-', s[:60])
             idx_path.write_text(json.dumps(idx, indent=0))
     idx_path.write_text(json.dumps(idx, indent=0))
     print(f'{made} new recordings; {len(idx)} lines have recordings.')

@@ -662,7 +662,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.world=()=>{stepWind();if(S.sepTick)S.sepTick();if(!V3.on&&S.open2D&&S.open2D()){const a=document.getElementById('zIn'),b=document.getElementById('zOut');if(a&&a.hidden){a.hidden=false;b.hidden=false}}if(S.forestTick)S.forestTick();if(S.foeTick)S.foeTick();if(S.swimFx)S.swimFx();if(S.trailTick)S.trailTick();if(S.jumpTick)S.jumpTick();if(S.padJump)S.padJump();if(S.wxTick)S.wxTick();if(S.snowTick)S.snowTick();if((S.trTick&&S.trTick())||(S.climbTick&&S.climbTick()))return;if(S.test){const b=$s('stTestB');if(b&&b.style.display!=='block')b.style.display='block';if(S.fast){const L=lead();if(L&&L.pw)L.pw.speed=Math.max(L.pw.speed||0,30)}}if(S.saveTick)S.saveTick();if(S.edgeGo)S.edgeGo();if(S.compTick){S.compTick();if(frame%20===0)S.orderUI()}try{for(const p of players)if(p.alive)pushOut(p,5);for(const m of mons)if(!m.dead&&!m.boss)pushOut(m,Math.min(8,m.r||6))}catch(e){}
   stepCr();stepSmoke()};
  S.afterGen=()=>{S.deep=false;S.houses=S.map==='village'?HOUSES:S.map==='region'?S.houses:[];if(S.map==='village'){villageLand();villageWorld()}else if(S.map==='region')landWorld();else if(S.map!=='inside'){S.cols=[];S.ftiles=[];S.rocks=[];S.reeds=[];S.bushes=[]}
-  if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad();S.foeGroup=null;S.falls2=[];S.fires=[];if(S.forestFoes)S.forestFoes()};
+  if(S.map==='village'||S.map==='region')buildBlocks(S.blockItems());else S.blocks=[];S.prayed=0;S.spawnAll();if(S.placeRoad)S.placeRoad();S.foeGroup=null;S.falls2=[];S.fires=[];S.chips=[];S.chopQ=[];S.notch={};if(S.forestFoes)S.forestFoes()};
 
  // ---------- 3D models: trees, grass, fences, flags, smoke, creatures, furniture ----------
  const treeModel=v=>{const {M,E,F}=yUp();
@@ -997,7 +997,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10g</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10h</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
@@ -1676,7 +1676,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.cut=S.cut||{};S.flags.cut=S.flags.cut||{};
  const isCut=(x,y)=>!!S.flags.cut[WTK(x,y)];
  // where a forest tile's tree stands (or null if there is none, or it has been felled)
- S.anyTreeAt=(x,y)=>{const f=S.forestT&&S.forestT[x+y*MW]?S.treeAt(x,y):null;if(f)return f;const t=(S.trees||[]).find(q=>q.tx===x&&q.ty===y);return t&&!isCut(x,y)?{x:t.x,y:t.y,sc:t.sc,v:t.v===1?0:1,wood:1}:null};
+ S.anyTreeAt=(x,y)=>{const f=S.forestT&&S.forestT[x+y*MW]?S.treeAt(x,y):null;if(f)return f;const t=(S.trees||[]).find(q=>q.tx===x&&q.ty===y);return t&&!isCut(x,y)?{x:t.x,y:t.y,sc:t.sc,v:t.v===1?0:1,wood:1,wv:t.v}:null};
  S.treeAt=(x,y)=>{if(h32(x,y,12)>.5||isCut(x,y))return null;const v=(h32(x,y,16)*3|0);return{x:x*T+8+(h32(x,y,13)-.5)*7,y:y*T+8+(h32(x,y,14)-.5)*7,sc:.9+h32(x,y,15)*.55,v}};
  // trees too near the top of a step would hang in the air once the edge is softened; leave those out
  const RNG8=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]];
@@ -1686,10 +1686,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.stam=[100,100,100,100];
  S.stamTick=()=>{for(let i=0;i<4;i++)S.stam[i]=Math.min(100,S.stam[i]+.09)};
  // falling and burning trees
- S.falls2=[];S.fires=[];
+ S.falls2=[];S.fires=[];S.chips=[];S.chopQ=[];S.notch={};
  const fellTree=(x,y,fx,fy)=>{const tr=S.anyTreeAt(x,y);if(!tr)return;if(tr.wood)S.trees=S.trees.filter(q=>!(q.tx===x&&q.ty===y));S.flags.cut[WTK(x,y)]=1;if(S.thick)S.thick[x+y*MW]=0;
   for(let i=S.cols.length-1;i>=0;i--){const c=S.cols[i];if(Math.abs(c[0]-tr.x)<.5&&Math.abs(c[1]-tr.y)<.5)S.cols.splice(i,1)}if(S.sync2D)S.sync2D();
-  S.falls2.push({x:tr.x,y:tr.y,v:tr.v,sc:tr.sc,f:[fy,-fx],t:0,z:S.gh?S.gh(tr.x,tr.y):0});S.rebuildLand()};
+  const fd=Math.hypot(fx,fy)||1;S.falls2.push({x:tr.x,y:tr.y,v:tr.v,wv:tr.wood?tr.wv:null,sc:tr.sc,f:[fx/fd,fy/fd],t:0,z:S.treeBase?S.treeBase(tr.x,tr.y):0});S.rebuildLand()};
  S.rebuildLand=()=>{try{const items=S.blockItems();S.blocks=S.makeBlocks(items,S.mapKey());S.pieces=S.makePieces(S.blocks,S.mapKey());for(const b of S.blocks)meshReady(b.k,b.make)}catch(e){console.warn(e)}};
  const nearestTree=(p,reach,any)=>{const tx=Math.floor(p.x/T),ty=Math.floor(p.y/T);let best=null,bd=reach;for(let y=ty-2;y<=ty+2;y++)for(let x=tx-2;x<=tx+2;x++){if(x<0||y<0||x>=MW||y>=MH)continue;const tr=S.anyTreeAt(x,y);if(!tr)continue;
    const dx=tr.x-p.x,dy=tr.y-p.y,d=Math.hypot(dx,dy);if(d<bd&&(any||(dx*(p.fx||0)+dy*(p.fy||0))/(d||1)>.3)){bd=d;best={x,y,tr}}}return best};
@@ -1700,8 +1700,15 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   for(const p of players){if(!p.alive||p.h.atk!=='axe')continue;if(p.swing&&!p.swing._ch){p.swing._ch=1;
     if(!p.swing.heavy){if(!p.ai&&!S.flags.chopTip&&nearestTree(p,20,true)){S.flags.chopTip=1;S.tip('To chop a tree, use a heavy attack: Left Shift, or RT on a controller.',300)}continue}
     let N=null;if(p._chop){const tr=S.anyTreeAt(p._chop[0],p._chop[1]);if(tr&&Math.hypot(tr.x-p.x,tr.y-p.y)<26)N={x:p._chop[0],y:p._chop[1],tr}}N=N||nearestTree(p,26,true);if(!N)continue;p._chop=[N.x,N.y];
-    if(S.stam[p.i]<18){if(!p.ai)S.tip('Too tired to chop. Rest a moment.',120);continue}S.stam[p.i]-=18;const k=WTK(N.x,N.y);S.cut[k]=(S.cut[k]||0)+1;try{tone(200+Math.random()*40,.08,'square',.05,140)}catch(e){}puff(N.tr.x,N.tr.y,'#8a6a3a',8);
-    if(S.cut[k]>=2){fellTree(N.x,N.y,N.tr.x-p.x||.1,N.tr.y-p.y);try{tone(90,.4,'sawtooth',.05,50)}catch(e){}}}}
+    if(S.stam[p.i]<18){if(!p.ai)S.tip('Too tired to chop. Rest a moment.',120);continue}S.stam[p.i]-=18;S.chopQ.push({t:frame+9,p,x:N.x,y:N.y})}}
+  for(let i=S.chopQ.length-1;i>=0;i--){const q=S.chopQ[i];if(frame<q.t)continue;S.chopQ.splice(i,1);const tr=S.anyTreeAt(q.x,q.y);if(!tr)continue;const p=q.p,k=WTK(q.x,q.y);S.cut[k]=(S.cut[k]||0)+1;
+   let dx=p.x-tr.x,dy=p.y-tr.y;const dd=Math.hypot(dx,dy)||1;dx/=dd;dy/=dd;S.notch[k]={x:tr.x,y:tr.y,f:[dx,dy],n:S.cut[k],r:(tr.wood?2.8:2.1)*(tr.sc||1)};
+   // the blow: a hard wooden thock, and chips of pale wood fly out of the cut
+   try{nz(.07,.5,700,260,'bandpass',0,2.2);tone(150,.09,'square',.06,95);tone(520,.03,'triangle',.03,300)}catch(e){}
+   const z0=(S.treeBase?S.treeBase(tr.x,tr.y):0)+5;for(let c=0;c<9;c++){const a=Math.atan2(dy,dx)+(Math.random()-.5)*2.2,sp=.9+Math.random()*1.4;S.chips.push({x:tr.x+dx*2,y:tr.y+dy*2,z:z0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vz:1.2+Math.random()*1.6,t:0,r:Math.random()*6,c:c%3})}
+   if(S.cut[k]>=2){delete S.notch[k];try{tone(240,.7,'sawtooth',.018,110,.05);nz(.5,.5,260,60,'lowpass',.78);tone(70,.35,'sine',.08,40,.78)}catch(e){}fellTree(q.x,q.y,-dx,-dy)}}
+  for(const c of S.chips){c.t++;c.x+=c.vx;c.y+=c.vy;c.z+=c.vz;c.vz-=.16;const g=S.gh?S.gh(c.x,c.y):0;if(c.z<g+.3){c.z=g+.3;c.vx*=.4;c.vy*=.4;c.vz=0}c.r+=c.vz?.4:0}
+  S.chips=S.chips.filter(c=>c.t<240);
   // burning: a flamethrower's flames catch the trees they touch
   for(const s of shots){if(s.k!=='flame'||!s.o)continue;const tx=Math.floor(s.x/T),ty=Math.floor(s.y/T);if(tx<0||ty<0||tx>=MW||ty>=MH||!S.forestT[tx+ty*MW])continue;const tr=S.treeAt(tx,ty);if(!tr||Math.hypot(tr.x-s.x,tr.y-s.y)>11)continue;
    if(!S.fires.some(f=>f.x===tx&&f.y===ty))S.fires.push({x:tx,y:ty,t:0,ox:tx,oy:ty,g:0})}
@@ -1710,9 +1717,18 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(f.t===240){fellTree(f.x,f.y,Math.random()-.5,Math.random()-.5)}}
   S.fires=S.fires.filter(f=>f.t<300);for(const q of S.falls2)q.t++;S.falls2=S.falls2.filter(q=>q.t<900)};
  S.forestModels=(add,inR)=>{if(S.map!=='region')return;const tm=k=>k?()=>forestTreeModel(k):null;
-  for(const q of S.falls2){if(!inR(q.x,q.y,40))continue;const k=Math.min(1,q.t/45),a=(1-Math.cos(Math.PI*k))/2*1.5;add('fr'+q.v+'fall',()=>forestTreeModel(q.v),q.x,q.y,{f:q.f,tilt:a,sc:q.sc,a:q.t>840?1-(q.t-840)/60:1})}
+  for(const q of S.falls2){if(!inR(q.x,q.y,60))continue;const k=Math.min(1,q.t/50),e=k*k*(3-2*k),bo=k>=1&&q.t<62?Math.sin((q.t-50)/12*Math.PI)*.06:0,a=e*1.52-bo;
+   const key=q.wv!=null?'trfall'+q.wv:'fr'+q.v+'fall',mk=q.wv!=null?()=>treeModel3(q.wv):()=>forestTreeModel(q.v);add(key,mk,q.x,q.y,{f:q.f,tilt:FALLS*a,sc:q.sc,noGh:1,lift:q.z,a:q.t>840?1-(q.t-840)/60:1});
+   if(q.t===50)for(let c=0;c<14;c++){const L=(8+Math.random()*30)*q.sc;puff(q.x+q.f[0]*L,q.y+q.f[1]*L,'#6a5a3a',1)}}
+  for(const k in S.notch){const n=S.notch[k];if(!inR(n.x,n.y,40))continue;add('notch'+Math.min(n.n,2)+'n',()=>notchModel(Math.min(n.n,2)),n.x,n.y,{f:n.f,sc:n.r/2.1,noGh:1,lift:S.treeBase?S.treeBase(n.x,n.y):0})}
+  for(const c of S.chips){if(!inR(c.x,c.y,20))continue;add('chip'+c.c,()=>chipModel(c.c),c.x,c.y,{f:[Math.cos(c.r),Math.sin(c.r)],noGh:1,lift:c.z,a:c.t>200?1-(c.t-200)/40:1})}
   for(const f of S.fires){const tr=S.treeAt(f.x,f.y);if(!tr||!inR(tr.x,tr.y,40))continue;const fr=(frame>>2)&1,k=Math.min(1,f.t/40);add('tfire'+fr+'f',()=>treeFireModel(fr),tr.x,tr.y,{f:[0,1],sc:.6+k*.7})}};
  const forestTreeModel=v=>{const {M,E}=mkModel(),s=1,h=(v?46:58)*s,r=(v?13:12)*s;M.push(partF([0,0,0],[0,0,h*.3],r*.17,r*.12,'#3e2a18'));if(v)E(0,0,h*.72,r,r,h*.32,v===2?'#2a4a24':'#22401e');else{M.push(partF([0,0,h*.18],[0,0,h*.62],r,r*.35,'#1c3a22'));M.push(partF([0,0,h*.5],[0,0,h],r*.72,r*.05,'#22462a'))}return M};
+ let FALLS=-1;
+ // the cut: a pale wedge of fresh wood in the side of the trunk that faces the axe, deeper with each blow
+ const notchModel=n=>{const {M,B}=mkModel(),d=.5+n*.45;B(0,2.1-d*.5,4.2,1.9,d,1.1+n*.25,'#e8cc94');B(0,2.1-d,4.2,1.5,.12,.7+n*.2,'#b08a50');B(0,2.0-d*.3,5.1+n*.12,1.9,d*.8,.18,'#5a3e22');B(0,2.0-d*.3,3.3-n*.12,1.9,d*.8,.18,'#5a3e22');return M};
+ const chipModel=c=>{const {M,B}=mkModel();B(0,0,0,.55,.35,.18,['#e8cc94','#d8b878','#8a6a3a'][c]);return M};
+ const treeModel3=v=>typeof treeModel==='function'?treeModel(v):forestTreeModel(1);
  const treeFireModel=fr=>{const {M,E}=mkModel();for(let i=0;i<6;i++){const a=i/6*TAU+fr*.5,z=14+i*6;E(Math.cos(a)*6,Math.sin(a)*6,z,5+(i%2)*2,5+(i%2)*2,8,i%2?'#ff7a20':'#ffc040',1)}E(0,0,40,6,6,10,'#ffe070',1);return M};
  // who is in the woods: robbers on the paths, beasts and bats in the deep parts. Once beaten they stay beaten.
  S.forestFoes=()=>{if(S.map!=='region'||!S.forestT)return;const key='foes:'+S.rgn.join(',');if(S.flags[key])return;let n=0;for(const v of S.forestT)n+=v;if(n<160)return;

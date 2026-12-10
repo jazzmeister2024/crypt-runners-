@@ -30,6 +30,8 @@ HOOKS = [
     # a low ambient light for models (Story Mode outdoors at night), so buildings read as shapes in the dark instead of black blocks
     ("uniform vec4 uTint;uniform float uSh;uniform sampler2D uDk;", "uniform vec4 uTint;uniform float uSh;uniform float uAmbS;uniform sampler2D uDk;"),
     ("  c+=base*acc*1.35;", "  c+=base*acc*1.35;c=max(c,base*uAmbS);"),
+    # Story Mode can add lights of its own (the Dawnfire beacon) that light the figures and models near them
+    (" V3.lgF=frame;V3.lg=A;return A}", " if(STORY.on&&STORY.lights)STORY.lights(A);V3.lgF=frame;V3.lg=A;return A}"),
     ("<title>DarkBarrow</title>", "<title>DarkBarrow Story Mode preview</title>"),
     # houses, the tower and anything else Story Mode adds to the 3D scene
     ("for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;", "if(STORY.on)STORY.models(add,inR);for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;"),

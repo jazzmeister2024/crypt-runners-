@@ -6046,7 +6046,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    if(S.fpath&&S.fpath[t])continue;
    if(tiles[t]!==0)continue;
    const cop=vn((x+S.rgn[0]*48)*.09,(y+S.rgn[1]*40)*.09);
-   if(((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02))&&treeOK(x,y)&&!S.nearDrop(x*T+8,y*T+8)){const v=h32(x,y,1);if(!isCutT(x,y)){S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.8?1:2,sd:h*90,sc:.85+h32(x,y,4)*.35,tx:x,ty:y});addCol(x*T+8,y*T+8,v<.45?5:4)}}
+   if(((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02))&&treeOK(x,y)&&!S.nearDrop(x*T+8,y*T+8)){const v=h32(x,y,1);if(!isCutT(x,y)){S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.8?1:2,sd:h*90,sc:.85+h32(x,y,4)*.35,tx:x,ty:y});addCol(x*T+8,y*T+8,3.4)}}
    else if((b==='hill'&&h<.07)||(b==='foot'&&h<.16)||(b==='beach'&&h<.03)){const sc=.7+h32(x,y,5)*.8;S.rocks.push({x:x*T+8,y:y*T+8,v:(h*30|0)%3,sc});if(sc>=1)addCol(x*T+8,y*T+8,5.5*sc)}
    else if(b==='marsh'&&h<.3)S.reeds.push({x:x*T+4+h32(x,y,6)*8,y:y*T+4+h32(x,y,7)*8});
    else if((b==='meadow'||b==='woods'||b==='hill'||b==='hamlet')&&h>.94&&treeOK(x,y,0))S.bushes.push({x:x*T+8+(h32(x,y,17)-.5)*8,y:y*T+8+(h32(x,y,18)-.5)*8,v:(h*97|0)%3,sc:.8+h32(x,y,19)*.6});
@@ -6121,7 +6121,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10h</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10i</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
@@ -6308,7 +6308,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // edge and the next region simply becomes the one you are in; everyone keeps their place. No fade, no jump.
  const NB=new Map(),NBQ=[],VL=new Map(),VQ=[],rk=(rx,ry)=>rx+','+ry,isHV=(rx,ry)=>rx===HV[0]&&ry===HV[1];
  const nbJob=(rx,ry)=>{const k=rk(rx,ry);if(NB.has(k))return NB.get(k);const j={rx,ry,y:0,B:new Array(MW*MH),C:null,done:false};NB.set(k,j);NBQ.push(j);return j};
- const nbStep=budget=>{const t0=performance.now();while(NBQ.length&&performance.now()-t0<budget){const j=NBQ[0];if(NB.get(rk(j.rx,j.ry))!==j){NBQ.shift();continue}const x0=j.rx*RX,y0=j.ry*RY;if(!j.C)j.C=ctxFor(x0,y0,x0+RX,y0+RY);
+ const nbStep=budget=>{const t0=performance.now();
+  for(let i=NBQ.length-1;i>=0;i--){const j=NBQ[i];if(NB.get(rk(j.rx,j.ry))!==j||(!j.done&&ringOf(j.rx,j.ry)>5)){if(NB.get(rk(j.rx,j.ry))===j){NB.delete(rk(j.rx,j.ry));const v=VL.get(rk(j.rx,j.ry));if(v&&!v.ready)VL.delete(rk(j.rx,j.ry))}NBQ.splice(i,1)}}
+  NBQ.sort((a,b)=>ringOf(a.rx,a.ry)-ringOf(b.rx,b.ry)||a.y-b.y);
+  while(NBQ.length&&performance.now()-t0<budget){const j=NBQ[0];if(NB.get(rk(j.rx,j.ry))!==j){NBQ.shift();continue}const x0=j.rx*RX,y0=j.ry*RY;if(!j.C)j.C=ctxFor(x0,y0,x0+RX,y0+RY);
    for(let x=0;x<MW;x++)j.B[x+j.y*MW]=biome(x0+(x+.5)*.5,y0+(j.y+.5)*.5,j.C);if(++j.y>=MH){j.done=true;j.C=null;NBQ.shift()}}};
  S.nbTake=(rx,ry)=>{const j=NB.get(rk(rx,ry));return j&&j.done?j.B.slice():null};
  // a neighbour as it will be: tiles, houses, landmarks, and its woods as blocks and pieces (built in a sandbox so nothing in play is touched)
@@ -6349,8 +6352,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    let n=0;for(const c of P.blocks)if(meshReady(c.k,c.make))n++;
    if(n<P.blocks.length&&eD>140&&meshReadyLo(P.k,P.make)){add(P.k,P.make,cx,cz,{f:[0,1],noGh:1});continue}
    for(const c of P.blocks){if(!hasM(c.k)||!inR(c.X+ox,c.Z+oz,70))continue;let hide=false;
-    const gone=it=>{const qx=it.x+ox,qz=it.y+oz,r=22*(it.sc||1);return occluding(qx,qz,r)||(S.fadeOn()&&ey&&Math.hypot(qx-ey[0],qz-ey[2])<r+26)};
-    if(V3.proj&&c.pts)for(const q of c.pts){const qx=q[0]+ox,qz=q[1]+oz;if(occluding(qx,qz,q[2])||(S.fadeOn()&&ey&&Math.hypot(qx-ey[0],qz-ey[2])<q[2]+26)){hide=true;break}}
+    // a tree fades only when it is truly between the camera and your hero: clearly nearer the camera than you, in a narrow cone towards you,
+    // and never within a few steps of your hero (so nothing beside or ahead of you is ever hidden)
+    const gone=it=>{const L=lead();if(!ey||!L||!S.fadeOn())return false;const qx=it.x+ox,qz=it.y+oz;if(Math.hypot(qx-L.x,qz-L.y)<26)return false;
+     const ax=ey[0],az=ey[2],bx=L.x-ax,bz=L.y-az,D=Math.hypot(bx,bz)||1,u=((qx-ax)*bx+(qz-az)*bz)/(D*D);if(u<=-.05||u*D>D-18)return false;
+     const lat=Math.hypot(ax+bx*u-qx,az+bz*u-qz);return lat<8+12*(it.sc||1)*Math.max(.3,u)||Math.hypot(qx-ax,qz-az)<10};
+    if(V3.proj&&c.items&&S.fadeOn())for(const it of c.items)if(/^(fr|tr)/.test(it.k)&&gone(it)){hide=true;break}
     if(!hide){add(c.k,c.make,c.X+ox,c.Z+oz,{f:[0,1],noGh:1});continue}
     // only the trees actually in the way are left out; the rest of the group is drawn one by one
     if(c.items)for(const it of c.items){if(/^(fr|tr)/.test(it.k)&&gone(it))continue;add('it:'+it.k,it.mk,it.x+ox,it.y+oz,{f:it.sw?[1,0]:[0,1],sc:it.sc||1,noGh:1,lift:it.z||0})}}}};
@@ -6397,7 +6404,13 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const RING=[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]];for(let r=2;r<=4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(Math.max(Math.abs(dx),Math.abs(dy))===r)RING.push([dx,dy]);
  S.edgeGo=()=>{if(!(S.map==='region'||S.map==='village'))return;
   // get the land round about ready, nearest first
-  nbStep(3);if(VQ.length){const v=VL.get(VQ[0]);if(!v)VQ.shift();else if(v.ready||virtBuild(v))VQ.shift();else if(!NB.has(VQ[0]))nbJob(v.rx,v.ry)}
+  {const L=lead(),c=S.map==='village'?HV:S.rgn;let urgent=false;if(L&&c&&S.map==='region'){const tx=L.x/T,ty=L.y/T,dx=tx<8?-1:tx>MW-8?1:0,dy=ty<8?-1:ty>MH-8?1:0;
+    for(const [ax,ay] of [[dx,0],[0,dy],[dx,dy]]){if(!ax&&!ay)continue;const k=rk(c[0]+ax,c[1]+ay);if(isHV(c[0]+ax,c[1]+ay))continue;const v=VL.get(k);if(!v||!v.ready){urgent=true;if(!v)virt(c[0]+ax,c[1]+ay)}}}
+   if(frame%30===0)for(const [k,v] of VL)if(!v.ready&&ringOf(v.rx,v.ry)<=5&&VQ.indexOf(k)<0)VQ.push(k);
+   for(let i=VQ.length-1;i>=0;i--){const v=VL.get(VQ[i]);if(!v||v.ready||ringOf(v.rx,v.ry)>5){if(v&&!v.ready)VL.delete(VQ[i]);VQ.splice(i,1)}}
+   VQ.sort((a,b)=>{const va=VL.get(a),vb=VL.get(b);return ringOf(va.rx,va.ry)-ringOf(vb.rx,vb.ry)});
+   nbStep(urgent?24:3);
+   for(let i=0;i<VQ.length;i++){const v=VL.get(VQ[i]);const j=NB.get(VQ[i]);if(!j){nbJob(v.rx,v.ry);continue}if(j.done){if(virtBuild(v))VQ.splice(i,1);break}}}
   const cur=S.map==='village'?HV:S.rgn;for(const [dx,dy] of RING)if(!isHV(cur[0]+dx,cur[1]+dy))virt(cur[0]+dx,cur[1]+dy);
   // forget land more than three regions away
   if(frame%240===0)for(const [k,v] of VL){if(Math.max(Math.abs(v.rx-cur[0]),Math.abs(v.ry-cur[1]))>5){VL.delete(k);NB.delete(k);const i=VQ.indexOf(k);if(i>=0)VQ.splice(i,1)}}
@@ -6683,14 +6696,14 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const a=J.t-J.prep;if(J.t===J.prep)try{tone(300,.05,'triangle',.03,420)}catch(e){}
   if(a<0){J.ph='prep';p.rz=0}else if(a<J.air){J.ph='air';p.rz=Math.sin(Math.PI*a/J.air)*21}else if(a<J.air+J.land){if(J.ph!=='land')try{tone(140,.05,'square',.02,100)}catch(e){}J.ph='land';p.rz=0}else{p.jmp=null;p.rz=0}}
   // companions jump only when they have a reason: to get up a step they are stuck below, or to leap clear of a shot
-  const L=lead();for(const p of players){if(p===L||!p.alive||!p.ai||p.jmp)continue;p._jcd=Math.max(0,(p._jcd||0)-1);if(p._jcd)continue;
+  const L=lead();for(const p of players){if(!p.alive||p.jmp||(p===L&&p.ai)||(!p.ai&&p!==L))continue;p._jcd=Math.max(0,(p._jcd||0)-1);if(p._jcd)continue;
    // stuck: trying to move but going nowhere, with the ground one level up just ahead
    const mv=Math.hypot(p.x-(p._jx??p.x),p.y-(p._jy??p.y));p._jx=p.x;p._jy=p.y;p._stk=p.mv&&mv<.15?(p._stk||0)+1:0;
-   if(p._stk>18&&S.lv&&S.map==='region'){const fx=p.fx||0,fy=p.fy||0,a=Math.floor(p.x/T)+Math.floor(p.y/T)*MW,bx=Math.floor((p.x+fx*12)/T),by=Math.floor((p.y+fy*12)/T);
+   if(p._stk>(p.ai?18:12)&&S.lv&&S.map==='region'){const fx=p.fx||0,fy=p.fy||0,a=Math.floor(p.x/T)+Math.floor(p.y/T)*MW,bx=Math.floor((p.x+fx*12)/T),by=Math.floor((p.y+fy*12)/T);
     if(bx>=0&&by>=0&&bx<MW&&by<MH&&S.lv[bx+by*MW]===S.lv[a]+1&&tiles[bx+by*MW]===0){S.doJump(p);p._jcd=50;p._stk=0;continue}}
    // a bolt or arrow about to hit: sometimes they leap it (other times they sidestep as before)
    for(const q of shots){if(q.o||q.k==='rock')continue;const sp=Math.hypot(q.vx||0,q.vy||0);if(sp<.3)continue;const ox=p.x-q.x,oy=p.y-q.y,al=(ox*q.vx+oy*q.vy)/sp;if(al<8||al>34)continue;
-    if(Math.abs((ox*q.vy-oy*q.vx)/sp)<6){p._jcd=40;if(Math.random()<.4)S.doJump(p);break}}}};
+    if(!p.ai)break;if(Math.abs((ox*q.vy-oy*q.vx)/sp)<6){p._jcd=40;if(Math.random()<.4)S.doJump(p);break}}}};
  addEventListener('keydown',e=>{if(!S.on||state!=='play'||e.code!=='KeyB'||e.repeat||S.dlg)return;if(e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();S.doJump(lead())},true);
  {let pj=false;S.padJump=()=>{const j=pads.some(d=>d&&d.jump);if(j&&!pj)S.doJump(lead());pj=j}}
  // ================= free look =================

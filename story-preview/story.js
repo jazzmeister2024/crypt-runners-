@@ -136,7 +136,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.start=()=>{S.on=true;S.map='village';
   players.forEach((p,i)=>{p.joined=true;p.ai=i!==0;p.src=i;setClass(i,i)});
   startGame(1);
-  players.forEach((p,i)=>{p.nick=S.NAMES[i];p.hp=800});hud();
+  players.forEach((p,i)=>{p.nick=S.NAMES[i];p.hp=800});hud();S.heroLoad();
   S.state='arrive';S.cp={map:'village',x:13,y:27};
   quest('night','The First Night','main',['Meet the others at the Lantern Inn: talk to Mother Greaves','Reach the East Gate','Hold the East Gate with Captain Hale','Protect Wenna while she relights the gate lanterns (0/4)','Destroy the grave nests in the old graveyard','Defeat the Grave Knight','Meet Maren on Beacon Hill']);
   S.tip(document.body.classList.contains('touch')?'Walk to Mother Greaves outside the inn and tap TALK.':'Walk to Mother Greaves outside the inn and press R (or Y on a controller) to talk. Tab switches hero, J opens the journal.',600)};
@@ -1448,6 +1448,18 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // the arcade announcer ("Welcome, Korrin", "Brynja is starving!", "Beware the ...!") speaks in the narrator's recorded voice;
  // its lines are listed in tools/make_voices.py. A line with no recording is shown but not spoken, so the browser's own voice never cuts in.
  S.speak=(t,prio)=>{const f=S.vman&&S.vman[S.vkey('Narrator',t)];if(f)S.playRec(f,prio>=3);return true};
+ // ---------- hero battle sounds: attacks, heavy blows, pain, going down and laughs, recorded in each hero's own voice ----------
+ // (tools/make_hero_sounds.py lists them in voice/hero.json). Several takes of each; a random one plays, never the same one twice running.
+ S.hsnd=null;S.hbuf={};S.hlast={};S.hsrc={};
+ if(location.protocol!=='file:')try{fetch('voice/hero.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{S.hsnd=j;S.heroLoad()}).catch(()=>{})}catch(e){}
+ S.heroLoad=()=>{if(!S.hsnd||!ac||S.hLoading)return;S.hLoading=1;for(const h in S.hsnd)for(const k in S.hsnd[h])for(const f of S.hsnd[h][k])
+   fetch('voice/'+f).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{S.hbuf[f]=buf}).catch(()=>{})};
+ S.heroSnd=(p,kind)=>{const nm=S.NAMES[p.i],H=S.hsnd&&S.hsnd[nm];if(!H)return false;if(muted||!ac)return true;S.heroLoad();
+  const L=(H[kind]&&H[kind].length?H[kind]:kind==='heavy'?H.atk:null)||[],ready=L.filter(f=>S.hbuf[f]);if(!ready.length)return true;
+  let c=ready.filter(f=>f!==S.hlast[nm+kind]);if(!c.length)c=ready;const f=c[Math.random()*c.length|0];S.hlast[nm+kind]=f;
+  try{const old=S.hsrc[nm];if(old)try{old.stop()}catch(e){}
+   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=S.hbuf[f];s.playbackRate.value=.97+Math.random()*.06;g.gain.value=p.ai?.6:.85;s.connect(g);g.connect(ac.destination);s.start();S.hsrc[nm]=s;s.onended=()=>{if(S.hsrc[nm]===s)S.hsrc[nm]=null}}catch(e){}
+  return true};
  // ================= walking through doors, climbing ladders and stairs =================
  // Doors swing open and the party walks through them; the view dims as you step into the dark doorway and lifts again
  // as you come in the other side, the door closing behind you. Ladders, hatches and stairs are climbed: hold up (or

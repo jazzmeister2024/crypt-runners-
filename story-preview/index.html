@@ -4468,7 +4468,7 @@ void main(){vec3 p=aP+aN*uX.x,nn=aN;vMP=aP;
  /* the body as jointed parts: arms turn at the shoulders, the head at the neck, the upper body at the hips; knees bend to crouch and the weight shifts from leg to leg */
  if(uPv.w>0.0){float rg=floor(floor(aC.a+0.001)/20.0+0.001);
   if(rg>1.5&&rg<3.5){float sd=rg<2.5?1.0:-1.0;vec3 pv=vec3(sd*uPv.x,0.0,uPv.y);float aw=smoothstep(0.5,2.8,length(p-pv)*min(1.0,6.4/max(uPv.w,0.1))),pa=(rg<2.5?uA3.x:uA3.z)*aw,ra=-(rg<2.5?uA3.y:uA3.w)*sd*aw;p=pv+rY(rX(p-pv,-pa),ra);nn=rY(rX(nn,-pa),ra);}
-  if(rg>0.5&&rg<1.5){vec3 pv=vec3(0.0,0.0,uPv.z);float hw=smoothstep(uPv.z-0.6*uPv.w/6.4,uPv.z+1.4*uPv.w/6.4,p.z);p=pv+rZ(rX(p-pv,uA2.y*hw),uA2.x*hw);nn=rZ(rX(nn,uA2.y*hw),uA2.x*hw);}
+  if(rg>0.5&&rg<1.5){vec3 pv=vec3(0.0,0.0,uPv.z);float hw=smoothstep(uPv.z-0.6*uPv.w/6.4,uPv.z+0.15*uPv.w/6.4,p.z);p=pv+rZ(rX(p-pv,uA2.y*hw),uA2.x*hw);nn=rZ(rX(nn,uA2.y*hw),uA2.x*hw);}
   if(rg<3.5){float wt=smoothstep(uPv.w-1.5,uPv.w+2.0,p.z);vec3 pv=vec3(0.0,0.0,uPv.w);p=pv+rZ(rX(rY(p-pv,uA1.z*wt),uA1.y*wt),uA1.x*wt);if(wt>0.5)nn=rZ(rX(rY(nn,uA1.z),uA1.y),uA1.x);float f0=clamp(p.z/max(uPv.w,1.0),0.0,1.0);p.z-=uA1.w*f0;p.x+=uA2.z*f0;}
   else{float f=clamp(p.z/max(uPv.w,1.0),0.0,1.0);p.z-=uA1.w*f;p.x+=uA2.z*f;p.y+=uA2.w*(1.0-f)*(rg<4.5?1.0:-1.0);}}
  float cs=cos(uX.z),sn=sin(uX.z);vec2 xy=vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs),nxy=vec2(nn.x*cs-nn.y*sn,nn.x*sn+nn.y*cs);
@@ -6120,7 +6120,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10c</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10d</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};

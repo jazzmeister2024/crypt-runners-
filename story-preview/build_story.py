@@ -61,6 +61,10 @@ HOOKS = [
     ("function updateDisc(){if(!tiles)return;", "function updateDisc(){if(typeof STORY==='object'&&STORY.on){DISC=null;return}if(!tiles)return;"),
     ("cam.x=clamp(x/a.length-VW/2,0,MW*T-VW);cam.y=clamp(y/a.length-VH/2,0,MH*T-VH)}", "if(STORY.on&&STORY.open2D&&STORY.open2D()){cam.x=x/a.length-VW/2;cam.y=y/a.length-VH/2}else{cam.x=clamp(x/a.length-VW/2,0,MW*T-VW);cam.y=clamp(y/a.length-VH/2,0,MH*T-VH)}}"),
     ("ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);", "if(STORY.on&&STORY.draw2DNb)STORY.draw2DNb(ctx,cx,cy);ctx.drawImage(mc,cx*RS,cy*RS,VW*RS,VH*RS,0,0,VW,VH);"),
+    ("attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;", "attribute vec3 aP;attribute vec2 aT;attribute vec2 aL;attribute float aS;attribute vec2 aC;uniform mat4 uM;uniform float uTmV;uniform vec2 uWave;"),
+    ("void main(){vec3 p=aP;vWl=0.0;", "void main(){vec3 p=aP;if(abs(aS-2.96)<.004||abs(aS-2.97)<.004){float amp=abs(aS-2.96)<.004?uWave.x:uWave.y;p.y+=(sin(p.x*.05+uTmV*.045)*.6+sin(p.z*.07-uTmV*.034+p.x*.02)*.4)*amp;}vWl=0.0;"),
+    ("}else c=texture2D(uTex,vT);if(c.a<0.04)discard;", "}else c=texture2D(uTex,vT);if(vF>0.5&&vF<1.5&&(abs(vS-.96)<.004||abs(vS-.97)<.004)){float sea=abs(vS-.96)<.004?1.0:0.0;vec2 wp=vSP*0.045;float t=uTm*0.004;float n=vn2(wp+vec2(t,t*.6))*.6+vn2(wp*2.7-vec2(t*1.3,t*.4))*.4;vec3 deep=mix(vec3(.05,.13,.17),vec3(.03,.09,.16),sea),lite=mix(vec3(.17,.31,.36),vec3(.13,.26,.37),sea);vec3 col=mix(deep,lite,smoothstep(.3,.85,n));col+=smoothstep(.8,.95,vn2(wp*6.0+vec2(t*2.0,-t)))*.12;c=vec4(col/max(vS,.5),1.0);}if(c.a<0.04)discard;"),
+    ("if(v===7){const ph=frame*.04+t;", "if(v===7){if(typeof STORY==='object'&&STORY.on&&ctx===dyg)continue;const ph=frame*.04+t;"),
     ("function g3follow(){", "function g3follow(){if(STORY.on&&STORY.camFol)return STORY.camFol;"),
     # outdoors the view reaches the horizon (the far scenery sits up to about 6000 units away)
     ("m4persp(C.fov,asp,lpOn?3:6,1600)", "m4persp(C.fov,asp,lpOn?3:6,STORY.on&&STORY.outdoor()?6600:1600)"),

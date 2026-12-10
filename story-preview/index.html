@@ -5283,8 +5283,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   ['BRYNJA STORMWARD','The Shieldmaiden walked the coast road from Saltmere, where her father\'s lighthouse had gone dark.\nThe letter called her "keeper\'s daughter".'],
   ['ALDOUS WREN','The Wizard came by cart from Kingsreach with a burned page hidden in his sleeve.\nThe letter said: bring what you found in the ledger.'],
   ['ELOWEN THORNWHISPER','The ranger slipped out of the Hollow Copse, an exile from the Whisperwood.\nThe letter promised the Dawnfire could heal her forest.']];
- let card=0;const showCard=()=>{$s('stCT').textContent=INTRO[card][0];$s('stCB').textContent=INTRO[card][1];$s('stGo').textContent=card===0?'Begin':'Continue';if(card>0&&S.voice)S.voice('Narrator',INTRO[card][0].replace(/^[A-Z ]+$/,t=>t.toLowerCase())+'. '+INTRO[card][1])};
- const cardGo=()=>{try{unlockAudio()}catch(e){}if(S.musOpening)S.musOpening();if(S.ended){location.reload();return}card++;if(card>=INTRO.length){$s('stCard').hidden=true;S.start();return}showCard()};
+ S.INTRO=INTRO; let card=0;const showCard=()=>{$s('stCT').textContent=INTRO[card][0];$s('stCB').textContent=INTRO[card][1];$s('stGo').textContent=card===0?'Begin':'Continue';if(card>0&&S.voice)S.voice('Narrator',INTRO[card][0].replace(/^[A-Z ]+$/,t=>t.toLowerCase())+'. '+INTRO[card][1])};
+ const cardGo=()=>{try{unlockAudio()}catch(e){}if(S.musOpening)S.musOpening();if(S.ended){location.reload();return}if(card===0&&S.playIntro){card=INTRO.length;$s('stCard').hidden=true;S.start();S.playIntro();return}card++;if(card>=INTRO.length){$s('stCard').hidden=true;S.start();return}showCard()};
  $s('stGo').onclick=e=>{e.stopPropagation();cardGo()};showCard();
  const ending=()=>{S.ended=true;const side=['round','iron','aurel'].filter(k=>S.Q[k]&&S.Q[k].done).length;$s('stCT').textContent='END OF THE HEARTHVALE PREVIEW';
   $s('stCB').textContent=`The fellowship sets out for ${S.vote||'the north'}.\n\nSide quests completed: ${side} of 3\nGold found: ${S.gold}\n\nAct II, the open kingdom, comes in a later build.`;$s('stGo').textContent='Play again';$s('stCard').hidden=false};
@@ -5513,7 +5513,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(label)lbl(label,ax-dx*34,clamp(ay-dy*26+3,14,VH-6),col,6)};
  // which way a world point lies, as a far-off screen point for the edge arrows
  const dirPt=(x,y,cx,cy)=>{if(V3.proj){const fx=V3.fol?V3.fol.x:V3.fx,fz=V3.fol?V3.fol.y:V3.fz;const a=wrapA(Math.atan2(x-fx,-(y-fz))-V3.yaw);return[VW/2+Math.sin(a)*4000,VH/2-Math.cos(a)*4000]}return SP(x,y,cx,cy)};
- S.guide=(cx,cy)=>{if(!S.on)return;ctx.save();try{ctx.globalAlpha=1;if(S.drawWorld)S.drawWorld(cx,cy);if(S.dlg||S.ended){ctx.restore();return}
+ S.guide=(cx,cy)=>{if(S.introOn)return;if(!S.on)return;ctx.save();try{ctx.globalAlpha=1;if(S.drawWorld)S.drawWorld(cx,cy);if(S.dlg||S.ended){ctx.restore();return}
   if(S.map==='village'&&!V3.proj){const q=SP(14*T,10*T,cx,cy),f=S.flags.relit?1:.5,r=(5+Math.sin(frame/4))*f;ctx.fillStyle='rgba(255,140,40,.35)';ctx.beginPath();ctx.arc(q[0],q[1],r*2.2,0,7);ctx.fill();ctx.fillStyle='#ffb040';ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();ctx.fillStyle='#fff0a0';ctx.beginPath();ctx.arc(q[0],q[1],r*.45,0,7);ctx.fill()}
   const L=lead();
   for(const n of S.npcs){if(!S.npcVis(n))continue;const mk=S.mark(n),close=L&&Math.hypot(L.x-n.x,L.y-n.y)<90;if(!mk&&!close)continue;const q=scr(n.x,n.y,V3.proj?23:14,cx,cy);if(!q||q[0]<0||q[0]>VW||q[1]<0||q[1]>VH)continue;
@@ -5545,15 +5545,17 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   // the narrator announces each new objective once: counts ticking down and wording that changes as you go in and out are not new;
   // a new one that comes hard on the heels of another waits a few seconds rather than talking over it
   if(main){objLast=main;const base=main.replace(/\d+(\s*(\/|of)\s*\d+)?/g,'#').replace(/\s+/g,' ').trim().toLowerCase();S.objSaid=S.objSaid||{};
-   if(!S.objSaid[base]&&frame-(S.objSaidF||-9999)>480&&!(S.speaking&&S.speaking())){S.objSaid[base]=1;S.objSaidF=frame;S.voice('Narrator','New objective. '+main,false)}}};
+   if(!S.objSaid[base]&&frame-(S.objSaidF||-9999)>480&&!(S.speaking&&S.speaking())){S.objSaid[base]=1;S.objSaidF=frame;S.voice('Narrator','New objective. '+S.objSay(main),false)}}};
 
+ // what the narrator says for an objective: without its running count, which changes as you go
+ S.objSay=t=>String(t).replace(/\s*\(\s*\d+\s*\/\s*\d+\s*\)/g,'').replace(/\s+/g,' ').trim();
  // ---------- voices: every line is spoken, each character with their own voice ----------
  const VO={Narrator:['m',.82,.9],'Old Maren':['f',.8,.85],'Mother Greaves':['f',1.05,.95],'Captain Hale':['m',.72,1],Wenna:['f',1.35,1.05],'Brann Coldhand':['m',.55,.88],'Brother Osric':['m',1,.92],
   Korrin:['m',.62,.95],Brynja:['f',.92,.98],Aldous:['m',1.12,1.02],Elowen:['f',1.22,.95],'The Hollow Keeper':['m',.3,.78],'The Lich-Father':['m',.25,.72]};
  const FEM=/female|zira|samantha|victoria|karen|moira|tessa|fiona|susan|hazel|libby|sonia|serena|kate|allison|ava|joanna|salli|kimberly|emma|amy|aria|jenny|michelle|natasha|clara|catherine|martha|nicky|veena|maisie|abbi|bella|hollie|olivia/i,
   MAL=/\bmale\b|david|daniel|alex|george|ryan|thomas|arthur|oliver|fred|mark|guy|james|brian|matthew|joey|justin|christopher|eric|roger|william|liam|aaron|rishi|gordon|lee|alfie|elliot|ethan|noah|oscar|ralph|reed|rocko|grandpa/i;
  S.voice=(who,text,cut=true)=>{try{if(muted||!text)return;const base=String(who).replace(/\s*\(.*\)\s*$/,'');const v=VO[base]||VO.Narrator,say=String(text).replace(/^\((.*)\)$/,'$1').replace(/\n+/g,'. ');S.talkUntil=frame+Math.min(900,say.length*4+30);
-  {const f=S.vman&&S.vman[S.vkey(base,say)];if(f){S.playRec(f,cut);return}}
+  {const f=S.vman&&S.vman[S.vkey(base,say)];if(f){S.playRec(f,cut);return}if(S.vman)return}
   if('speechSynthesis' in window&&voiceMode!=='__arcade'){const all=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));
    if(all.length){const g=v[0]==='f'?FEM:MAL,bad=v[0]==='f'?/\bmale\b/i:/female/i,q=x=>(/premium|enhanced|natural|neural|online/i.test(x.name)?4:0)+(/google uk|daniel|serena|kate|arthur|martha|oliver|libby|sonia|ryan|thomas/i.test(x.name)?2:0)+(/GB|IE|AU/i.test(x.lang)?1:0)-(x.localService===false&&!/natural|online|google/i.test(x.name)?1:0),pool=all.filter(x=>g.test(x.name)&&!bad.test(x.name)).sort((a,b)=>q(b)-q(a));
     const P=pool.length?pool:all,k=Math.max(0,Object.keys(VO).indexOf(base)),pick=P[k%P.length];
@@ -6612,6 +6614,17 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const dcWho=ln=>String(ln&&ln.who||'').replace(/\s*\(.*\)\s*$/,'');
  const dcListener=sp=>{const L=lead();if(sp&&!players.includes(sp))return L;const n=S.dlgNpc&&(S.npcVis?S.npcVis(S.dlgNpc):!S.dlgNpc.hidden)?S.dlgNpc:null;if(n)return n;
   let best=null,bd=140;for(const m of S.npcs||[]){if(!(S.npcVis?S.npcVis(m):!m.hidden))continue;const d=Math.hypot(m.x-sp.x,m.y-sp.y);if(d<bd){bd=d;best=m}}return best||(sp===L?null:L)};
+ // a camera direction near `pref` from which (x,y) can be seen from `dist` away: the camera stands in the open, not in a
+ // building, with nothing solid between; null if there is none
+ S.dbgCam=()=>({eye:V3.eye&&V3.eye.map(v=>Math.round(v)),fol:S.camFol&&[Math.round(S.camFol.x),Math.round(S.camFol.y)],yaw:+V3.yaw.toFixed(2),eyeT:V3.eye?[Math.floor(V3.eye[0]/T),Math.floor(V3.eye[2]/T),tiles[tAt(V3.eye[0],V3.eye[2])]]:null,hb:V3.eye&&S.hbAt?(S.hbAt(V3.eye[0],V3.eye[2])||{}).id:null,heroes:players.map(p=>[Math.floor(p.x/T),Math.floor(p.y/T)])});
+ S.clearYaw=(x,y,pref,dist=70,subj)=>{for(const o of [0,.4,-.4,.8,-.8,1.25,-1.25,1.6,-1.6,2.2,-2.2,3.14]){const y2=pref+o;let ok=true;
+   if(subj){const cx=x-Math.sin(y2)*dist,cy=y+Math.cos(y2)*dist,vx=x-cx,vy=y-cy,L2=vx*vx+vy*vy;if([...players,...(S.npcs||[])].some(q=>q!==subj&&q.alive!==false&&!q.hidden&&(()=>{const u=((q.x-cx)*vx+(q.y-cy)*vy)/L2;return u>.05&&u<.95&&Math.hypot(cx+vx*u-q.x,cy+vy*u-q.y)<10})()))continue}
+   for(const dd of [dist,dist*.55]){const cx=x-Math.sin(y2)*dd,cy=y+Math.cos(y2)*dd,t=tAt(cx,cy);if(t<0||(tiles[t]!==0&&tiles[t]!==7)){ok=false;break}
+    if(S.map==='village'&&S.hbAt){const hb=S.hbAt(x,y);for(let k=1;k<=12;k++){const u=k/12;if(S.hbAt(x+(cx-x)*u,y+(cy-y)*u)!==hb){ok=false;break}}if(!ok)break
+     // room round the camera too, so it is not squeezed into a gap between houses (eaves and walls would fill the view)
+     if(!hb)for(let a=0;a<8&&ok;a++){const ax=cx+Math.cos(a*.785)*22,ay=cy+Math.sin(a*.785)*22;if(S.hbAt(ax,ay))ok=false}if(!ok)break}
+    if(!los({x:cx,y:cy},{x,y})){ok=false;break}}
+   if(ok)return y2}return null};
  S.dlgCamTick=()=>{const D=S.dlg;
   if(!D||S.cine){if(S.dc&&!S.cine){const c=S.dc;S.dc=null;S.camFol=null;S.camOv=null;V3.z=c.z;V3.yaw=c.yaw;if('yawT' in V3)V3.yawT=c.yawT}return}
   if(!S.dc)S.dc={z:V3.z,yaw:V3.yaw,yawT:V3.yawT,D:null,i:-1,t0:frame,end:0,shot:null};const c=S.dc;
@@ -6628,7 +6641,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
     c.shot=yaw==null?{e:sp,yaw:c.yaw,wide:1}:{e:sp,yaw}}
    c.file=S.vman&&S.vman[S.vkey(who.replace(/\s*\(.*\)\s*$/,''),String(ln.text||'').replace(/^\((.*)\)$/,'$1').replace(/\n+/g,'. '))]||null;c.rec=!!c.file;c.len=String(ln.text||'').length;c.ms=performance.now()}
   // the camera (3D only): a cut to the speaker, then a slow push in
-  if(V3.on&&c.shot){const e=c.shot.e;camAt(e.x,e.y-2,c.shot.yaw,c.shot.wide?30:15,(c.shot.wide?.62:.36)-Math.min(.05,(frame-c.t0)*.0003),c.cut?1:.05);c.cut=false}
+  if(V3.on&&c.shot){const e=c.shot.e,P=c.shot.wide?30:15,Z=(c.shot.wide?.62:.36)-Math.min(.05,(frame-c.t0)*.0003);if(c.cut)camCut(e.x,e.y-2,c.shot.yaw,P,Z);else camAt(e.x,e.y-2,c.shot.yaw,P,Z,.05);c.cut=false}
   // play on when the voice has finished (or, with no recording, after time to read it)
   const ln=D.lines[D.i];if(!ln||ln.choices)return;const ms=performance.now()-c.ms,A=S.vAud;
   // a recorded line ends when its recording ends; an unrecorded one after time to read it; and none waits for ever
@@ -6662,7 +6675,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(cut){vQ=[];try{if(S.vAud)S.vAud.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}go()}else if(S.vAud&&!S.vAud.paused&&!S.vAud.ended)vQ.push(go);else go()};
  // the arcade announcer ("Welcome, Korrin", "Brynja is starving!", "Beware the ...!") speaks in the narrator's recorded voice;
  // its lines are listed in tools/make_voices.py. A line with no recording is shown but not spoken, so the browser's own voice never cuts in.
- S.speak=(t,prio)=>{const f=S.vman&&S.vman[S.vkey('Narrator',t)];if(f)S.playRec(f,prio>=3);return true};
+ S.speak=(t,prio)=>{if(S.introOn)return true;const f=S.vman&&S.vman[S.vkey('Narrator',t)];if(f)S.playRec(f,prio>=3);return true};
  // ---------- hero battle sounds: attacks, heavy blows, pain, going down and laughs, recorded in each hero's own voice ----------
  // (tools/make_hero_sounds.py lists them in voice/hero.json). Several takes of each; a random one plays, never the same one twice running.
  S.hsnd=null;S.hbuf={};S.hlast={};S.hsrc={};
@@ -7408,6 +7421,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  addEventListener('keydown',e=>{if(!S.cine||S.cine.t<60)return;if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();S.cine.t=S.cine.len;for(const b of S.cine.beats.slice(S.cine.i))if(b[2])try{b[1](S.cine)}catch(_){}}},true);
  // the camera: look at a point from a direction (yaw) and zoom, eased
  // the camera looks at (x,y) facing yaw (0 = north), tilted down by pitch degrees, at a distance set by zoom; eased
+ // a cut: the camera is at once exactly where it is asked to be (no easing, no overshoot)
+ const camCut=(x,y,yaw,pitch,zoom)=>{S.camFol=null;S.camOv=null;camAt(x,y,yaw,pitch,zoom,1);S.camFol.x=x;S.camFol.y=y;V3.fx=x;V3.fz=y};S.camCut=(...a)=>camCut(...a);
  const camAt=(x,y,yaw,pitch,zoom,k=.04)=>{const f=S.camFol||{};S.camFol={x:f.x==null?x:f.x+(x-f.x)*k*1.5,y:f.y==null?y:f.y+(y-f.y)*k*1.5,fx:Math.sin(yaw),fy:-Math.cos(yaw),alive:true,mv:false,i:0,h:players[0].h,joined:true};
   V3.yaw+=wrapA(yaw-V3.yaw)*k;if('yawT' in V3)V3.yawT=V3.yaw;const o=S.camOv||{pitch:30*Math.PI/180,zoom:.8};S.camOv={pitch:o.pitch+(pitch*Math.PI/180-o.pitch)*k,zoom:o.zoom+(zoom-o.zoom)*k}};
 
@@ -7447,6 +7462,38 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
     b.onclick=()=>{try{unlockAudio()}catch(e){}M.on=!M.on;store.set('crypt-mus',M.on?'1':'0');lab();setup();applyVol()};
     r.oninput=()=>{M.vol=+r.value;store.set('crypt-musvol',String(M.vol));setup();applyVol()};
     for(const el of [b,r])for(const ev of ['pointerdown','keydown'])el.addEventListener(ev,e=>e.stopPropagation());snd.after(b,r)}}}
+
+ // ================= the opening: a cinematic over Hearthvale and the four heroes =================
+ // Begin starts the world; the narrator tells of the Long Night over a slow sweep of the village, the graveyard and the
+ // guttering Dawnfire, then each hero in turn is shown close as their story is told. Each part moves on when the
+ // narrator has finished. Space / Enter / Escape skips; the music carries on, and play starts where the party stands.
+ S.playIntro=()=>{if(typeof INTRO==='undefined'&&!S.INTRO)return;const CARDS=S.INTRO;
+  const steps=CARDS.slice(1).map(c=>({title:c[0],body:c[1],say:c[0].replace(/^[A-Z ]+$/,t=>t.toLowerCase())+'. '+c[1]}));
+  // where everyone stands for their close shot (the heroes come in to the south road at the end)
+  // an open spot near (tx,ty): floor, not inside a building, nothing in the way
+  const openAt=(tx,ty)=>{for(let r=0;r<8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=tx+dx,y=ty+dy;if(x<2||y<2||x>=MW-2||y>=MH-2)continue;if(tiles[x+y*MW]!==0||(S.hbTile&&S.hbTile(x,y,1)))continue;return[x*T+8,y*T+8]}return freeSpot(tx,ty)};
+  const SP=[[24,22],[20,30],[28,18],[17,24]];players.forEach((p,i)=>{if(!SP[i])return;const q=openAt(SP[i][0],SP[i][1]);p.x=q[0];p.y=q[1];p.fx=0;p.fy=1});
+  // a little moonlight for the opening, so the village can be seen
+  const th0=theme;theme={...theme,amb:.3};
+  const tipText=$s('stTip')?$s('stTip').textContent:'';S.tip('',1);S.introOn=true;const subE=$s('stSub');let si=-1,t0=0,endAt=0,shotK=-1,fin=false;
+  const step=i=>{si=i;t0=performance.now();endAt=0;shotK=-1;const st=steps[i];if(!st)return;S.title(i===0?'THE LONG NIGHT':st.title,i===0?'':(S.CLS[i-1]||''),6500);
+   subE.innerHTML=esc(st.body).replace(/\n/g,'<br>');subE.style.opacity=1;S.voice('Narrator',st.say)};
+  const dur=i=>{const A=S.vAud;return A&&A.duration&&isFinite(A.duration)?A.duration*1000:steps[i].say.length*62};
+  const finish=()=>{if(fin)return;fin=true;S.introOn=false;if(theme&&theme.amb===.3&&th0)theme=th0;try{if(S.vAud)S.vAud.pause()}catch(e){}subE.style.opacity=0;
+   players.forEach((p,i)=>{const q=freeSpot(20+(i%2)*2,34+(i>>1));p.x=q[0];p.y=q[1];p.fx=0;p.fy=-1});V3.yaw=0;if('yawT' in V3)V3.yawT=0;V3.fx=players[0].x;V3.fz=players[0].y;if(tipText)S.tip(tipText,600);
+   try{say('Welcome, '+players.filter(p=>p.joined).map(p=>pname(p)).join(' and '),2)}catch(e){}};
+  S.playCine([[0,()=>step(0)]],1e9,finish);const c=S.cine;
+  c.cam=()=>{const now=performance.now(),ms=now-t0,D=dur(Math.max(0,si)),fr=clamp(ms/Math.max(1,D),0,1),cut=k=>{const f=shotK!==k;shotK=k;return f?1:.025};
+   // each shot picks a clear direction when it starts, then drifts slowly round its subject
+   const shot=(k,x,y,pref,pitch,zoom,dist,spin,subj)=>{const first=shotK!==k;shotK=k;if(first){const yw=S.clearYaw(x,y,pref,dist,subj);c.yw=yw==null?pref:yw;c.hi=yw==null;c.ms0=ms;camCut(x,y,c.yw,c.hi?58:pitch,zoom);return}
+    camAt(x,y,c.yw+(ms-c.ms0)*(c.hi?0:spin),c.hi?58:pitch,zoom,.05)};
+   if(si===0){if(fr<.34)shot(0,22*T,21*T,.3,58,1.4,150,.00002);else if(fr<.67)shot(1,42*T,15*T,1.9,30,.8,110,.000025);else shot(2,15*T,13*T,-.5,14,.95,110,.00002)}
+   else if(si>0&&si<steps.length){const e=players[si-1];if(e){e.fx=0;e.fy=1;shot(10+si,e.x,e.y-2,(si%2?.35:-.35),12,.34,72,.00002,e)}}
+   else{const P=players.filter(p=>p.alive);const x=P.reduce((a,p)=>a+p.x,0)/P.length,y=P.reduce((a,p)=>a+p.y,0)/P.length;shot(99,x,y,Math.PI,20,.7,95,.00003);if(ms>4500)c.t=c.len}
+   // the narrator has finished this part: a moment's pause, then the next
+   if(si>=0&&si<steps.length){const A=S.vAud,f=S.vman&&S.vman[S.vkey('Narrator',steps[si].say)],ended=f?(A&&A.src&&A.src.endsWith(f)&&(A.ended||(A.paused&&A.currentTime>0))):ms>D;
+    if((ended&&ms>1500)||ms>D+9000){if(!endAt)endAt=now;if(now-endAt>900){if(si+1<steps.length)step(si+1);else{si=steps.length;t0=now;shotK=-1;S.title('HEARTHVALE','The last lit village',4500);subE.style.opacity=0;
+      players.forEach((p,i)=>{const q=freeSpot(20+(i%2)*2,34+(i>>1));p.x=q[0];p.y=q[1];p.fx=0;p.fy=-1});c.pin=players.map(p=>[p.x,p.y])}}}}}};
 
  // ---------- the Dawnfire: the magical beacon on top of the tower ----------
  // A carved stone plinth ringed with glowing runes, an iron cage of curved prongs, and in it a living flame in layers

@@ -49,8 +49,22 @@ m = re.search(r"const BARK=\{(.*?)\};", SRC, re.S)
 if m:
     for t in re.findall(STR, m.group(1)):
         for h in HEROES: add(h, unesc(t))
+def objsay(t): return re.sub(r'\s+', ' ', re.sub(r'\s*\(\s*\d+\s*/\s*\d+\s*\)', '', t)).strip()  # as S.objSay in the game
+def add_obj(t):  # a whole objective (not a scrap of one built up at run time)
+    t = objsay(t)
+    if len(t) >= 12 and t[0].isupper() and not t.endswith((',', ' to')): add('Narrator', 'New objective. ' + t)
 for arr in re.findall(r"(?:quest\([^\[]*|ACT2_STEPS=)\[([^\]]*)\]", SRC):
-    for t in re.findall(STR, arr): add('Narrator', 'New objective. ' + unesc(t))
+    for t in re.findall(STR, arr): add_obj(unesc(t))
+# objectives reworded for where you are (S.objFix)
+def _body(name):  # the text of a function body, by matching its braces
+    i = SRC.find(name); i = SRC.find('{', i) if i >= 0 else -1
+    if i < 0: return ''
+    d = 0
+    for j in range(i, len(SRC)):
+        d += {'{': 1, '}': -1}.get(SRC[j], 0)
+        if d == 0: return SRC[i:j]
+    return ''
+for t in re.findall(r"return" + STR, _body('S.objFix=')): add_obj(unesc(t))
 
 # the arcade announcer's lines, which Story Mode has the narrator speak (S.speak in story.js); the heroes are always these four, in player order
 from itertools import combinations

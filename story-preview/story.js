@@ -461,7 +461,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   const f=(lv?1:.42)*(fr?1.08:.94);E(0,TOP+12+4*f,0,6*f,9.5*f,6*f,'#ff8a2a',1);E(0,TOP+13+5*f,0,3.4*f,6.8*f,3.4*f,'#ffe070',1);if(lv)E(0,TOP+10,0,9,2.8,9,'#ff6a20',1);
   return M};
  const solidOf=(x0,y0,x1,y1)=>{let a=1;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)a=Math.min(a,wallSolid(idx(x,y)));return a};
- S.models=(add,inR)=>{if(S.gfx===0&&V3.q>0)V3.q=0;try{if(S.hbModels)S.hbModels(add,inR);if(S.fxModels)S.fxModels(add);if(S.roadModels)S.roadModels(add,inR);if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village'&&S.map!=='region')return;
+ S.models=(add,inR)=>{if(S.gfx===0&&V3.q>0)V3.q=0;try{if(S.farTrees)S.farTrees(add);if(S.hbModels)S.hbModels(add,inR);if(S.fxModels)S.fxModels(add);if(S.roadModels)S.roadModels(add,inR);if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village'&&S.map!=='region')return;
   (S.houses||HOUSES).forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2;if(!inR(X,Z,Math.max(w,d)/2+50))return;const a=solidOf(x0,y0,x1,y1);if(a<.06)return;
    const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1),key='hs:'+S.mapKey()+i+'h',mk=()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl);if(!meshReady(key,mk))return;add(key,mk,X,Z,{f:rot?[1,0]:[0,1],a:occluding(X,Z,Math.max(w,d)/2+10)?Math.min(a,.12):a})});
   const X=14*T,Z=10*T;if(S.map==='village'&&inR(X,Z,90)){const a=solidOf(13,9,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1,key='tw:'+lv+fr+'t',mk=()=>towerModel(lv,fr);if(meshReady(key,mk))add(key,mk,X,Z,{f:[0,1],a:occluding(X,Z,26)?Math.min(a,.2):a})}}
@@ -1007,7 +1007,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ---------- graphics setting (Low / Medium / High) and a frame-rate readout, both in the pause menu ----------
  S.gfx=+(store.get('crypt-story-gfx','2'))||0;if(!(S.gfx>=0&&S.gfx<=2))S.gfx=2;S.showFps=store.get('crypt-story-fps','0')==='1';
  const GFXN=['Low','Medium','High'];
- S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10t</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
+ S.pauseHtml=()=>'<div style="font-size:10px;opacity:.6;margin-bottom:6px">Story build 2026-12-10v</div><button class="big alt" id="pzS" type="button">Save game</button><button class="big alt" id="pzT" type="button">Test mode: '+(S.test?'on':'off')+'</button><button class="big alt" id="pzJ" type="button">Story journal</button><button class="big alt" id="pzG" type="button">Graphics: '+GFXN[S.gfx]+'</button><button class="big alt" id="pzF" type="button">Frame rate: '+(S.showFps?'shown':'hidden')+'</button>';
  S.pauseWire=()=>{const j=document.getElementById('pzJ'),g=document.getElementById('pzG'),f=document.getElementById('pzF');
   if(j)j.onclick=()=>{togglePause();S.toggleLog()};{const tb=document.getElementById('pzT');if(tb)tb.onclick=()=>{S.test=!S.test;store.set('crypt-story-test',S.test?'1':'0');tb.textContent='Test mode: '+(S.test?'on':'off');const b=$s('stTestB');if(b)b.style.display=S.test?'block':'none';if(!S.test){S.god=S.noclip=S.fast=false;S.testPanel(false)}}}{const sb=document.getElementById('pzS');if(sb)sb.onclick=()=>{const ok=S.saveNow();sb.textContent=ok?'Saved ✓':'Could not save'}}
   if(g)g.onclick=()=>{S.gfx=(S.gfx+2)%3;store.set('crypt-story-gfx',String(S.gfx));g.textContent='Graphics: '+GFXN[S.gfx];S.vista=null};
@@ -1233,7 +1233,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const hasM=k=>MESH[k]&&MESH[k+'~lo'];
  S.drawLand=(add,inR,pieces,ox,oz)=>{const L=lead(),lx=L?L.x:0,lz=L?L.y:0,ey=V3.eye,cur=!ox&&!oz;
   for(const P of pieces){const cx=P.X+ox,cz=P.Z+oz;if(!inR(cx,cz,125))continue;
-   const rd=Math.hypot(Math.max(P.X0+ox-lx,0,lx-(P.X1+ox)),Math.max(P.Z0+oz-lz,0,lz-(P.Z1+oz))),eD=ey?Math.hypot(cx-ey[0],cz-ey[2]):999;
+   const rd=Math.hypot(Math.max(P.X0+ox-lx,0,lx-(P.X1+ox)),Math.max(P.Z0+oz-lz,0,lz-(P.Z1+oz))),eD=ey?Math.hypot(cx-ey[0],cz-ey[2]):999;if(rd>(S.ftR1||1e9))continue;
    if(rd>250&&eD>140){if(meshReadyLo(P.k,P.make)){add(P.k,P.make,cx,cz,{f:[0,1],noGh:1});continue}if(!cur)continue;for(const c of P.blocks)if(hasM(c.k)&&inR(c.X,c.Z,70))add(c.k,c.make,c.X,c.Z,{f:[0,1],noGh:1});continue}
    let n=0;for(const c of P.blocks)if(meshReady(c.k,c.make))n++;
    if(n<P.blocks.length&&eD>140&&meshReadyLo(P.k,P.make)){add(P.k,P.make,cx,cz,{f:[0,1],noGh:1});continue}
@@ -2036,6 +2036,37 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   if(b.secret&&!S.flags[b.secret.flag]){const [X,Y]=fPos(b,['',...b.secret.at]);if(near(X,Y,20))return{label:b.secret.label,go:()=>{S.flags[b.secret.flag]=1;const t=idx(Math.floor(X/T),Math.floor(Y/T));items.set(t,b.secret.give);puff(X,Y,'#d8b050',8);try{jingle(['E5','G5','C6'],.08,1,1.2)}catch(e){}S.say([{who:'Narrator',text:b.secret.say}])}}}
   return null};
  S.hbItems=()=>{if(S.flags.hbItems)return;S.flags.hbItems=1;for(const b of HBL)for(const [x,y,k] of b.items||[]){const t=idx(Math.floor(b.R.X0/T+x),Math.floor(b.R.Y0/T+y));items.set(t,k)}};
+ // ================= distant trees: every tree in view is always there =================
+ // Out to the edge of the land you can see, each region carries one cheap "tree crowd": a simple cone for a pine, a rounded double cone
+ // for a broadleaf (neighbouring trees merged into one when far away), in the same places and colours as the real trees and fogged like the
+ // ground. Nearer than a few hundred units the real trees take over, blended across a band of distance rather than switched.
+ const FT_R0=300,FT_R1=390;
+ const ftCut=(rx,ry,x,y)=>!!(S.flags.cut&&S.flags.cut[(rx*MW+x)+','+(ry*MH+y)]);
+ const ftList=(rx,ry,V)=>{const o=[],tl=V.tl,B=V.B,fT=V.fT,lv=V.lv;if(!tl||!B)return o;
+  for(let t=0;t<MW*MH;t++){const x=t%MW,y=t/MW|0,z=lv?lv[t]*16:0;
+   if(fT&&fT[t]){if(h32(x,y,12)>.5||ftCut(rx,ry,x,y))continue;const v=(h32(x,y,16)*3|0),sc=.9+h32(x,y,15)*.55;o.push([x*T+8+(h32(x,y,13)-.5)*7,y*T+8+(h32(x,y,14)-.5)*7,z,v===0?0:1,sc,v===2?'#24421f':v===0?'#18321d':'#1e381b']);continue}
+   if(tl[t]!==0)continue;const b=B[t];if(b!=='woods'&&b!=='meadow'&&b!=='hamlet'&&b!=='hill')continue;const h=h32(x+rx*48,y+ry*40,3),cop=vn((x+rx*48)*.09,(y+ry*40)*.09);
+   if((b==='woods'&&h<.16)||(b==='meadow'&&h<(cop>.66?.16:.014))||(b==='hamlet'&&h<.02)||(b==='hill'&&h<.02)){if(ftCut(rx,ry,x,y))continue;const v=h32(x,y,1),sc=.85+h32(x,y,4)*.35;o.push([x*T+8,y*T+8,z,v<.45?0:1,sc*(v<.45?1.05:1.15),v<.45?'#1a3420':v<.8?'#23441f':'#3a5a24'])}}
+  return o};
+ // build a crowd mesh for one chunk of trees; cell>1 merges neighbouring trees into one shape (for far regions)
+ const ftMesh=(list,cell,trunks)=>{const {M}=mkModel();let L=list;
+  if(cell>1){const g=new Map();for(const q of list){const k=((q[0]/(T*cell))|0)+','+((q[1]/(T*cell))|0);let c=g.get(k);if(!c){c={x:0,y:0,z:1e9,n:0,p:0,sc:0,col:q[5]};g.set(k,c)}c.x+=q[0];c.y+=q[1];c.z=Math.min(c.z,q[2]);c.n++;c.p+=q[3]===0?1:0;c.sc=Math.max(c.sc,q[4])}
+   L=[...g.values()].map(c=>[c.x/c.n,c.y/c.n,c.z,c.p*2>=c.n?0:1,c.sc*(1+.28*Math.min(4,c.n-1)),c.col])}
+  for(const [x,y,z,k,sc,col] of L){if(k===0){const h=58*sc,r=12*sc;M.push(partF([x,y,z+h*.12],[x,y,z+h],r*1.05,r*.06,col));if(trunks)M.push(partF([x,y,z],[x,y,z+h*.14],r*.16,r*.13,'#3e2a18'))}
+   else{const h=48*sc,r=13*sc;M.push(partF([x,y,z+h*.28],[x,y,z+h*.62],r*.6,r,col));M.push(partF([x,y,z+h*.62],[x,y,z+h],r,r*.28,col));if(trunks)M.push(partF([x,y,z],[x,y,z+h*.3],r*.17,r*.12,'#3e2a18'))}}
+  return M};
+ const FTC=new Map(),CW=12,CH=10;
+ // chunks of one region: near regions in 16 pieces (so each can blend on its own), far regions as one mesh with merged trees
+ const ftChunks=(rx,ry,V,near)=>{const cutN=S.flags.cut?Object.keys(S.flags.cut).length:0,key=rx+','+ry+':'+(near?1:0)+':'+cutN;let C=FTC.get(key);if(C)return C;
+  const list=ftList(rx,ry,V);C=[];if(near){for(let cy=0;cy<MH/CH;cy++)for(let cx=0;cx<MW/CW;cx++){const sub=list.filter(q=>(q[0]/(T*CW)|0)===cx&&(q[1]/(T*CH)|0)===cy);if(!sub.length)continue;C.push({k:'ftn'+key+'_'+cx+'_'+cy+'f',X0:cx*CW*T,Z0:cy*CH*T,X1:(cx+1)*CW*T,Z1:(cy+1)*CH*T,make:()=>ftMesh(sub,1,true)})}}
+  else if(list.length)C.push({k:'ftf'+key+'f',X0:0,Z0:0,X1:MW*T,Z1:MH*T,make:()=>ftMesh(list,3,false)});
+  FTC.set(key,C);if(FTC.size>140){const f=FTC.keys().next().value;FTC.delete(f)}return C};
+ S.farTrees=add=>{if(!V3.proj||!(S.map==='region'||S.map==='village')||!S.outdoor())return;const L=lead();if(!L)return;const cur=S.map==='village'?HV:S.rgn,rMax=S.gfx===0?1:S.gfx===1?3:4;
+  const one=(rx,ry,V,ox,oz,ring)=>{if(!V||!V.tl)return;const near=ring<=1;for(const c of ftChunks(rx,ry,V,near)){const d=Math.hypot(Math.max(c.X0+ox-L.x,0,L.x-(c.X1+ox)),Math.max(c.Z0+oz-L.y,0,L.y-(c.Z1+oz)));if(d<FT_R0)continue;
+    const a=d>=FT_R1?1:(d-FT_R0)/(FT_R1-FT_R0);if(!MESH[c.k+'~lo']){if(built>=2)continue;built++;try{g3mbuild(c.k,c.make,true)}catch(e){continue}}MESH[c.k+'~lo'].t=performance.now();add(c.k,c.make,ox,oz,{f:[0,1],noGh:1,a,noShadow:1})}};let built=0;
+  if(S.map==='region'&&S.lv)one(cur[0],cur[1],{tl:tiles,B:S.rB,fT:S.forestT,lv:S.lv},0,0,0);
+  for(const [dx,dy] of RING){const r=Math.max(Math.abs(dx),Math.abs(dy));if(r>rMax)continue;const nx=cur[0]+dx,ny=cur[1]+dy;if(isHV(nx,ny))continue;const V=VL.get(rk(nx,ny));if(!V||!V.ready)continue;one(nx,ny,V,dx*MW*T,dy*MH*T,r)}};
+ S.ftR1=FT_R1;
  // ================= the fellowship: companions you lead, not players who play for you =================
  // Companions keep formation and guard your flanks, but the fighting is yours: they hit for a little over half,
  // leave the foe you are fighting to you unless told to join in, and only pick a fight with something that comes at

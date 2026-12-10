@@ -2,116 +2,119 @@
   "_how": "Pick a voice for each character at https://play.cartesia.ai (Voices), copy its ID into \"id\". Characters with no id keep the browser voice. speed: 0.6-1.5. emotion: optional, e.g. calm, sad, angry, scared, content. For ElevenLabs: run tools/make_voices_elevenlabs.py --design to create voices from these briefs (IDs go in \"eleven\"), or paste any ElevenLabs voice ID into \"eleven\".",
   "Narrator": {
     "id": "",
-    "speed": 0.95,
-    "brief": "Warm, grave storyteller; older British male; unhurried",
-    "eleven": "JBFqnCBsd6RMkjVDRZzb",
-    "eleven_name": "George"
+    "speed": 0.9,
+    "brief": "Mystical dungeon master; ancient, magical storyteller with presence",
+    "eleven": "oR4uRy4fHDUGGISL0Rev",
+    "eleven_name": "Myrrdin - wise, magical wizard narrator (library)",
+    "stability": 0.4,
+    "style": 0.5,
+    "reverb": true
   },
   "Mother Greaves": {
     "id": "",
     "speed": 1.0,
-    "brief": "Innkeeper; motherly, brisk, Northern English woman in her sixties",
-    "eleven": "Xb7hH8MSUJpSbSDYk0k2",
-    "eleven_name": "Alice"
+    "brief": "Warm, brisk old Irish innkeeper woman in her sixties, earthy and motherly, rural west of Ireland accent",
+    "eleven": "C92s6vssSLlabgIln1iY",
+    "eleven_name": "Michelle - Donegal straight talker (library)"
   },
   "Captain Hale": {
     "id": "",
     "speed": 1.0,
     "brief": "Watch captain; gruff, tired, steady middle-aged man",
-    "eleven": "0UADyUjkZk8ADanJ1yEw",
-    "eleven_name": "Graham"
+    "eleven": "BWr9FcPYYCbaeUaCLPYY",
+    "eleven_name": "Hunter (yours)"
   },
   "Wenna": {
     "id": "",
     "speed": 1.08,
-    "brief": "Lamplighter girl; bright, quick, brave young woman",
-    "eleven": "cgSgspJ2msm6clMCkdW9",
-    "eleven_name": "Jessica"
+    "brief": "Bright, quick, brave young Cornish girl, light Celtic lilt, full of spark",
+    "eleven": "eh9GHWIaYsZB3Alk8wrY",
+    "eleven_name": "Alba Mac - animated young Scottish (library)"
   },
   "Old Maren": {
     "id": "",
     "speed": 0.88,
-    "brief": "Beacon-keeper; very old woman, wise, a little cracked, Scottish lilt",
-    "eleven": "pFZP5JQG7iQjIQuC4Bku",
-    "eleven_name": "Lily"
+    "brief": "Ancient Scottish Highland wise-woman, very old, cracked and mystical, soft lilting Gaelic accent, like a seer by a peat fire",
+    "eleven": "M6KCOw7VXEJAZwuYFLuz",
+    "eleven_name": "Claire - lilting Scottish (library)"
   },
   "Brann Coldhand": {
     "id": "",
     "speed": 0.92,
     "brief": "Blacksmith; deep, slow, few words",
     "eleven": "dS2FQCs3LBUAb1WoeW6J",
-    "eleven_name": "Paul"
+    "eleven_name": "Paul (kept)"
   },
   "Brother Osric": {
     "id": "",
     "speed": 0.97,
     "brief": "Chapel monk; gentle, careful, soft-spoken man",
-    "eleven": "DikmR0aoFXAp1A3NcovW",
-    "eleven_name": "Sam"
+    "eleven": "698IrvLv5nahuUHY2tLv",
+    "eleven_name": "Flameheart - poetic Welsh (yours)"
   },
   "Korrin": {
     "id": "",
     "speed": 0.97,
     "brief": "Barbarian hero; big, rough, dry humour, low voice",
-    "eleven": "SOYHLrjzK2X1ezoPC6cr",
-    "eleven_name": "Harry"
+    "eleven": "nIQiNHcSDNzdyZHeysmd",
+    "eleven_name": "Cei 2 (yours)"
   },
   "Brynja": {
     "id": "",
     "speed": 1.0,
-    "brief": "Shieldmaiden hero; strong, clear, coastal Scandinavian-tinged woman",
-    "eleven": "EXAVITQu4vr4xnSDxMaL",
-    "eleven_name": "Sarah"
+    "brief": "Strong clear shieldmaiden, woman in her thirties, Hebridean Scottish accent with a Norse edge, proud and steady",
+    "eleven": "TVmbglAk3F1GkiCoOq47",
+    "eleven_name": "Isla Skye - Scottish (library)"
   },
   "Aldous": {
     "id": "",
     "speed": 1.04,
-    "brief": "Wizard hero; precise, scholarly, slightly anxious older man",
-    "eleven": "pqHfZKP75CvOlQylNhV4",
-    "eleven_name": "Bill"
+    "brief": "Old Welsh druid scholar, precise and learned, slightly anxious, mystical older man",
+    "eleven": "RrzlZPdBGeRCXNNt2kdh",
+    "eleven_name": "brigham (yours)"
   },
   "Elowen": {
     "id": "",
     "speed": 0.98,
-    "brief": "Ranger hero; quiet, wary, light young woman",
-    "eleven": "hpp4J3VqNfWAUOO0d1Us",
-    "eleven_name": "Bella"
+    "brief": "Quiet, wary young Welsh woman ranger, soft breathy voice, mystical and watchful, gentle Welsh lilt",
+    "eleven": "73fZMjboCm1aBVyxTbBp",
+    "eleven_name": "Hannah - soft Welsh (library)"
   },
   "Joss Tanner": {
     "id": "",
     "speed": 1.05,
     "brief": "Refugee farmer; frightened, breathless man",
-    "eleven": "iP95p4xoKVk53GoZ742B",
-    "eleven_name": "Chris"
+    "eleven": "2KROkIFHa6pBC2t27drO",
+    "eleven_name": "Bedwyr (yours)"
   },
   "Hilde Tanner": {
     "id": "",
     "speed": 1.0,
-    "brief": "Refugee farmer's wife; tired but firm woman",
-    "eleven": "XrExE9yKIg1WjnnlVkGX",
-    "eleven_name": "Matilda"
+    "brief": "Tired but firm Irish farm woman in her forties, plain and earnest, soft rural accent",
+    "eleven": "3Q0HiHNecynsdqicntLT",
+    "eleven_name": "Clare - West of Ireland (library)"
   },
   "Sister Ada": {
     "id": "",
     "speed": 0.95,
-    "brief": "Travelling nun; calm, knowing woman",
-    "eleven": "XrExE9yKIg1WjnnlVkGX",
-    "eleven_name": "Matilda"
+    "brief": "Calm, knowing Irish holy woman, gentle and mysterious, low soft voice like a druid priestess",
+    "eleven": "kOvUpYLYS0rKGldsKcD1",
+    "eleven_name": "Maeve - soft Irish storyteller (library)"
   },
   "Tamsin the peddler": {
     "id": "",
     "speed": 1.08,
-    "brief": "Peddler; cheerful, sly, fast-talking woman",
-    "eleven": "FGY2WhTYpPnrIDTdsKH5",
-    "eleven_name": "Laura"
+    "brief": "Cheerful, sly, fast-talking Irish travelling peddler woman, playful and quick",
+    "eleven": "t6WJWTYTryhcQnrBHdCr",
+    "eleven_name": "Louisamay - lively young Irish (library)"
   },
   "The Hollow Keeper": {
     "id": "",
     "speed": 0.85,
     "emotion": "calm",
-    "brief": "Undead guardian; hollow, slow, cold male",
-    "eleven": "pNInz6obpgDQGcFmaJgB",
-    "eleven_name": "Adam"
+    "brief": "Undead Celtic barrow guardian, hollow, slow, cold, ancient male voice echoing from a tomb",
+    "eleven": "1BfrkuYXmEwp8AWqSLWk",
+    "eleven_name": "Declan - ancient Irish (library)"
   },
   "The Lich-Father": {
     "id": "",
@@ -119,6 +122,6 @@
     "emotion": "calm",
     "brief": "Villain; deep, ancient, menacing whisper",
     "eleven": "DQCYGgKbvha45IXs96FO",
-    "eleven_name": "Caleb"
+    "eleven_name": "Caleb (kept)"
   }
 }

@@ -484,7 +484,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.models=(add,inR)=>{if(S.gfx===0&&V3.q>0)V3.q=0;try{if(S.roofView)S.roofView(add);if(S.farTrees)S.farTrees(add);if(S.hbModels)S.hbModels(add,inR);if(S.fxModels)S.fxModels(add);if(S.roadModels)S.roadModels(add,inR);if(S.worldModels)S.worldModels(add,inR);if(S.map!=='village'&&S.map!=='region')return;
   (S.houses||HOUSES).forEach((h,i)=>{const [x0,y0,x1,y1,k]=h,w=(x1-x0+1)*T,d=(y1-y0+1)*T,X=(x0+x1+1)*T/2,Z=(y0+y1+1)*T/2;if(!inR(X,Z,Math.max(w,d)/2+50))return;const a=solidOf(x0,y0,x1,y1);if(a<.06)return;
    const rot=d>w,rc=roofOf(h,i);const fl=k==='inn'?2:k?1:(i%2?2:1),key='hs:'+S.mapKey()+i+'h',mk=()=>rot?houseModel(d,w,k,rc,fl):houseModel(w,d,k,rc,fl);if(!meshReady(key,mk))return;add(key,mk,X,Z,{f:rot?[1,0]:[0,1],a:occluding(X,Z,Math.max(w,d)/2+10)?Math.min(a,.12):a})});
-  const X=14*T,Z=10*T;if(S.map==='village'&&inR(X,Z,140)){const a=solidOf(14,10,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1,key='tw:'+lv+fr+'t',mk=()=>towerModel(lv,fr);if(meshReady(key,mk))add(key,mk,X,Z,{f:[0,1],a:occluding(X,Z,26)?Math.min(a,.2):a})}}
+  const X=14*T,Z=10*T;if(S.map==='village'&&inR(X,Z,140)){const a=solidOf(14,10,14,10);if(a>=.06){const lv=S.flags.relit?1:0,fr=(frame>>3)&1,key='tw:'+lv+fr+'t',mk=()=>towerModel(lv,fr);if(meshReady(key,mk))add(key,mk,X,Z,{f:[0,1],a:!S.cine&&occluding(X,Z,S.TW.R+6)?Math.min(a,.2):a})}}
  }catch(e){}};
  // roofs in the flat view
  S.paint2D=()=>{if(S.paintWorld)S.paintWorld();if(S.paintLand)S.paintLand();if(S.hbPaint)S.hbPaint(mg);if(S.map!=='village'&&S.map!=='region')return;const g=mg;g.save();
@@ -549,7 +549,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- things that block: trees, fences, furniture (circles the heroes, monsters and creatures are pushed out of) ----------
  S.cols=[];const addCol=(x,y,r)=>S.cols.push([x,y,r]);
- const pushOut=(e,er)=>{const air=e.jmp&&e.jmp.ph==='air'&&(e.rz||0)>4,elf=e.h&&e.h.id==='elf';for(const c of S.cols){if(air&&c[2]<=3.6)continue;if(elf&&c[2]===3.2)continue;const dx=e.x-c[0],dy=e.y-c[1],rr=c[2]+er;if(dx>rr||dx<-rr||dy>rr||dy<-rr)continue;const d=Math.hypot(dx,dy);if(d<rr){const k=d>.01?(rr-d)/d:1,nx=e.x+(d>.01?dx:1)*k,ny=e.y+(d>.01?dy:0)*k;if(floorAt(nx,ny,true)){e.x=nx;e.y=ny}}}};
+ const pushOut=(e,er)=>{const air=e.jmp&&e.jmp.ph==='air'&&(e.rz||0)>4,elf=e.h&&e.h.id==='elf';for(const c of S.cols){if(air&&c[2]<=3.6)continue;if(elf&&(c[2]===3.2||c[2]===3.4))continue;const dx=e.x-c[0],dy=e.y-c[1],rr=c[2]+er;if(dx>rr||dx<-rr||dy>rr||dy<-rr)continue;const d=Math.hypot(dx,dy);if(d<rr){const k=d>.01?(rr-d)/d:1,nx=e.x+(d>.01?dx:1)*k,ny=e.y+(d>.01?dy:0)*k;if(floorAt(nx,ny,true)){e.x=nx;e.y=ny}}}};
 
  // ---------- the village outdoors ----------
  S.trees=[];S.grassT=[];S.fences=[];S.flags2=[];S.smoke=[];S.chim=[];
@@ -557,9 +557,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const XTREES=[[6,9],[9,5],[30,5],[35,8],[5,31],[33,33],[17,37],[27,37],[36,26],[8,20],[16,26],[25,23],[19,8],[11,35],[31,36],[39,27],[44,30],[40,8],[46,20]];
  // THE RULE FOR TREES: a tree always stands on open ground. Never inside or against a building or the tower, never on a
  // wall or in water, never hanging over a drop. Checked when trees are drawn, so it holds however a tree was placed.
- S.treeNearBld=(x,y)=>{if(S.map!=='village')return false;if(S.hbAt)for(const [a,b] of [[0,0],[12,0],[-12,0],[0,12],[0,-12]])if(S.hbAt(x+a,y+b))return true;return!!(S.TW&&Math.hypot(x-S.TW.x,y-S.TW.z)<S.TW.R+14)};
- S.treeBad=(x,y)=>{if(S.map==='village'){if(S.hbAt){for(const [a,b] of [[0,0],[12,0],[-12,0],[0,12],[0,-12]])if(S.hbAt(x+a,y+b))return true}
-   if(S.TW&&Math.hypot(x-S.TW.x,y-S.TW.z)<S.TW.R+14)return true}
+ // a tree's crown spreads about a tile and a half, so its trunk keeps that far from any building (otherwise it seems to float over the roof)
+ const TREE_CLEAR=26,TREE_RING=[[0,0],...[0,1,2,3,4,5,6,7].map(k=>[Math.cos(k*.785)*TREE_CLEAR,Math.sin(k*.785)*TREE_CLEAR]),...[0,1,2,3].map(k=>[Math.cos(k*1.571+.785)*13,Math.sin(k*1.571+.785)*13])];
+ S.treeNearBld=(x,y)=>{if(S.map!=='village')return false;if(S.hbAt)for(const [a,b] of TREE_RING)if(S.hbAt(x+a,y+b))return true;return!!(S.TW&&Math.hypot(x-S.TW.x,y-S.TW.z)<S.TW.R+TREE_CLEAR)};
+ S.treeBad=(x,y)=>{if(S.map==="village"&&S.treeNearBld(x,y))return true;
   const t=tAt(x,y);if(t<0)return false;const v=tiles[t];if(S.map==='village'&&v!==0)return true;if(S.map==='region'&&S.nearDrop&&S.nearDrop(x,y))return true;return false};
  const treeOK=(x,y,r=1)=>{if(S.map==='village'&&S.hbTile&&S.hbTile(x,y,1))return false;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const xx=x+dx,yy=y+dy;if(xx<1||yy<1||xx>=MW-1||yy>=MH-1)return false;const t=xx+yy*MW,v=tiles[t];if(v!==0&&v!==7)return false;if(S.rB&&S.map==='region'){const b=S.rB[t];if(b==='road'||b==='bridge'||b==='hamlet'||b==='town')return false}}
   if(S.map==='village'){const spots=[[13,26],[17,12],[22,20],[7.3,25.9],[32.5,20],[31,17.5],[29.6,11.6],[25.2,17.6],[15,12]].concat(S.npcs.map(n=>[(n.x-8)/T,(n.y-8)/T]));for(const q of spots)if(Math.hypot(x-q[0],y-q[1])<3.6)return false;for(const k in S.BLD){const p=S.BLD[k].p;if(Math.hypot(x*T+8-p[0],y*T+8-p[1])<3*T)return false}if(x>=31&&x<=40&&y>=17&&y<=22)return false;if(x>=18&&x<=24&&y<=6)return false}
@@ -959,7 +960,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
   return{tl,ro,gm,houses,marks,B,lv:LV.lv,rp:LV.rp,lvm:LV.lvm,bridges:LV.bridges,ropes:LV.ropes,fT,thick,fpath}};
  S.regionTiles=regionTiles;S.regionB=regionB;
  S.genRegion=()=>{begin();STY={k:'village',theme:{...STHEME.village,amb:S.flags.relit?.14:.3}};theme=STY.theme;const [rx,ry]=S.rgn,RT=regionTiles(rx,ry,(S.nbTake&&S.nbTake(rx,ry))||regionB(rx,ry)),B=RT.B;
-  tiles.set(RT.tl);roomOf.set(RT.ro);gmap.set(RT.gm);S.rB=B;S.houses=RT.houses;S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;S.ropes=RT.ropes;S.rbr=RT.bridges;S.forestT=RT.fT;S.thick=RT.thick;S.fpath=RT.fpath;const rnd2=(k)=>h32(rx*977+k,ry*331+k,91);
+  tiles.set(RT.tl);roomOf.set(RT.ro);gmap.set(RT.gm);S.rB=B;S.houses=RT.houses;S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;S.ropes=RT.ropes;S.rbr=RT.bridges;S.forestT=RT.fT;S.thick=S.keepCut(RT.thick);S.fpath=RT.fpath;const rnd2=(k)=>h32(rx*977+k,ry*331+k,91);
   // a little to find on the first visit
   const ik='r:'+rx+','+ry;if(!S.flags['items_'+ik]){S.flags['items_'+ik]=1;for(let i=0;i<3;i++){const r=rnd2(200+i);if(r>.45)continue;const t=idx(4+(rnd2(210+i)*40|0),4+(rnd2(220+i)*32|0));if(tiles[t]===0&&!gmap[t])items.set(t,r<.12?'treasure':r<.3?'food':'cider')}}
   else for(const [t,kk] of S.keepItems[ik]||[])items.set(t,kk);
@@ -1009,7 +1010,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const forestChunk=(key,list)=>()=>{const {M,E}=mkModel();for(const [x,y,s,v] of list){const h=(v?46:58)*s,r=(v?13:12)*s;M.push(partF([x,y,0],[x,y,h*.3],r*.17,r*.12,'#3e2a18'));
    if(v)E(x,y,h*.72,r,r,h*.32,v===2?'#2a4a24':'#22401e');else{M.push(partF([x,y,h*.18],[x,y,h*.62],r,r*.35,'#1c3a22'));M.push(partF([x,y,h*.5],[x,y,h],r*.72,r*.05,'#22462a'))}}return M};
  const chunks=()=>{if(S._chk&&S._chk.tv===tiles)return S._chk.L;const C=new Map();for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(h32(x,y,12)>.62)continue;const k=(x>>3)+','+(y>>3);if(!C.has(k))C.set(k,[]);
-   {const px=x*T+8+(h32(x,y,13)-.5)*10,py=y*T+8+(h32(x,y,14)-.5)*10;if(S.map==='village'&&S.hbAt&&(S.hbAt(px,py)||S.hbAt(px+10,py)||S.hbAt(px-10,py)||S.hbAt(px,py+10)||S.hbAt(px,py-10)||(S.TW&&Math.hypot(px-S.TW.x,py-S.TW.z)<S.TW.R+14)))continue;C.get(k).push([px,py,.9+h32(x,y,15)*.55,(h32(x,y,16)*3|0)])}}
+   {const px=x*T+8+(h32(x,y,13)-.5)*10,py=y*T+8+(h32(x,y,14)-.5)*10;if(S.treeNearBld(px,py)||(S.map==='village'&&S.isCutXY&&S.isCutXY(x,y)))continue;C.get(k).push([px,py,.9+h32(x,y,15)*.55,(h32(x,y,16)*3|0)])}}
   const L=[];for(const [k,list] of C){const [cx,cy]=k.split(',').map(Number),X=cx*8*T+64,Z=cy*8*T+64;L.push({k:'fc'+S.mapKey()+'_'+k.replace(',','x')+'f',X,Z,make:forestChunk(k,list.map(([x,y,s,v])=>[x-X,y-Z,s,v]))})}S._chk={tv:tiles,L};return L};
  S.vnW=(x,y)=>vn((x+S.rgn[0]*48)*.1,(y+S.rgn[1]*40)*.1);
  // move a finished model's parts: shift, scale, and optionally turn a quarter (x and y swap) before merging into a block
@@ -1031,7 +1032,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const buildBlocks=items=>{S.blocks=makeBlocks(items,S.mapKey());S.pieces=makePieces(S.blocks,S.mapKey());
   {const L=lead();if(L)S.blocks.sort((a,b)=>Math.hypot(a.X-L.x,a.Z-L.y)-Math.hypot(b.X-L.x,b.Z-L.y))}for(const b of S.blocks)meshReady(b.k,b.make)};
  S.blockItems=()=>{const out=[],fk=(v)=>'ft'+v;
-  for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(S.map==='region'){const tr=S.treeAt(x,y);if(!tr||S.nearDrop(tr.x,tr.y))continue;out.push({k:'fr'+tr.v,mk:()=>forestChunk('',[[0,0,1,tr.v]])(),x:tr.x,y:tr.y,sc:tr.sc});continue}if(h32(x,y,12)>.62)continue;if(S.map==='village'&&((x>=18&&x<=24&&y<=6)||(x>=31&&y>=16&&y<=23)||!treeOK(x,y,-1)||S.treeNearBld(x*T+8,y*T+8)))continue;const v=(h32(x,y,16)*3|0);out.push({k:'fr'+v,mk:()=>forestChunk('',[[0,0,1,v]])(),x:x*T+8+(h32(x,y,13)-.5)*10,y:y*T+8+(h32(x,y,14)-.5)*10,sc:.9+h32(x,y,15)*.55})}
+  for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(S.map==='region'){const tr=S.treeAt(x,y);if(!tr||S.nearDrop(tr.x,tr.y))continue;out.push({k:'fr'+tr.v,mk:()=>forestChunk('',[[0,0,1,tr.v]])(),x:tr.x,y:tr.y,sc:tr.sc});continue}if(h32(x,y,12)>.62)continue;if(S.map==='village'&&S.isCutXY&&S.isCutXY(x,y))continue;if(S.map==='village'&&((x>=18&&x<=24&&y<=6)||(x>=31&&y>=16&&y<=23)||!treeOK(x,y,-1)||S.treeNearBld(x*T+8,y*T+8)))continue;const v=(h32(x,y,16)*3|0);out.push({k:'fr'+v,mk:()=>forestChunk('',[[0,0,1,v]])(),x:x*T+8+(h32(x,y,13)-.5)*10,y:y*T+8+(h32(x,y,14)-.5)*10,sc:.9+h32(x,y,15)*.55})}
   for(const t of S.trees)if(((S.map==='region'&&!S.nearDrop(t.x,t.y))||t.wall)&&!S.treeBad(t.x,t.y))out.push({k:'tr'+t.v,mk:()=>treeModel(t.v),x:t.x,y:t.y,sc:t.sc});
   for(const r of S.rocks)out.push({k:'rk'+r.v,mk:()=>rockModel(r.v),x:r.x,y:r.y,sc:r.sc,sw:1});
   if(S.map==='region'&&S.thick)for(let t=0;t<MW*MH;t++)if(S.thick[t])for(let k=0;k<2;k++){const x=t%MW,y=t/MW|0;out.push({k:'bs'+((h32(x,y,50+k)*3)|0),mk:()=>bushModel((h32(x,y,50+k)*3)|0),x:x*T+3+h32(x,y,52+k)*10+k*3,y:y*T+3+h32(x,y,54+k)*10,sc:.9+h32(x,y,56+k)*.6,sw:1})}
@@ -1049,9 +1050,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.closeZoom=()=>!!V3.proj&&(V3.z||0)<.08;
  // one rule for every tree: hidden only when the camera is inside it, or it stands right on the line from the camera to your hero and nearer the camera.
  // Nothing beside, around or ahead of your hero is ever hidden or faded.
- S.blocksView=(qx,qz,sc)=>{const ey=V3.eye,L=lead();if(!ey||!L||!S.closeZoom())return false;sc=sc||1;
-  const ax=ey[0],az=ey[2],bx=L.x-ax,bz=L.y-az,D=Math.hypot(bx,bz)||1;if(Math.hypot(qx-ax,qz-az)<15*sc+4)return true;
-  const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-6)return false;return Math.abs((qx-ax)*bz-(qz-az)*bx)/D<5+9*sc};
+ S.blocksView=(qx,qz,sc)=>{const ey=V3.eye;if(!ey||!V3.proj)return false;sc=sc||1;const ax=ey[0],az=ey[2];if(Math.hypot(qx-ax,qz-az)<15*sc+4)return true;
+  // whoever the camera is looking at: the speaker in a cutscene, otherwise every hero being played
+  const tg=(S.cine||S.dc||S.dlg)&&S.viewSubj?[S.viewSubj]:players.filter(p=>p.alive&&!p.ai).map(p=>[p.x,p.y]);if(!tg.length){const L=lead();if(L)tg.push([L.x,L.y])}
+  for(const [tx,tz] of tg){const bx=tx-ax,bz=tz-az,D=Math.hypot(bx,bz)||1;const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-6)continue;if(Math.abs((qx-ax)*bz-(qz-az)*bx)/D<5+9*sc)return true}return false};
  // scenery never fades or disappears (a tree in front stays a tree); a hidden hero shows through as an outline instead
  S.fadeOn=()=>false;
  const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L||!S.closeZoom())return false;if(Math.hypot(x-L.x,z-L.y)<r+14)return false;{const bx=L.x-e[0],bz=L.y-e[2],D=Math.hypot(bx,bz)||1,u=((x-e[0])*bx+(z-e[2])*bz)/D;if(u<=0||u>D-16)return false;if(Math.abs((x-e[0])*bz-(z-e[2])*bx)/D<r*.6)return true}if(false)if(S.map==='village')for(const n of S.npcs)if(!n.hidden&&Math.hypot(n.x-L.x,n.y-L.y)<140&&occ1(x,z,r,n.x,n.y))return true;return false};
@@ -1268,7 +1270,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const virtBuild=v=>{const j=NB.get(rk(v.rx,v.ry));if(!j||!j.done)return false;const RT=regionTiles(v.rx,v.ry,j.B.slice()),mk='r'+v.rx+'x'+v.ry;
   if(v.lite){Object.assign(v,{fT:RT.fT,thick:RT.thick,fpath:RT.fpath,ropes:RT.ropes,rbr:RT.bridges,lv:RT.lv,rp:RT.rp,lvm:RT.lvm,tl:RT.tl,gm:RT.gm,ro:RT.ro,B:RT.B,houses:RT.houses,marks:RT.marks,mk,pieces:[],ready:true});return true}
   const sv={tiles,gmap,roomOf},so={};for(const k of SBK)so[k]=S[k];
-  try{tiles=RT.tl;gmap=RT.gm;roomOf=RT.ro;S.rB=RT.B;S.houses=RT.houses;S.rgn=[v.rx,v.ry];S.map='region';S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;S.forestT=RT.fT;S.thick=RT.thick;S.fpath=RT.fpath;landWorld();const its=S.blockItems();v.items2=its;const bl=makeBlocks(its,mk);v.pieces=makePieces(bl,mk)}
+  try{tiles=RT.tl;gmap=RT.gm;roomOf=RT.ro;S.rB=RT.B;S.houses=RT.houses;S.rgn=[v.rx,v.ry];S.map='region';S.marks=RT.marks;S.lv=RT.lv;S.rp=RT.rp;S.lvm=RT.lvm;S.forestT=RT.fT;S.thick=S.keepCut(RT.thick);S.fpath=RT.fpath;landWorld();const its=S.blockItems();v.items2=its;const bl=makeBlocks(its,mk);v.pieces=makePieces(bl,mk)}
   finally{tiles=sv.tiles;gmap=sv.gmap;roomOf=sv.roomOf;for(const k of SBK)S[k]=so[k]}
   Object.assign(v,{fT:RT.fT,thick:RT.thick,fpath:RT.fpath,ropes:RT.ropes,rbr:RT.bridges,lv:RT.lv,rp:RT.rp,lvm:RT.lvm,tl:RT.tl,gm:RT.gm,ro:RT.ro,B:RT.B,houses:RT.houses,marks:RT.marks,mk,gk:'gr'+mk+'g',ready:true});return true};
  const buildNow=(k,mk)=>{try{if(V3.gl&&!MESH[k]){g3mbuild(k,mk,false);g3mbuild(k,mk,true)}}catch(e){}};
@@ -1304,10 +1306,10 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
     // a tree fades only when it blocks the view of your hero directly: the camera is inside it, or it stands on the line from the camera
     // to your hero and clearly nearer the camera. Nothing beside, around or ahead of your hero ever fades.
     const gone=it=>S.blocksView(it.x+ox,it.y+oz,it.sc||1);
-    if(V3.proj&&c.items&&S.closeZoom())for(const it of c.items)if(/^(fr|tr)/.test(it.k)&&gone(it)){hide=true;break}
+    if(V3.proj&&c.items)for(const it of c.items)if(/^(fr|tr|bs)/.test(it.k)&&gone(it)){hide=true;break}
     if(!hide){add(c.k,c.make,c.X+ox,c.Z+oz,{f:[0,1],noGh:1});continue}
     // only the trees actually in the way are left out; the rest of the group is drawn one by one
-    if(c.items)for(const it of c.items){if(/^(fr|tr)/.test(it.k)&&gone(it))continue;add('it:'+it.k,it.mk,it.x+ox,it.y+oz,{f:it.sw?[1,0]:[0,1],sc:it.sc||1,noGh:1,lift:it.z||0})}}}};
+    if(c.items)for(const it of c.items){if(/^(fr|tr|bs)/.test(it.k)&&gone(it))continue;add('it:'+it.k,it.mk,it.x+ox,it.y+oz,{f:it.sw?[1,0]:[0,1],sc:it.sc||1,noGh:1,lift:it.z||0})}}}};
  // the eight regions round about
  S.skirts=(add,inR)=>{if(!V3.proj||!S.outdoor())return;const cur=S.map==='village'?HV:S.rgn,L=lead();if(!L)return;const det=S.detail();
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cur[0]+dx,ny=cur[1]+dy,V=isHV(nx,ny)?S.vSnap:virt(nx,ny);if(!V)continue;
@@ -1495,7 +1497,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // building, with nothing solid between; null if there is none
  S.dbgCam=()=>({eye:V3.eye&&V3.eye.map(v=>Math.round(v)),fol:S.camFol&&[Math.round(S.camFol.x),Math.round(S.camFol.y)],yaw:+V3.yaw.toFixed(2),eyeT:V3.eye?[Math.floor(V3.eye[0]/T),Math.floor(V3.eye[2]/T),tiles[tAt(V3.eye[0],V3.eye[2])]]:null,hb:V3.eye&&S.hbAt?(S.hbAt(V3.eye[0],V3.eye[2])||{}).id:null,heroes:players.map(p=>[Math.floor(p.x/T),Math.floor(p.y/T)])});
  S.tileAt=(x,y)=>x<0||y<0||x>=MW||y>=MH?-1:tiles[x+y*MW];
- S.clearYaw=(x,y,pref,dist=70,subj)=>{for(const o of [0,.4,-.4,.8,-.8,1.25,-1.25,1.6,-1.6,2.2,-2.2,3.14]){const y2=pref+o;let ok=true;
+ S.clearYaw=(x,y,pref,dist=70,subj)=>{S.viewSubj=[x,y];for(const o of [0,.4,-.4,.8,-.8,1.25,-1.25,1.6,-1.6,2.2,-2.2,3.14]){const y2=pref+o;let ok=true;
    if(subj){const cx=x-Math.sin(y2)*dist,cy=y+Math.cos(y2)*dist,vx=x-cx,vy=y-cy,L2=vx*vx+vy*vy;if([...players,...(S.npcs||[])].some(q=>q!==subj&&q.alive!==false&&!q.hidden&&(()=>{const u=((q.x-cx)*vx+(q.y-cy)*vy)/L2;return u>.05&&u<.95&&Math.hypot(cx+vx*u-q.x,cy+vy*u-q.y)<10})()))continue}
    for(const dd of [dist,dist*.55]){const cx=x-Math.sin(y2)*dd,cy=y+Math.cos(y2)*dd,t=tAt(cx,cy);if(t<0||(tiles[t]!==0&&tiles[t]!==7)){ok=false;break}
     if(S.map==='village'&&S.hbAt){const hb=S.hbAt(x,y);for(let k=1;k<=12;k++){const u=k/12;if(S.hbAt(x+(cx-x)*u,y+(cy-y)*u)!==hb){ok=false;break}}if(!ok)break
@@ -1519,7 +1521,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
     c.shot=yaw==null?{e:sp,yaw:c.yaw,wide:1}:{e:sp,yaw}}
    c.file=S.vman&&S.vman[S.vkey(who.replace(/\s*\(.*\)\s*$/,''),String(ln.text||'').replace(/^\((.*)\)$/,'$1').replace(/\n+/g,'. '))]||null;c.rec=!!c.file;c.len=String(ln.text||'').length;c.ms=performance.now()}
   // the camera (3D only): a cut to the speaker, then a slow push in
-  if(V3.on&&c.shot){const e=c.shot.e,P=c.shot.wide?30:15,Z=(c.shot.wide?.62:.36)-Math.min(.05,(frame-c.t0)*.0003);if(c.cut)camCut(e.x,e.y-2,c.shot.yaw,P,Z);else camAt(e.x,e.y-2,c.shot.yaw,P,Z,.05);c.cut=false}
+  if(V3.on&&c.shot){const e=c.shot.e,P=c.shot.wide?30:15,Z=(c.shot.wide?.62:.46)-Math.min(.04,(frame-c.t0)*.0003);if(c.cut)camCut(e.x,e.y-2,c.shot.yaw,P,Z);else camAt(e.x,e.y-2,c.shot.yaw,P,Z,.05);c.cut=false}
   // play on when the voice has finished (or, with no recording, after time to read it)
   const ln=D.lines[D.i];if(!ln||ln.choices)return;const ms=performance.now()-c.ms,A=S.vAud;
   // a recorded line ends when its recording ends; an unrecorded one after time to read it; and none waits for ever
@@ -1760,6 +1762,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // ambient light on buildings and figures outdoors: low, so the night stays dingy, but walls are never pitch black
  S.ambS=.16; S.farDaV=.6;const UL=new Map();const uloc=(gl,p,n)=>{let m=UL.get(p);if(!m){m={};UL.set(p,m)}if(!(n in m))m[n]=gl.getUniformLocation(p,n);return m[n]};
  S.fogSet=(gl,prog,isW)=>{const on=S.on&&S.outdoor&&S.outdoor()&&V3.eye;
+  if(!isW)gl.uniform1f(uloc(gl,prog,'uTexD'),S.on&&(S.cine||S.dc)?7.5:2.6);
   if(!isW)gl.uniform1f(uloc(gl,prog,'uAmbS'),on?S.ambS:0);
   if(isW){if(frame%30===0&&S.on)try{const w=lmc.width,h=lmc.height,a=[];for(const [x,y] of [[1,1],[w-2,1],[1,h-2],[w-2,h-2]])a.push(lmg.getImageData(x,y,1,1).data[3]/255);S.farDaV=Math.max(...a)}catch(e){}
    gl.uniform1f(uloc(gl,prog,'uFarDa'),S.on?S.farDaV:1)}
@@ -1829,9 +1832,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // spreads a little way before it burns out. Robbers, beasts and bats lurk in the bigger woods.
  const WTK=(x,y)=>S.map==='village'?'hv:'+x+','+y:(S.rgn[0]*MW+x)+','+(S.rgn[1]*MH+y);
  S.cut=S.cut||{};S.flags.cut=S.flags.cut||{};
- const isCut=(x,y)=>!!S.flags.cut[WTK(x,y)];
+ S.keepCut=th=>{if(!th)return th;const o=th.slice?th.slice():th;for(let t=0;t<MW*MH;t++)if(o[t]&&S.flags.cut['th'+WTK(t%MW,t/MW|0)])o[t]=0;return o};
+ const isCut=(x,y)=>!!S.flags.cut[WTK(x,y)];S.isCutXY=isCut;
  // where a forest tile's tree stands (or null if there is none, or it has been felled)
- S.anyTreeAt=(x,y)=>{const f=S.forestT&&S.forestT[x+y*MW]?S.treeAt(x,y):null;if(f)return f;const t=(S.trees||[]).find(q=>q.tx===x&&q.ty===y);return t&&!isCut(x,y)?{x:t.x,y:t.y,sc:t.sc,v:t.v===1?0:1,wood:1,wv:t.v}:null};
+ S.villageWoodAt=(x,y)=>{if(S.map!=='village'||!S.ftiles||isCut(x,y)||h32(x,y,12)>.62)return null;if(!S.ftSet||S.ftSet.src!==S.ftiles){S.ftSet=new Set(S.ftiles);S.ftSet.src=S.ftiles}if(!S.ftSet.has(x+y*MW))return null;
+  const px=x*T+8+(h32(x,y,13)-.5)*10,py=y*T+8+(h32(x,y,14)-.5)*10;if(S.treeNearBld&&S.treeNearBld(px,py))return null;return{x:px,y:py,sc:.9+h32(x,y,15)*.55,v:(h32(x,y,16)*3|0)}};
+ S.anyTreeAt=(x,y)=>{const f=S.forestT&&S.forestT[x+y*MW]?S.treeAt(x,y):S.villageWoodAt(x,y);if(f)return f;const t=(S.trees||[]).find(q=>q.tx===x&&q.ty===y);return t&&!isCut(x,y)?{x:t.x,y:t.y,sc:t.sc,v:t.v===1?0:1,wood:1,wv:t.v}:null};
  S.treeAt=(x,y)=>{if(h32(x,y,12)>.5||isCut(x,y))return null;const v=(h32(x,y,16)*3|0);return{x:x*T+8+(h32(x,y,13)-.5)*7,y:y*T+8+(h32(x,y,14)-.5)*7,sc:.9+h32(x,y,15)*.55,v}};
  // trees too near the top of a step would hang in the air once the edge is softened; leave those out
  const RNG8=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]];
@@ -1842,7 +1848,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  S.stamTick=()=>{for(let i=0;i<4;i++)S.stam[i]=Math.min(100,S.stam[i]+.09)};
  // falling and burning trees
  S.falls2=[];S.fires=[];S.chips=[];S.chopQ=[];S.notch={};
- const fellTree=(x,y,fx,fy)=>{const tr=S.anyTreeAt(x,y);if(!tr)return;if(tr.wood)S.trees=S.trees.filter(q=>!(q.tx===x&&q.ty===y));S.flags.cut[WTK(x,y)]=1;if(S.thick)S.thick[x+y*MW]=0;
+ const fellTree=(x,y,fx,fy)=>{const tr=S.anyTreeAt(x,y);if(!tr)return;if(tr.wood)S.trees=S.trees.filter(q=>!(q.tx===x&&q.ty===y));S.flags.cut[WTK(x,y)]=1;if(S.thick)S.thick[x+y*MW]=0;S._chk=null;
   for(let i=S.cols.length-1;i>=0;i--){const c=S.cols[i];if(Math.abs(c[0]-tr.x)<.5&&Math.abs(c[1]-tr.y)<.5)S.cols.splice(i,1)}if(S.sync2D)S.sync2D();
   const fd=Math.hypot(fx,fy)||1;S.falls2.push({x:tr.x,y:tr.y,v:tr.v,wv:tr.wood?tr.wv:null,sc:tr.sc,f:[fx/fd,fy/fd],t:0,z:S.treeBase?S.treeBase(tr.x,tr.y):0});S.rebuildLand()};
  S.rebuildLand=()=>{try{const items=S.blockItems();S.blocks=S.makeBlocks(items,S.mapKey());S.pieces=S.makePieces(S.blocks,S.mapKey());for(const b of S.blocks)meshReady(b.k,b.make)}catch(e){console.warn(e)}};
@@ -1850,7 +1856,12 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const dx=tr.x-p.x,dy=tr.y-p.y,d=Math.hypot(dx,dy);if(d<bd&&(any||(dx*(p.fx||0)+dy*(p.fy||0))/(d||1)>.3)){bd=d;best={x,y,tr}}}return best};
  S.forestTick=()=>{if(S.map!=='region'&&S.map!=='village')return;
   // anyone else swinging at a tree is told who can fell it
-  {const L=lead();if(L&&L.swing&&!L.swing._tt&&L.h.atk!=='axe'){L.swing._tt=1;if(!S.flags.chopWho&&nearestTree(L,20,true)){S.flags.chopWho=1;S.tip('Only Korrin\'s axe can fell trees. Switch to him (Tab) and use his heavy attack: Left Shift, or RT.',320)}}}S.stamTick();
+  {const L=lead();if(L&&L.swing&&!L.swing._tt&&L.h.atk!=='axe'){L.swing._tt=1;if(!S.flags.chopWho&&nearestTree(L,20,true)){S.flags.chopWho=1;S.tip('An axe fells trees: switch to a hero with one (Tab) and use a heavy attack: Left Shift, or RT. A sword cuts through thickets.',320)}}}S.stamTick();
+  // swords hack through thickets: two cuts at the thicket in front of you clear it (and it stays cleared)
+  if(S.thick)for(const p of players){if(!p.alive||p.h.atk!=='sword'||!p.swing||p.swing._th)continue;p.swing._th=1;
+   const fx=p.fx||0,fy=p.fy||1;for(const r of [10,18]){const tx=Math.floor((p.x+fx*r)/T),ty=Math.floor((p.y+fy*r)/T);if(tx<0||ty<0||tx>=MW||ty>=MH)continue;const t=tx+ty*MW;if(!S.thick[t])continue;
+    const k='th'+WTK(tx,ty);S.cut[k]=(S.cut[k]||0)+1;for(let i=0;i<6;i++)S.chips&&S.chips.push({x:tx*T+8+(Math.random()-.5)*10,y:ty*T+8+(Math.random()-.5)*10,z:6+Math.random()*8,vx:(Math.random()-.5)*1.4,vy:(Math.random()-.5)*1.4,vz:1+Math.random(),t:0,r:Math.random()*6,c:i%3});
+    if(S.cut[k]>=2){S.thick[t]=0;S.flags.cut[k]=1;S.rebuildLand();if(!p.ai&&!S.flags.thTip){S.flags.thTip=1;S.tip('Your sword cuts a way through the thicket.',180)}}break}}
   // chopping: each swing of an axe at a trunk in front of you; three blows fell it
   for(const p of players){if(!p.alive||p.h.atk!=='axe')continue;if(p.swing&&!p.swing._ch){p.swing._ch=1;
     if(!p.swing.heavy){if(!p.ai&&!S.flags.chopTip&&nearestTree(p,20,true)){S.flags.chopTip=1;S.tip('To chop a tree, use a heavy attack: Left Shift, or RT on a controller.',300)}continue}
@@ -2080,7 +2091,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const textBlocks=(B,lines,cx,cy,z,px,col,dir)=>{lines.forEach((ln,li)=>{const w=ln.length*4-1;for(let i=0;i<ln.length;i++){const g=HBFONT[ln[i]]||HBFONT[' '];for(let r=0;r<5;r++)for(let c=0;c<3;c++){if(g[r*3+c]!=='1')continue;const x=cx+dir*((i*4+c)-w/2+.5)*px,y=cy-((li*6+r)-(lines.length*6-1)/2)*px;B(x,y,z,px*.5,px*.5,.18,col)}}})};
  const hbSignModel=(lines,emb)=>{const {M,B,E,F}=yUp();F([0,30,-.5],[0,30,10.5],.55,.55,'#2a2a2e');F([0,30,8],[0,26,10.5],.3,.3,'#2a2a2e');for(const x of [-6,6])F([x*.7,30,10],[x*.85,27,10],.12,.12,'#2a2a2e');
   B(0,22,10,8.6,4.6,.55,'#3a2414');B(0,22,10,9,5,.35,'#c8a040');B(0,22,10,8.3,4.3,.62,'#2a1a0e');
-  for(const sd of [1,-1])textBlocks(B,lines,0,23.2,10+sd*.72,.42,'#f0d070',sd);
+  for(const sd of [1,-1])textBlocks(B,lines,0,23.2,10+sd*.72,.42,'#f0d070',-sd);
   if(emb==='lantern')for(const sd of [1,-1]){const z=10+sd*.8;B(0,19.6,z,.9,1.1,.1,'#f0d070');B(0,20.9,z,.5,.25,.1,'#f0d070');E(0,19.5,z,.5,.6,.12,'#ffb040',1)}
   return M};
  // ---------- furnishing that is not in the old set: food, candles, rugs, wall hangings, paintings, chests, straw beds, cobwebs, a loom ----------
@@ -2317,7 +2328,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // the camera: look at a point from a direction (yaw) and zoom, eased
  // the camera looks at (x,y) facing yaw (0 = north), tilted down by pitch degrees, at a distance set by zoom; eased
  // a cut: the camera is at once exactly where it is asked to be (no easing, no overshoot)
- const camCut=(x,y,yaw,pitch,zoom)=>{S.camFol=null;S.camOv=null;camAt(x,y,yaw,pitch,zoom,1);S.camFol.x=x;S.camFol.y=y;V3.fx=x;V3.fz=y};S.camCut=(...a)=>camCut(...a);
+ const camCut=(x,y,yaw,pitch,zoom)=>{S.camFol=null;S.camOv=null;camAt(x,y,yaw,pitch,zoom,1);S.camFol.x=x;S.camFol.y=y;V3.fx=x;V3.fz=y};S.camCut=(...a)=>camCut(...a);S.dbgHeroes=()=>players;S.dbgV3=()=>V3;S.dbgHBL=()=>HBL;
  const camAt=(x,y,yaw,pitch,zoom,k=.04)=>{const f=S.camFol||{};S.camFol={x:f.x==null?x:f.x+(x-f.x)*k*1.5,y:f.y==null?y:f.y+(y-f.y)*k*1.5,fx:Math.sin(yaw),fy:-Math.cos(yaw),alive:true,mv:false,i:0,h:players[0].h,joined:true};
   V3.yaw+=wrapA(yaw-V3.yaw)*k;if('yawT' in V3)V3.yawT=V3.yaw;const o=S.camOv||{pitch:30*Math.PI/180,zoom:.8};S.camOv={pitch:o.pitch+(pitch*Math.PI/180-o.pitch)*k,zoom:o.zoom+(zoom-o.zoom)*k}};
 
@@ -2383,7 +2394,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
    const shot=(k,x,y,pref,pitch,zoom,dist,spin,subj)=>{const first=shotK!==k;shotK=k;if(first){const yw=S.clearYaw(x,y,pref,dist,subj);c.yw=yw==null?pref:yw;c.hi=yw==null;c.ms0=ms;camCut(x,y,c.yw,c.hi?58:pitch,zoom);return}
     camAt(x,y,c.yw+(ms-c.ms0)*(c.hi?0:spin),c.hi?58:pitch,zoom,.05)};
    if(si===0){if(fr<.34)shot(0,22*T,21*T,.3,58,1.4,150,.00002);else if(fr<.67)shot(1,42*T,15*T,1.9,30,.8,110,.000025);else shot(2,15*T,13*T,-.5,14,.95,110,.00002)}
-   else if(si>0&&si<steps.length){const e=players[si-1];if(e){e.fx=0;e.fy=1;shot(10+si,e.x,e.y-2,(si%2?.35:-.35),12,.34,72,.00002,e)}}
+   else if(si>0&&si<steps.length){const e=players[si-1];if(e){e.fx=0;e.fy=1;shot(10+si,e.x,e.y-2,(si%2?.35:-.35),13,.46,78,.00002,e)}}
    else{const P=players.filter(p=>p.alive);const x=P.reduce((a,p)=>a+p.x,0)/P.length,y=P.reduce((a,p)=>a+p.y,0)/P.length;shot(99,x,y,Math.PI,20,.7,95,.00003);if(ms>4500)c.t=c.len}
    // the narrator has finished this part: a moment's pause, then the next
    if(si>=0&&si<steps.length){const A=S.vAud,f=S.vman&&S.vman[S.vkey('Narrator',steps[si].say)],ended=f?(A&&A.src&&A.src.endsWith(f)&&(A.ended||(A.paused&&A.currentTime>0))):ms>D;

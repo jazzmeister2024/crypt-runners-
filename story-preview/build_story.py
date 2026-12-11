@@ -40,6 +40,8 @@ HOOKS = [
     ("*Q.res,400,1920)),h=Math.round(w*VH/VW);", "*Q.res,400,(typeof STORY==='object'&&STORY.on&&(STORY.cine||STORY.dc))?3200:1920)),h=Math.round(w*VH/VW);"),
     # heroes and bosses always use their detailed model in Story Mode (near the switch-over distance a boss flickered between the two)
     ("(o.hero||o.key[0]==='b'?110:75)", "(o.hero||o.key[0]==='b'?(STORY.on?1e9:110):75)"),
+    # surface textures drawn finer during Story Mode cutscenes and conversations (close shots no longer show big texture squares)
+    ("float tx(float m,vec2 uv,out float gl){gl=0.0;vec2 q=floor(uv*2.6);", "uniform float uTexD;float tx(float m,vec2 uv,out float gl){gl=0.0;vec2 q=floor(uv*(uTexD>0.5?uTexD:2.6));"),
     ("<title>DarkBarrow</title>", "<title>DarkBarrow Story Mode preview</title>"),
     # houses, the tower and anything else Story Mode adds to the 3D scene
     ("for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;", "if(STORY.on)STORY.models(add,inR);for(const g of gens){const X=g.x*T+8,Z=g.y*T+9;if(!inR(X,Z,24))continue;"),

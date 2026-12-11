@@ -568,6 +568,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const villageWorld=()=>{S.trees=[];S.cols=[];S.fences=[];S.flags2=[];S.chim=[];S.smoke=[];
   for(const [x,y] of COPSE){if(!treeOK(x,y,0)||isCutT(x,y))continue;S.trees.push({x:x*T+8,y:y*T+8,v:h32(x,y)<.5?1:0,sd:h32(x,y,2)*9,sc:.95+h32(x,y,3)*.2,tx:x,ty:y});addCol(x*T+8,y*T+8,3.4)}
   for(const [x,y] of XTREES)if(tileFloor(x,y)&&treeOK(x,y)&&!isCutT(x,y)){const v=h32(x,y,1);S.trees.push({x:x*T+8,y:y*T+8,v:v<.45?0:v<.75?1:2,sd:h32(x,y,2)*9,sc:.9+h32(x,y,3)*.25,tx:x,ty:y});addCol(x*T+8,y*T+8,3.4)}
+  // the woodland trunks are solid (Elowen slips between them; an axe fells them)
+  for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if((x>=18&&x<=24&&y<=6)||(x>=31&&y>=16&&y<=23)||!treeOK(x,y,-1))continue;const tr=S.villageWoodAt&&S.villageWoodAt(x,y);if(tr)addCol(tr.x,tr.y,3.2)}
   // the forest beyond the village wall
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(tiles[idx(x,y)]!==1)continue;const v=((x-21)/15.5)**2+((y-20)/17)**2;let edge=false;for(let dy=-2;dy<=2&&!edge;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>0&&yy>0&&xx<MW&&yy<MH&&tiles[idx(xx,yy)]!==1){edge=true;break}}
    }
@@ -723,9 +725,9 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
 
  // ---------- 3D models: trees, grass, fences, flags, smoke, creatures, furniture ----------
  const treeModel=v=>{const {M,E,F}=yUp();
-  if(v===1){F([0,0,0],[0,52,0],2.6,1.4,'#4a3020');F([0,12,0],[0,32,0],15,5,'#1e4a2a');F([0,24,0],[0,46,0],12,3.4,'#22522e');F([0,36,0],[0,64,0],9,.5,'#285a32');return M}
-  if(v===2){F([0,0,0],[0,44,0],1.9,1.2,'#d8d4c8');for(const y of [10,19,27,36])F([0,y,0],[0,y+.8,0],2,2,'#3a3634');E(0,42,0,10,12,10,'#6a9a3a');E(-5,36,3,7,7,7,'#7aa84a');E(5,47,-2,6,6,6,'#5a8a30');return M}
-  F([0,0,0],[0,30,0],3.4,2.3,'#5a4028');F([0,24,0],[-9,36,3],1.5,.8,'#5a4028');F([0,26,0],[8,38,-2],1.5,.8,'#5a4028');
+  if(v===1){F([0,-4,0],[0,52,0],2.6,1.4,'#4a3020');F([0,12,0],[0,32,0],15,5,'#1e4a2a');F([0,24,0],[0,46,0],12,3.4,'#22522e');F([0,36,0],[0,64,0],9,.5,'#285a32');return M}
+  if(v===2){F([0,-4,0],[0,44,0],1.9,1.2,'#d8d4c8');for(const y of [10,19,27,36])F([0,y,0],[0,y+.8,0],2,2,'#3a3634');E(0,42,0,10,12,10,'#6a9a3a');E(-5,36,3,7,7,7,'#7aa84a');E(5,47,-2,6,6,6,'#5a8a30');return M}
+  F([0,-4,0],[0,38,0],3.4,2.1,'#5a4028');F([0,24,0],[-9,36,3],1.5,.8,'#5a4028');F([0,26,0],[8,38,-2],1.5,.8,'#5a4028');
   E(0,44,0,16,12,15,'#2e5a2a');E(-9,38,4,10,9,10,'#386a30');E(9,40,-5,11,9,11,'#2a5226');E(2,52,2,10,8,10,'#3e7234');E(-3,46,-7,8,7,8,'#335f2c');return M};
  const grassModel=v=>{const {M,E,F}=yUp(),c=['#3e6a2a','#4a7a30','#567e34'];for(let k=0;k<6;k++){const a=k*1.1+v,r=1.2+(k%3)*.7;F([Math.cos(a)*r,0,Math.sin(a)*r],[Math.cos(a)*(r+1.5),4.5+(k%3)*1.6,Math.sin(a)*(r+1.5)],.55,.05,c[k%3])}
   if(v===2){E(1.5,6,0,.9,.9,.9,'#e8d860');E(-1.2,5,1,.8,.8,.8,'#f0f0f0')}if(v===3){E(0,6.5,0,1,1,1,'#c84a6a')}return M};
@@ -1007,7 +1009,7 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  const ruinTowerModel=()=>{const {M,B,E,F}=yUp(),st='#7a7466';F([0,20,0],[0,58,0],13,11,st);for(let k=0;k<6;k++){const a=k/6*TAU;if(k%3)B(Math.cos(a)*11,62,Math.sin(a)*11,2.6,4+k%2*3,2.6,st)}B(0,27,13.4,3,6,1,'#1a1410');return M};
  const beaconModel=()=>{const {M,B,E,F}=yUp(),st='#7e7666';F([0,20,0],[0,96,0],13,11,st);F([0,96,0],[0,100,0],15,15,'#4a443c');for(let k=0;k<8;k++){const a=k/8*TAU;B(Math.cos(a)*13.5,103,Math.sin(a)*13.5,2.3,3,2.3,st)}E(0,103,0,4,3,4,'#7a2a10',1);return M};
  // forest in blocks of 8 x 8 tiles: one model each, so a whole wood costs a few draws
- const forestChunk=(key,list)=>()=>{const {M,E}=mkModel();for(const [x,y,s,v] of list){const h=(v?46:58)*s,r=(v?13:12)*s;M.push(partF([x,y,0],[x,y,h*.3],r*.17,r*.12,'#3e2a18'));
+ const forestChunk=(key,list)=>()=>{const {M,E}=mkModel();for(const [x,y,s,v] of list){const h=(v?46:58)*s,r=(v?13:12)*s;M.push(partF([x,y,-4],[x,y,v?h*.56:h*.34],r*.17,r*.1,'#3e2a18'));if(v){M.push(partF([x,y,h*.36],[x+r*.35,y,h*.5],r*.06,r*.04,'#3e2a18'));M.push(partF([x,y,h*.4],[x-r*.3,y+r*.2,h*.54],r*.06,r*.04,'#3e2a18'))}
    if(v)E(x,y,h*.72,r,r,h*.32,v===2?'#2a4a24':'#22401e');else{M.push(partF([x,y,h*.18],[x,y,h*.62],r,r*.35,'#1c3a22'));M.push(partF([x,y,h*.5],[x,y,h],r*.72,r*.05,'#22462a'))}}return M};
  const chunks=()=>{if(S._chk&&S._chk.tv===tiles)return S._chk.L;const C=new Map();for(const t of S.ftiles){const x=t%MW,y=t/MW|0;if(h32(x,y,12)>.62)continue;const k=(x>>3)+','+(y>>3);if(!C.has(k))C.set(k,[]);
    {const px=x*T+8+(h32(x,y,13)-.5)*10,py=y*T+8+(h32(x,y,14)-.5)*10;if(S.treeNearBld(px,py)||(S.map==='village'&&S.isCutXY&&S.isCutXY(x,y)))continue;C.get(k).push([px,py,.9+h32(x,y,15)*.55,(h32(x,y,16)*3|0)])}}
@@ -1052,8 +1054,8 @@ var STORY={on:false,map:'village',gold:0,state:'intro',flags:{},Q:{},npcs:[],dlg
  // Nothing beside, around or ahead of your hero is ever hidden or faded.
  S.blocksView=(qx,qz,sc)=>{const ey=V3.eye;if(!ey||!V3.proj)return false;sc=sc||1;const ax=ey[0],az=ey[2];if(Math.hypot(qx-ax,qz-az)<15*sc+4)return true;
   // whoever the camera is looking at: the speaker in a cutscene, otherwise every hero being played
-  const tg=(S.cine||S.dc||S.dlg)&&S.viewSubj?[S.viewSubj]:players.filter(p=>p.alive&&!p.ai).map(p=>[p.x,p.y]);if(!tg.length){const L=lead();if(L)tg.push([L.x,L.y])}
-  for(const [tx,tz] of tg){const bx=tx-ax,bz=tz-az,D=Math.hypot(bx,bz)||1;const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D-6)continue;if(Math.abs((qx-ax)*bz-(qz-az)*bx)/D<5+9*sc)return true}return false};
+  const tg=(S.cine||S.dc||S.dlg)&&S.viewSubj?[S.viewSubj]:players.filter(p=>p.alive&&(!p.ai||(lead()&&Math.hypot(p.x-lead().x,p.y-lead().y)<90))).map(p=>[p.x,p.y]);if(!tg.length){const L=lead();if(L)tg.push([L.x,L.y])}
+  for(const [tx,tz] of tg){const bx=tx-ax,bz=tz-az,D=Math.hypot(bx,bz)||1;const u=((qx-ax)*bx+(qz-az)*bz)/D;if(u<=0||u>D+4)continue;if(Math.abs((qx-ax)*bz-(qz-az)*bx)/D<6+14*sc)return true}return false};
  // scenery never fades or disappears (a tree in front stays a tree); a hidden hero shows through as an outline instead
  S.fadeOn=()=>false;
  const occluding=(x,z,r)=>{const e=V3.eye,L=lead();if(!e||!L||!S.closeZoom())return false;if(Math.hypot(x-L.x,z-L.y)<r+14)return false;{const bx=L.x-e[0],bz=L.y-e[2],D=Math.hypot(bx,bz)||1,u=((x-e[0])*bx+(z-e[2])*bz)/D;if(u<=0||u>D-16)return false;if(Math.abs((x-e[0])*bz-(z-e[2])*bx)/D<r*.6)return true}if(false)if(S.map==='village')for(const n of S.npcs)if(!n.hidden&&Math.hypot(n.x-L.x,n.y-L.y)<140&&occ1(x,z,r,n.x,n.y))return true;return false};

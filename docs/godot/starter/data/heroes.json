@@ -1,0 +1,48 @@
+{
+  "heroes": [
+    {
+      "id": "korrin",
+      "name": "Korrin",
+      "class": "Barbarian",
+      "weapon": "axe",
+      "color": "#d06030",
+      "speed": 4.6,
+      "health": 800,
+      "model": "res://assets/models/heroes/korrin/korrin.glb",
+      "notes": "Fells any tree with his axe."
+    },
+    {
+      "id": "brynja",
+      "name": "Brynja",
+      "class": "Valkyrie",
+      "weapon": "sword",
+      "color": "#40b0c0",
+      "speed": 4.8,
+      "health": 800,
+      "model": "res://assets/models/heroes/brynja/brynja.glb",
+      "notes": "Sword cuts through thickets."
+    },
+    {
+      "id": "aldous",
+      "name": "Aldous",
+      "class": "Wizard",
+      "weapon": "staff",
+      "color": "#8050d0",
+      "speed": 4.4,
+      "health": 800,
+      "model": "res://assets/models/heroes/aldous/aldous.glb",
+      "notes": "Ranged magic."
+    },
+    {
+      "id": "elowen",
+      "name": "Elowen",
+      "class": "Wood Elf",
+      "weapon": "bow",
+      "color": "#60b050",
+      "speed": 5.2,
+      "health": 800,
+      "model": "res://assets/models/heroes/elowen/elowen.glb",
+      "notes": "Passes through any forest plant."
+    }
+  ]
+}

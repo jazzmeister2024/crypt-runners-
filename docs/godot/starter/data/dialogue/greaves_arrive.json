@@ -1,0 +1,15 @@
+{
+  "id": "greaves_arrive",
+  "note": "First meeting outside the Lantern Inn. Text must match the recorded lines exactly: the voice file is found from 'Who|text'.",
+  "lines": [
+    {"who": "Mother Greaves", "text": "Four strangers, four of those old letters. Come in out of the dark. She said you would come."},
+    {"who": "Korrin", "text": "Who said? I came for the gold the letter promised."},
+    {"who": "Elowen", "text": "There was no gold in mine. Only a promise."},
+    {"who": "Aldous", "text": "The seal is the Order of the Ember. Nobody has used it since... well. Since before any of us were born."},
+    {"who": "Brynja", "text": "Then whoever wrote these knows more than we do. I would like to meet her."},
+    {"who": "Old Maren", "text": "And so you shall. I am Maren, the last keeper of Hearthvale's Dawnfire. I called you because the light is failing, and I cannot hold it alone."},
+    {"who": "Narrator", "text": "Beyond the East Gate, a bell begins to ring."},
+    {"who": "Captain Hale (far off)", "text": "THE GRAVEYARD! To the East Gate! Every spear to the gate!"}
+  ],
+  "on_end": {"state": "to_gate", "tip": "Head east along the road to the East Gate. Your companions follow and fight beside you."}
+}

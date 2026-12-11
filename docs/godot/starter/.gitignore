@@ -1,0 +1,13 @@
+# Godot cache and import data (rebuilt on open)
+.godot/
+*.translation
+export/
+build/
+
+# Secrets: never commit API keys
+*_key.txt
+.env
+
+# OS clutter
+.DS_Store
+Thumbs.db
